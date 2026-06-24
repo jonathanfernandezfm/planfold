@@ -2,14 +2,9 @@ import { promises as fs } from 'fs'
 import { basename, join, relative, resolve, sep } from 'path'
 import { parsePlan } from '../shared/plan-format/parse'
 import type { Block } from '../shared/plan-format/types'
+import type { VaultEntry } from '../shared/ipc'
 
-export interface VaultEntry {
-  path: string
-  relPath: string
-  folder: string
-  title: string
-  status: string
-}
+export type { VaultEntry }
 
 async function walk(dir: string, out: string[]): Promise<void> {
   const entries = await fs.readdir(dir, { withFileTypes: true })
