@@ -1,0 +1,5 @@
+{"type":"system","subtype":"init","session_id":"s1"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"# Migrate auth"}},"session_id":"s1"}
+{"type":"assistant_message","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"Read","input":{"file_path":"auth/session.ts"}}]},"session_id":"s1"}
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":" state to Context"}},"session_id":"s1"}
+{"type":"result","session_id":"s1","exit_code":0}
