@@ -1,5 +1,12 @@
-import matter from 'gray-matter'
 import type { Block, PlanDoc } from './types'
+
+function stringifyFrontmatter(meta: Record<string, unknown>, body: string): string {
+  const lines = Object.entries(meta)
+    .filter(([, v]) => v !== undefined && v !== null)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n')
+  return `---\n${lines}\n---\n\n${body}`
+}
 
 export function serializeBlock(block: Block): string {
   switch (block.kind) {
@@ -30,5 +37,5 @@ export function serializeBody(blocks: Block[]): string {
 }
 
 export function serializePlan(doc: PlanDoc): string {
-  return matter.stringify(serializeBody(doc.blocks), doc.meta)
+  return stringifyFrontmatter(doc.meta as Record<string, unknown>, serializeBody(doc.blocks))
 }

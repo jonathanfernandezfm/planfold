@@ -1,5 +1,21 @@
-import matter from 'gray-matter'
 import type { Block, ForkOption, PlanDoc, PlanMeta, TaskItem, TaskStatus } from './types'
+
+function parseFrontmatter(raw: string): { data: Record<string, unknown>; content: string } {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/.exec(raw)
+  if (!match) return { data: {}, content: raw }
+  const data: Record<string, unknown> = {}
+  for (const line of match[1].split('\n')) {
+    const colon = line.indexOf(':')
+    if (colon < 1) continue
+    const key = line.slice(0, colon).trim()
+    const val = line.slice(colon + 1).trim()
+    if (val === 'true') data[key] = true
+    else if (val === 'false') data[key] = false
+    else if (val !== '' && !isNaN(Number(val))) data[key] = Number(val)
+    else data[key] = val
+  }
+  return { data, content: match[2] }
+}
 
 const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
 const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
@@ -99,7 +115,7 @@ function normalizeMeta(data: Record<string, unknown>): PlanMeta {
 }
 
 export function parsePlan(raw: string): PlanDoc {
-  const { data, content } = matter(raw)
+  const { data, content } = parseFrontmatter(raw)
   const body = content.trim()
   return { meta: normalizeMeta(data as Record<string, unknown>), blocks: parseBlocks(body) }
 }
