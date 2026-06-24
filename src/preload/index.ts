@@ -1,13 +1,22 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
 import type { PlanfoldApi } from '../shared/ipc'
+import type { AgentEventMessage } from '../shared/agent'
 
 const api: PlanfoldApi = {
   getVault: () => ipcRenderer.invoke(IPC.getVault),
   pickVault: () => ipcRenderer.invoke(IPC.pickVault),
   listPlans: () => ipcRenderer.invoke(IPC.listPlans),
   readPlan: (path) => ipcRenderer.invoke(IPC.readPlan, path),
-  writePlan: (path, raw) => ipcRenderer.invoke(IPC.writePlan, path, raw)
+  writePlan: (path, raw) => ipcRenderer.invoke(IPC.writePlan, path, raw),
+  startGeneration: (req) => ipcRenderer.invoke(IPC.startGeneration, req),
+  cancelGeneration: (runId) => ipcRenderer.invoke(IPC.cancelGeneration, runId),
+  onAgentEvent: (callback: (message: AgentEventMessage) => void) => {
+    const listener = (_event: unknown, message: AgentEventMessage): void => callback(message)
+    ipcRenderer.on(IPC.agentEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.agentEvent, listener)
+  },
+  savePlan: (title, raw) => ipcRenderer.invoke(IPC.savePlan, title, raw)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
