@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { listPlans, readPlan, writePlan } from './vault'
+import { listPlans, readPlan, writePlan, assertInsideVault } from './vault'
 
 let dir: string
 
@@ -54,5 +54,17 @@ describe('readPlan / writePlan', () => {
     await writePlan(p, '# Hello\n')
     expect(await readPlan(p)).toBe('# Hello\n')
     expect(readFileSync(p, 'utf8')).toBe('# Hello\n')
+  })
+})
+
+describe('assertInsideVault', () => {
+  it('allows paths inside the vault', () => {
+    expect(() => assertInsideVault(dir, join(dir, 'plan.md'))).not.toThrow()
+  })
+  it('throws for paths outside the vault', () => {
+    expect(() => assertInsideVault(dir, join(dir, '..', 'outside.md'))).toThrow()
+  })
+  it('throws for path traversal via resolve', () => {
+    expect(() => assertInsideVault(dir, join(dir, 'sub', '..', '..', 'outside.md'))).toThrow()
   })
 })

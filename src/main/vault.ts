@@ -1,5 +1,5 @@
 import { promises as fs } from 'fs'
-import { basename, join, relative, sep } from 'path'
+import { basename, join, relative, resolve, sep } from 'path'
 import { parsePlan } from '../shared/plan-format/parse'
 import type { Block } from '../shared/plan-format/types'
 
@@ -43,6 +43,14 @@ export async function listPlans(vaultDir: string): Promise<VaultEntry[]> {
     entries.push({ path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status })
   }
   return entries.sort((a, b) => a.relPath.localeCompare(b.relPath))
+}
+
+export function assertInsideVault(vaultDir: string, filePath: string): void {
+  const resolved = resolve(filePath)
+  const base = resolve(vaultDir)
+  if (!resolved.startsWith(base + sep) && resolved !== base) {
+    throw new Error(`Path "${filePath}" is outside vault "${vaultDir}"`)
+  }
 }
 
 export async function readPlan(path: string): Promise<string> {

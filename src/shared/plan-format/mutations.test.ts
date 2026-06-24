@@ -55,6 +55,14 @@ describe('withTaskStatus', () => {
     if (tasks.kind !== 'tasks') throw new Error('expected tasks')
     expect(tasks.items.map((t) => t.status)).toEqual(['todo', 'done'])
   })
+
+  it('does not mutate the input document', () => {
+    const doc = sampleDoc()
+    withTaskStatus(doc, 2, 0, 'done')
+    const tasks = doc.blocks[2]
+    if (tasks.kind !== 'tasks') throw new Error('expected tasks')
+    expect(tasks.items[0].status).toBe('todo')
+  })
 })
 
 describe('withStatus', () => {
