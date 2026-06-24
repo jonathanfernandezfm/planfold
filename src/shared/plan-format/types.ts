@@ -1,0 +1,32 @@
+export interface PlanMeta {
+  status: string
+  version?: number
+  repo?: string
+  branch?: string
+  sources?: string[]
+  [key: string]: unknown
+}
+
+export interface ForkOption {
+  id: string
+  text: string
+  selected: boolean
+}
+
+export type TaskStatus = 'todo' | 'doing' | 'done'
+
+export interface TaskItem {
+  label: string
+  status: TaskStatus
+}
+
+export type Block =
+  | { kind: 'prose'; markdown: string }
+  | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
+  | { kind: 'diagram'; diagramKind: string; source: string }
+  | { kind: 'tasks'; items: TaskItem[] }
+
+export interface PlanDoc {
+  meta: PlanMeta
+  blocks: Block[]
+}
