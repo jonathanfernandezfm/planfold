@@ -1,8 +1,17 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
+import { IPC } from '../shared/ipc'
+import { listPlans, readPlan, writePlan } from './vault'
+import { readVaultDir, writeVaultDir } from './config'
+
+let mainWindow: BrowserWindow | null = null
+
+function configPath(): string {
+  return join(app.getPath('userData'), 'planfold.json')
+}
 
 function createWindow(): void {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1100,
     height: 760,
     webPreferences: {
@@ -12,13 +21,36 @@ function createWindow(): void {
     }
   })
   if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
+    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
 }
 
+function registerIpc(): void {
+  ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
+
+  ipcMain.handle(IPC.pickVault, async () => {
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const dir = result.filePaths[0]
+    await writeVaultDir(configPath(), dir)
+    return dir
+  })
+
+  ipcMain.handle(IPC.listPlans, async () => {
+    const dir = await readVaultDir(configPath())
+    return dir ? listPlans(dir) : []
+  })
+
+  ipcMain.handle(IPC.readPlan, (_event, path: string) => readPlan(path))
+  ipcMain.handle(IPC.writePlan, (_event, path: string, raw: string) => writePlan(path, raw))
+}
+
 app.whenReady().then(() => {
+  registerIpc()
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
