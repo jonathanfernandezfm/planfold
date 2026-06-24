@@ -1,0 +1,103 @@
+import matter from 'gray-matter'
+import type { Block, ForkOption, PlanDoc, PlanMeta, TaskItem, TaskStatus } from './types'
+
+const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
+const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
+const FENCE_CLOSE = /^:::\s*$/
+const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
+const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
+const WHY_LINE = /^why:\s*(.*)$/
+
+function parseAttrs(s: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!s) return out
+  const re = /(\w+)\s*=\s*(?:"([^"]*)"|(\S+))/g
+  let m: RegExpExecArray | null
+  while ((m = re.exec(s))) out[m[1]] = m[2] ?? m[3]
+  return out
+}
+
+function parseOption(inner: string, text: string): ForkOption {
+  let id = ''
+  let selected = false
+  for (const part of inner.split(',').map((x) => x.trim())) {
+    if (part === 'selected') selected = true
+    else if (part.startsWith('id=')) id = part.slice(3).trim()
+  }
+  return { id, text: text.trim(), selected }
+}
+
+function taskStatus(marker: string): TaskStatus {
+  if (marker === 'x') return 'done'
+  if (marker === '/') return 'doing'
+  return 'todo'
+}
+
+export function parseBlocks(body: string): Block[] {
+  const lines = body.split('\n')
+  const blocks: Block[] = []
+  let prose: string[] = []
+
+  const flushProse = (): void => {
+    const text = prose.join('\n').trim()
+    if (text) blocks.push({ kind: 'prose', markdown: text })
+    prose = []
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const fork = FORK_OPEN.exec(line)
+    const diagram = DIAGRAM_OPEN.exec(line)
+
+    if (fork) {
+      flushProse()
+      const attrs = parseAttrs(fork[1])
+      const options: ForkOption[] = []
+      let why: string | undefined
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const opt = OPTION_LINE.exec(lines[i])
+        const w = WHY_LINE.exec(lines[i])
+        if (opt) options.push(parseOption(opt[1], opt[2]))
+        else if (w) why = w[1].trim()
+      }
+      const block: Extract<Block, { kind: 'fork' }> = { kind: 'fork', question: attrs.q ?? '', options }
+      if (why !== undefined) block.why = why
+      blocks.push(block)
+    } else if (diagram) {
+      flushProse()
+      const attrs = parseAttrs(diagram[1])
+      const src: string[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) src.push(lines[i])
+      blocks.push({ kind: 'diagram', diagramKind: attrs.kind ?? 'flow', source: src.join('\n').trim() })
+    } else if (TASK_LINE.test(line)) {
+      flushProse()
+      const items: TaskItem[] = []
+      for (; i < lines.length; i++) {
+        const t = TASK_LINE.exec(lines[i])
+        if (!t) {
+          i--
+          break
+        }
+        items.push({ label: t[2].trim(), status: taskStatus(t[1]) })
+      }
+      blocks.push({ kind: 'tasks', items })
+    } else {
+      prose.push(line)
+    }
+  }
+  flushProse()
+  return blocks
+}
+
+function normalizeMeta(data: Record<string, unknown>): PlanMeta {
+  const status = typeof data.status === 'string' ? data.status : 'todo'
+  return { ...data, status }
+}
+
+export function parsePlan(raw: string): PlanDoc {
+  const { data, content } = matter(raw)
+  const body = content.trim()
+  return { meta: normalizeMeta(data as Record<string, unknown>), blocks: parseBlocks(body) }
+}

@@ -1,0 +1,83 @@
+import { describe, it, expect } from 'vitest'
+import { parsePlan, parseBlocks } from './parse'
+
+describe('parsePlan frontmatter', () => {
+  it('reads status and extra fields, defaulting status to todo', () => {
+    const raw = '---\nstatus: doing\nversion: 4\nrepo: a/b\n---\n\n# Title\n'
+    const doc = parsePlan(raw)
+    expect(doc.meta.status).toBe('doing')
+    expect(doc.meta.version).toBe(4)
+    expect(doc.meta.repo).toBe('a/b')
+  })
+
+  it('defaults status to "todo" when frontmatter is missing', () => {
+    const doc = parsePlan('# Title\n\nbody')
+    expect(doc.meta.status).toBe('todo')
+  })
+})
+
+describe('parseBlocks', () => {
+  it('captures a prose block', () => {
+    const blocks = parseBlocks('# Title\n\nSome prose.')
+    expect(blocks).toEqual([{ kind: 'prose', markdown: '# Title\n\nSome prose.' }])
+  })
+
+  it('parses a fork with options, selection, and rationale', () => {
+    const body = [
+      ':::fork{q="Where should auth state live?"}',
+      '- option(id=store) Store + selector',
+      '- option(id=context, selected) Context + hook',
+      '- option(id=url) URL + loader',
+      'why: shallow tree, SSR next',
+      ':::'
+    ].join('\n')
+    const blocks = parseBlocks(body)
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0]).toEqual({
+      kind: 'fork',
+      question: 'Where should auth state live?',
+      why: 'shallow tree, SSR next',
+      options: [
+        { id: 'store', text: 'Store + selector', selected: false },
+        { id: 'context', text: 'Context + hook', selected: true },
+        { id: 'url', text: 'URL + loader', selected: false }
+      ]
+    })
+  })
+
+  it('parses a diagram block', () => {
+    const body = ':::diagram{kind=flow}\nA -> B -> C\n:::'
+    expect(parseBlocks(body)).toEqual([
+      { kind: 'diagram', diagramKind: 'flow', source: 'A -> B -> C' }
+    ])
+  })
+
+  it('parses a contiguous task list with three statuses', () => {
+    const body = '- [x] done one\n- [/] doing two\n- [ ] todo three'
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'tasks',
+        items: [
+          { label: 'done one', status: 'done' },
+          { label: 'doing two', status: 'doing' },
+          { label: 'todo three', status: 'todo' }
+        ]
+      }
+    ])
+  })
+
+  it('keeps prose, fork, and tasks as separate ordered blocks', () => {
+    const body = [
+      'Intro prose.',
+      '',
+      ':::fork{q="Q?"}',
+      '- option(id=a, selected) A',
+      '- option(id=b) B',
+      ':::',
+      '',
+      '- [ ] first step'
+    ].join('\n')
+    const blocks = parseBlocks(body)
+    expect(blocks.map((b) => b.kind)).toEqual(['prose', 'fork', 'tasks'])
+  })
+})
