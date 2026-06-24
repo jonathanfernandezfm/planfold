@@ -1,10 +1,15 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
-import { listPlans, readPlan, writePlan, assertInsideVault } from './vault'
+import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
+import { runAgent, type AgentHandle } from './agent/runner'
+import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 
 let mainWindow: BrowserWindow | null = null
+
+const runs = new Map<string, AgentHandle>()
+let runCounter = 0
 
 function configPath(): string {
   return join(app.getPath('userData'), 'planfold.json')
@@ -55,6 +60,29 @@ function registerIpc(): void {
     const dir = await readVaultDir(configPath())
     if (dir) assertInsideVault(dir, path)
     return writePlan(path, raw)
+  })
+
+  ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
+    const runId = `run-${++runCounter}`
+    const handle = runAgent(req, (event) => {
+      mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
+    })
+    runs.set(runId, handle)
+    return runId
+  })
+
+  ipcMain.handle(IPC.cancelGeneration, (_event, runId: string) => {
+    runs.get(runId)?.cancel()
+    runs.delete(runId)
+  })
+
+  ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
+    const dir = await readVaultDir(configPath())
+    if (!dir) throw new Error('No vault selected')
+    const path = await uniquePlanPath(dir, title)
+    await writePlan(path, raw)
+    return path
   })
 }
 
