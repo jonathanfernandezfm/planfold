@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
-import { listPlans, readPlan, writePlan } from './vault'
+import { listPlans, readPlan, writePlan, assertInsideVault } from './vault'
 import { readVaultDir, writeVaultDir } from './config'
 
 let mainWindow: BrowserWindow | null = null
@@ -31,7 +31,8 @@ function registerIpc(): void {
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
 
   ipcMain.handle(IPC.pickVault, async () => {
-    const result = await dialog.showOpenDialog(mainWindow!, {
+    if (!mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory', 'createDirectory']
     })
     if (result.canceled || result.filePaths.length === 0) return null
@@ -45,8 +46,16 @@ function registerIpc(): void {
     return dir ? listPlans(dir) : []
   })
 
-  ipcMain.handle(IPC.readPlan, (_event, path: string) => readPlan(path))
-  ipcMain.handle(IPC.writePlan, (_event, path: string, raw: string) => writePlan(path, raw))
+  ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
+    const dir = await readVaultDir(configPath())
+    if (dir) assertInsideVault(dir, path)
+    return readPlan(path)
+  })
+  ipcMain.handle(IPC.writePlan, async (_event, path: string, raw: string) => {
+    const dir = await readVaultDir(configPath())
+    if (dir) assertInsideVault(dir, path)
+    return writePlan(path, raw)
+  })
 }
 
 app.whenReady().then(() => {

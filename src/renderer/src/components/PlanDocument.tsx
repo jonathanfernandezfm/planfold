@@ -11,14 +11,14 @@ export function PlanDocument({
   onChange
 }: {
   raw: string
-  onChange: (nextRaw: string) => void
+  onChange: (nextRaw: string) => void | Promise<void>
 }): JSX.Element {
   const doc = useMemo(() => parsePlan(raw), [raw])
 
-  const selectFork = (index: number, optionId: string): void =>
+  const selectFork = (index: number, optionId: string): void | Promise<void> =>
     onChange(serializePlan(withForkSelection(doc, index, optionId)))
 
-  const toggleTask = (index: number, itemIndex: number, next: TaskStatus): void =>
+  const toggleTask = (index: number, itemIndex: number, next: TaskStatus): void | Promise<void> =>
     onChange(serializePlan(withTaskStatus(doc, index, itemIndex, next)))
 
   return (
