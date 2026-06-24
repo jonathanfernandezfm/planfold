@@ -32,7 +32,7 @@ describe('runAgent', () => {
     )
     child.stdout.emit(
       'data',
-      '{"type":"assistant_message","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"a.ts"}}]}}\n'
+      '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"a.ts"}}]}}\n'
     )
     child.emit('close', 0)
 
