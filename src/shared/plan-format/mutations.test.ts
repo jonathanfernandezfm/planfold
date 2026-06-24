@@ -1,0 +1,64 @@
+import { describe, it, expect } from 'vitest'
+import { withForkSelection, withTaskStatus, withStatus } from './mutations'
+import type { PlanDoc } from './types'
+
+function sampleDoc(): PlanDoc {
+  return {
+    meta: { status: 'todo' },
+    blocks: [
+      { kind: 'prose', markdown: '# Title' },
+      {
+        kind: 'fork',
+        question: 'Q?',
+        options: [
+          { id: 'a', text: 'A', selected: true },
+          { id: 'b', text: 'B', selected: false }
+        ]
+      },
+      {
+        kind: 'tasks',
+        items: [
+          { label: 'one', status: 'todo' },
+          { label: 'two', status: 'todo' }
+        ]
+      }
+    ]
+  }
+}
+
+describe('withForkSelection', () => {
+  it('selects exactly one option and clears the rest', () => {
+    const next = withForkSelection(sampleDoc(), 1, 'b')
+    const fork = next.blocks[1]
+    if (fork.kind !== 'fork') throw new Error('expected fork')
+    expect(fork.options.map((o) => o.selected)).toEqual([false, true])
+  })
+
+  it('does not mutate the input document', () => {
+    const doc = sampleDoc()
+    withForkSelection(doc, 1, 'b')
+    const fork = doc.blocks[1]
+    if (fork.kind !== 'fork') throw new Error('expected fork')
+    expect(fork.options[0].selected).toBe(true)
+  })
+
+  it('ignores a non-fork target index', () => {
+    const next = withForkSelection(sampleDoc(), 0, 'b')
+    expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# Title' })
+  })
+})
+
+describe('withTaskStatus', () => {
+  it('updates a single task item status', () => {
+    const next = withTaskStatus(sampleDoc(), 2, 1, 'done')
+    const tasks = next.blocks[2]
+    if (tasks.kind !== 'tasks') throw new Error('expected tasks')
+    expect(tasks.items.map((t) => t.status)).toEqual(['todo', 'done'])
+  })
+})
+
+describe('withStatus', () => {
+  it('sets the plan status in meta', () => {
+    expect(withStatus(sampleDoc(), 'doing').meta.status).toBe('doing')
+  })
+})

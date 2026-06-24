@@ -1,0 +1,32 @@
+import type { PlanDoc, TaskStatus } from './types'
+
+export function withForkSelection(doc: PlanDoc, blockIndex: number, optionId: string): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'fork') return block
+    return {
+      ...block,
+      options: block.options.map((o) => ({ ...o, selected: o.id === optionId }))
+    }
+  })
+  return { ...doc, blocks }
+}
+
+export function withTaskStatus(
+  doc: PlanDoc,
+  blockIndex: number,
+  itemIndex: number,
+  status: TaskStatus
+): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'tasks') return block
+    return {
+      ...block,
+      items: block.items.map((it, j) => (j === itemIndex ? { ...it, status } : it))
+    }
+  })
+  return { ...doc, blocks }
+}
+
+export function withStatus(doc: PlanDoc, status: string): PlanDoc {
+  return { ...doc, meta: { ...doc.meta, status } }
+}
