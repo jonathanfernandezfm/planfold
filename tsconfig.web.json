@@ -10,7 +10,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"],
+    "types": ["node", "@testing-library/jest-dom"],
     "baseUrl": ".",
     "paths": { "@shared/*": ["src/shared/*"] }
   },
