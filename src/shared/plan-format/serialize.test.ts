@@ -1,0 +1,63 @@
+import { describe, it, expect } from 'vitest'
+import { serializeBlock, serializeBody, serializePlan } from './serialize'
+import type { Block, PlanDoc } from './types'
+
+describe('serializeBlock', () => {
+  it('serializes a fork in canonical form', () => {
+    const block: Block = {
+      kind: 'fork',
+      question: 'Where should auth state live?',
+      why: 'shallow tree, SSR next',
+      options: [
+        { id: 'store', text: 'Store + selector', selected: false },
+        { id: 'context', text: 'Context + hook', selected: true }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::fork{q="Where should auth state live?"}',
+        '- option(id=store) Store + selector',
+        '- option(id=context, selected) Context + hook',
+        'why: shallow tree, SSR next',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a task list with three statuses', () => {
+    const block: Block = {
+      kind: 'tasks',
+      items: [
+        { label: 'done one', status: 'done' },
+        { label: 'doing two', status: 'doing' },
+        { label: 'todo three', status: 'todo' }
+      ]
+    }
+    expect(serializeBlock(block)).toBe('- [x] done one\n- [/] doing two\n- [ ] todo three')
+  })
+
+  it('serializes a diagram', () => {
+    const block: Block = { kind: 'diagram', diagramKind: 'flow', source: 'A -> B' }
+    expect(serializeBlock(block)).toBe(':::diagram{kind=flow}\nA -> B\n:::')
+  })
+})
+
+describe('serializeBody', () => {
+  it('joins blocks with a blank line', () => {
+    const blocks: Block[] = [
+      { kind: 'prose', markdown: '# Title' },
+      { kind: 'tasks', items: [{ label: 'one', status: 'todo' }] }
+    ]
+    expect(serializeBody(blocks)).toBe('# Title\n\n- [ ] one\n')
+  })
+})
+
+describe('serializePlan', () => {
+  it('emits frontmatter + body', () => {
+    const doc: PlanDoc = { meta: { status: 'doing' }, blocks: [{ kind: 'prose', markdown: '# Title' }] }
+    const out = serializePlan(doc)
+    expect(out).toContain('status: doing')
+    expect(out.trimStart().startsWith('---')).toBe(true)
+    expect(out).toContain('# Title')
+  })
+})
