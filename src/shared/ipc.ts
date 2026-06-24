@@ -1,4 +1,5 @@
 import type { GenerateRequest, AgentEventMessage } from './agent'
+export type { AgentEventMessage } from './agent'
 
 export interface VaultEntry {
   path: string
