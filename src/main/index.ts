@@ -15,7 +15,7 @@ function createWindow(): void {
     width: 1100,
     height: 760,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.mjs'),
+      preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false
     }
