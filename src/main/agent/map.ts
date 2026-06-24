@@ -45,7 +45,7 @@ export function mapClaudeEvent(line: unknown): AgentEvent[] {
     return []
   }
 
-  if (obj.type === 'assistant_message') {
+  if (obj.type === 'assistant') {
     const content: ContentBlock[] = obj.message?.content ?? []
     const events: AgentEvent[] = []
     for (const block of content) {
