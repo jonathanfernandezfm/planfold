@@ -55,3 +55,32 @@ export async function readPlan(path: string): Promise<string> {
 export async function writePlan(path: string, raw: string): Promise<void> {
   await fs.writeFile(path, raw, 'utf8')
 }
+
+function slugify(title: string): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug || 'plan'
+}
+
+export async function uniquePlanPath(vaultDir: string, title: string): Promise<string> {
+  const base = slugify(title)
+  let candidate = join(vaultDir, `${base}.md`)
+  let n = 2
+  // eslint-disable-next-line no-await-in-loop
+  while (await fileExists(candidate)) {
+    candidate = join(vaultDir, `${base}-${n}.md`)
+    n++
+  }
+  return candidate
+}
+
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await fs.access(path)
+    return true
+  } catch {
+    return false
+  }
+}

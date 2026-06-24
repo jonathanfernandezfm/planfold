@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { listPlans, readPlan, writePlan, assertInsideVault } from './vault'
+import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
 
 let dir: string
 
@@ -66,5 +66,24 @@ describe('assertInsideVault', () => {
   })
   it('throws for path traversal via resolve', () => {
     expect(() => assertInsideVault(dir, join(dir, 'sub', '..', '..', 'outside.md'))).toThrow()
+  })
+})
+
+describe('uniquePlanPath', () => {
+  it('slugifies the title into a .md path in the vault root', async () => {
+    const p = await uniquePlanPath(dir, 'Migrate Auth to Context!')
+    expect(p).toBe(join(dir, 'migrate-auth-to-context.md'))
+  })
+
+  it('avoids collisions by appending a numeric suffix', async () => {
+    writeFileSync(join(dir, 'plan.md'), 'x')
+    const p = await uniquePlanPath(dir, 'Plan')
+    expect(p).toBe(join(dir, 'plan-2.md'))
+    expect(existsSync(p)).toBe(false)
+  })
+
+  it('falls back to "plan" for an empty title', async () => {
+    const p = await uniquePlanPath(dir, '   ')
+    expect(p).toBe(join(dir, 'plan.md'))
   })
 })
