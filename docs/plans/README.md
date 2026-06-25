@@ -42,19 +42,28 @@ before trusting the "Current state" sections.
 | 008  | Full-screen Settings page (left section nav + right content) | P2 | M | — | DONE |
 | 009  | Help dropdown menu on the nav-rail Help button | P3 | S | 005 | DONE |
 | —    | *(concurrent feature batch — 5 plans by slug: newfolder-input, help-changelog, provider-registry-and-codex-runner, cli-status-detection, settings-providers-and-composer-picker; numbers in flux — locate by slug)* | P1–P3 | S–L | see those plans | TODO |
-| 040  | Stop tracking build artifacts and agent worktrees (repo hygiene) | P2 | S | — | TODO |
-| 041  | Add characterization tests for the main↔renderer IPC seam | P2 | M | — | TODO |
-| 042  | Validate IPC paths and arguments at the trust boundary | P1 | S | 041 | TODO |
-| 043  | Stop the generation done-save from writing into the wrong plan | P1 | S | — | TODO |
-| 044  | Recover the UI when a generation fails to start (+ subscription leak) | P1 | S | — | TODO |
-| 045  | Share settings and theme state via a single store | P1 | M | — | TODO |
-| 046  | Electron lifecycle: null window on close + drain runs on quit | P2 | S | 041 | TODO |
-| 047  | Add a React error boundary | P2 | S | — | TODO |
-| 048  | Add a README and expand CLAUDE.md | P2 | S | — | TODO |
+| 040  | Stop tracking build artifacts and agent worktrees (repo hygiene) | P2 | S | — | IN REVIEW — PR #2 |
+| 041  | Add characterization tests for the main↔renderer IPC seam | P2 | M | — | IN REVIEW — PR #8 |
+| 042  | Validate IPC paths and arguments at the trust boundary | P1 | S | 041 | TODO (unblocks after 041 merges) |
+| 043  | Stop the generation done-save from writing into the wrong plan | P1 | S | — | IN REVIEW — PR #6 |
+| 044  | Recover the UI when a generation fails to start (+ subscription leak) | P1 | S | — | IN REVIEW — PR #4 |
+| 045  | Share settings and theme state via a single store | P1 | M | — | IN REVIEW — PR #5 |
+| 046  | Electron lifecycle: null window on close + drain runs on quit | P2 | S | 041 | TODO (unblocks after 041 merges) |
+| 047  | Add a React error boundary | P2 | S | — | IN REVIEW — PR #3 |
+| 048  | Add a README and expand CLAUDE.md | P2 | S | — | IN REVIEW — PR #1 |
 | 049  | Add lint, format, and CI gates | P2 | M | 040 | TODO |
 | 050  | Reduce streaming render cost (memoize rail, debounce writes) | P3 | M | 043, 044 | TODO |
 | 051  | Design spike — multi-backend agent support | P3 | L (spike M) | 041 | TODO |
 | 052  | Design spike — seamless app auto-update | P3 | L (spike M) | 046 | TODO |
+| 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars) | P1 | M | — | TODO |
+| 062  | `SegmentedControl` primitive + migrate Settings theme/effort | P2 | S-M | — | TODO |
+| 063  | `SingleSelect` primitive + migrate model/effort/status pickers | P2 | M | — | TODO |
+| 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y) | P2 | S | — | TODO |
+| 065  | Migrate Composer surface to Tailwind | P3 | M | 061, 063 | TODO |
+| 066  | Migrate rail + VaultTree surface to Tailwind | P3 | L | 061 | TODO |
+| 067  | Migrate Settings surface to Tailwind | P3 | M | 061, 062 | TODO |
+| 068  | Replace scattered Unicode glyphs with iconoir icons | P3 | S-M | — | TODO |
+| 053  | Separate settings nav groups with dividers; slim nav item buttons | P3 | S | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -157,6 +166,49 @@ overlaps below.
   must coexist with 046's `before-quit` run drain. Output is a design doc +
   open questions; the build plan is separate.
 
+### UI audit batch 061–068 (from the 2026-06-25 UI `/improve` audit)
+
+This is a **second, UI-only audit batch** (the 040–052 batch was backend/IPC/test
+focused). All written against commit `634b5de` on 2026-06-25. Headline finding:
+Tailwind v4 + the Radix/cva `@ui` library exist and are shipped, but adoption
+**stops at the library boundary** — the entire app surface still runs on the
+428-line `global.css`, and color tokens are **duplicated** across `global.css`
+and `tailwind.css`.
+
+- **061 is the foundation** (P1). It converts `tailwind.css`'s `@theme` to
+  `@theme inline` referencing the `global.css` `--*` variables and removes the
+  duplicated dark-mode `--color-*` mirror, giving a single source of truth. Land
+  it first; 065–067 assume the bridged tokens resolve correctly.
+- **062 (`SegmentedControl`) and 063 (`SingleSelect`) are additive primitives.**
+  They have no hard dependency on 061 (work either way) but benefit from it. They
+  can proceed in parallel with 061 and 064. Both add a component + tests + migrate
+  call sites.
+- **064 (focus-visible a11y)** is independent (S). It adds `:focus-visible` rings
+  to the `all:unset` buttons (rail footer, tree "more", Settings back/nav,
+  segmented control). As 066/067 migrate those surfaces to `<Button>`/Tailwind
+  (which carry their own focus styling), the selectors added here become dead and
+  are deleted in those plans.
+- **065 (Composer), 066 (rail + VaultTree), 067 (Settings)** are the surface-to-
+  Tailwind migrations. **065 depends on 061 + 063** (Composer's model/effort
+  pickers must already be `<SingleSelect>`). **067 depends on 061 + 062**
+  (Settings theme/effort must already be `<SegmentedControl>`). **066 depends on
+  061.** Each is scoped to one surface so it can land/review independently; each
+  leaves a small documented CSS residue (`.rstat` dots, Radix collapse keyframes)
+  that genuinely needs CSS.
+- **068 (iconography)** is independent; easiest to land **after** 065–067 so it
+  sweeps the post-migration JSX once. Replaces `○◑✦▾▸⎇✓` glyphs with iconoir
+  (`SunLight`/`Moon`/`Spark`/`NavArrowDown`/`NavArrowRight`/`Branches`/`Check`).
+- **Not covered by this batch (follow-up surfaces, same migration pattern):**
+  WorkspaceHeader (`.topbar`/`.pill`/`.chip`/`.crumb`), the plan blocks
+  (`.fork`/`.task`/`.tstat`/`.vblock`/`.vt`/`.flow`/`.nbox`/`.arr`/`.prose`/`.doc`),
+  and the streaming/activity surface (`.streaming`/`.typing-tail`/`.cursor`/
+  `.draftbar`/`.modelchip`/`.ia-*`/`.inline-activity`). Each is a small later
+  plan using the 065–067 recipe verbatim.
+- **Cross-batch note:** the concurrent feature batch's `settings-providers-and-
+  composer-picker` adds provider/model UI on top of `useSettings` and the
+  Composer — it should consume 063's `SingleSelect` rather than re-rolling, and
+  it touches the same files as 065/067, so sequence them (run the drift checks).
+
 ### Cross-batch overlaps (maintainer: reconcile before executing both)
 
 - **`provider-registry-and-codex-runner` (theirs) vs 051 (my multi-backend spike):**
@@ -178,6 +230,19 @@ overlaps below.
   both modify `src/main/index.ts` and `src/shared/agent.ts`/`ipc.ts`. Sequence
   them; run the respective drift checks. 041's characterization tests are the
   safety net for both.
+- **053 (their Settings-nav dividers/slim-buttons) vs 067 (my Settings→Tailwind
+  migration) and 064 (my focus-visible a11y):** all three touch
+  `src/renderer/src/components/settings/SettingsView.tsx` and the `.settings-nav*`
+  rules in `global.css`. 053 is a small, CSS-only polish (group dividers via a new
+  `.settings-nav-group` class + slightly slimmer `.settings-nav-item` padding) and
+  keeps `all:unset`. **Recommended sequence:** land 053 first (quick visual win),
+  then 064 (adds `.settings-nav-item:focus-visible` to the still-`all:unset`
+  button), then 067 (migrates the whole Settings surface — including 053's nav
+  work — to Tailwind and folds the divider/slimming into utility classes; 067's
+  drift check (`634b5de..HEAD`) will surface 053's edits so the executor carries
+  them forward rather than reverting them). If 067 lands first, re-apply 053's
+  divider+slimming as utilities during 067. Either way only one should "own" the
+  final nav styling.
 
 ## Tooling
 
@@ -187,6 +252,18 @@ This project uses **npm** (the lockfile is `package-lock.json`; there is no
 repo root `E:\development\projects\planfold`. (Earlier revisions of this file
 said "pnpm" — that was incorrect; plans that mention `pnpm` should be read as
 the `npm` equivalents.)
+
+> **⚠ `main` is RED on a clean clone (`npm ci && npm test`).** As of
+> 2026-06-25, a fresh install fails **2 tests** in
+> `src/shared/plan-format/roundtrip.test.ts` — `parse → serialize → parse` is
+> NOT a fixed point: a `tasks` block containing a `- [/]` (doing) item splits
+> into an extra block on re-parse (5 blocks → 6). This is a real plan-format
+> **serialization bug**, not a flaky/dependency-drift issue — confirmed under
+> `npm ci` (exact locked deps). It is masked locally only because the
+> repo-root `node_modules` is stale. This is the deferred **TESTCOV-03**
+> graduated to a confirmed failure; it blocks plan 049 (CI will go red until
+> fixed) and was NOT introduced by the 040–048 batch (none touch
+> `plan-format/`). **Needs its own "fix serialize/parse fixed-point" plan.**
 
 ## Completed (archive)
 
@@ -261,3 +338,32 @@ From the 2026-06-25 `/improve` audit (recorded so they aren't re-audited):
 - **Direction — more block types / plugin system**: the three documented
   plan-format block types (fork/diagram/tasks) are all already rendered with
   components and tests, so that angle is weak. Not pursued.
+
+From the 2026-06-25 **UI** `/improve` audit (061–068 batch):
+
+- **UI-03 — `<Button>` variants undermined by override classes**
+  (`newplan`, `rail-foot-btn`, `composer-send`, `ctl`, `btn stop`): real, but
+  not a standalone plan — each override class is *removed* by the surface that
+  owns it (Composer's in 065, rail/tree's in 066, Settings back in 067). The
+  migrations are the fix.
+- **UI-06 — Settings + header raw `<button>`s bypass `<Button>`**: folded into
+  067 (`.settings-back` → `<Button>`) and 063 (header status → `<SingleSelect>`
+  with a custom `.pill` trigger). Not standalone.
+- **"Purge `global.css` entirely"**: deferred. 065–067 intentionally leave a
+  small documented residue (`.rstat` `::before` status dots shared across
+  surfaces; Radix collapse/expand keyframes + `prefers-reduced-motion`) that
+  genuinely needs CSS. A future "StatusDot component + `@theme` animations" plan
+  could finish the purge; low value vs. the surface migrations.
+- **`ProseEditable` contentEditable fragility**: investigated, not worth a plan.
+  It commits on `onBlur` only (not per keystroke) and ReactMarkdown re-renders
+  only on `markdown` change, so there is no perf or reconciliation bug today.
+  Revisit if block editing expands.
+- **Direction D1 — system/auto theme**: `getInitialTheme` reads
+  `prefers-color-scheme` once but adds no `matchMedia` listener; Settings copy
+  says "System theme is coming later." Adding a `system` option + listener is a
+  clean small win but is a product call — deferred. (Would extend 062's
+  `SegmentedControl` options, not a new component.)
+- **Direction D2 — semantic token scale (`--surface-1/2`, `--content-muted`,
+  radii/spacing scales)**: would professionalize the 065–067 migrations but is
+  not required — the existing token set is adequate and the migrations reference
+  it directly. Deferred as a separate design pass after the migrations land.

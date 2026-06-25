@@ -7,7 +7,7 @@
 > in `docs/plans/README.md`.
 >
 > **Drift check (run first)**:
-> `git diff --stat c7dd24c -- src/renderer/src/App.tsx src/renderer/src/App.test.tsx`
+> `git diff --stat 634b5de -- src/renderer/src/App.tsx src/renderer/src/App.test.tsx`
 > If either in-scope file changed since this plan was written, compare the
 > "Current state" excerpts below against the live code before proceeding; on a
 > material mismatch, treat it as a STOP condition.
@@ -19,7 +19,7 @@
 - **Risk**: LOW
 - **Depends on**: plan 009 (`docs/plans/009-help-dropdown-menu.md`, DONE) — it created the Help dropdown this plan extends.
 - **Category**: feature (UI scaffolding)
-- **Planned at**: commit `c7dd24c`, 2026-06-25
+- **Planned at**: commit `634b5de`, 2026-06-25
 
 ## Why this matters
 
@@ -351,7 +351,7 @@ Machine-checkable / observable. ALL must hold:
 Stop and report back (do not improvise) if:
 
 - The code at the locations in "Current state" doesn't match the excerpts (the
-  codebase has drifted since `c7dd24c`) — in particular if the Help menu no
+  codebase has drifted since `634b5de`) — in particular if the Help menu no
   longer has the three items `Keyboard shortcuts` / `Documentation` / `Feedback`
   each with a single leading 14×14 icon, or if the iconoir-react import line has
   moved/been split.
