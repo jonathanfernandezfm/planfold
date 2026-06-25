@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Activity, AgentEvent, GenerateRequest } from '@shared/agent'
 
 export type GenStatus = 'idle' | 'drafting' | 'done' | 'error'
@@ -19,6 +19,11 @@ export function useGeneration(): GenerationState {
   const [status, setStatus] = useState<GenStatus>('idle')
   const runIdRef = useRef<string | null>(null)
   const unsubRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => () => {
+    unsubRef.current?.()
+    unsubRef.current = null
+  }, [])
 
   const cleanup = useCallback((): void => {
     unsubRef.current?.()
@@ -43,18 +48,27 @@ export function useGeneration(): GenerationState {
 
   const start = useCallback(
     async (req: GenerateRequest): Promise<void> => {
+      cleanup()                                  // dispose any prior subscription first
       setRaw('')
       setThinking('')
       setActivities([])
       setStatus('drafting')
-      const currentRunId = await window.planfold.startGeneration(req)
+      let currentRunId: string
+      try {
+        currentRunId = await window.planfold.startGeneration(req)
+      } catch (err) {
+        setStatus('idle')
+        // eslint-disable-next-line no-console
+        console.error('[planfold] startGeneration failed', err)
+        throw err                                // let the caller reset its own flags
+      }
       runIdRef.current = currentRunId
       unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
         if (runId !== currentRunId) return
         apply(event)
       })
     },
-    [apply]
+    [apply, cleanup]
   )
 
   const cancel = useCallback((): void => {
