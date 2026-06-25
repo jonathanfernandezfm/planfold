@@ -55,6 +55,10 @@ export default function App(): JSX.Element {
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
   const { settings } = useSettings()
   const savingRef = useRef(false)
+  const selectedPathRef = useRef<string | null>(selectedPath)
+  useEffect(() => {
+    selectedPathRef.current = selectedPath
+  }, [selectedPath])
   const gen = useGeneration()
   const { theme, setTheme } = useTheme()
 
@@ -85,7 +89,7 @@ export default function App(): JSX.Element {
       .writePlan(target, gen.raw)
       .then(async () => {
         await refresh()
-        if (selectedPath === target) setRaw(gen.raw)
+        if (selectedPathRef.current === target) setRaw(gen.raw)
         setGeneratingPath(null)
         setReviseFallback('')
         savingRef.current = false
@@ -97,7 +101,7 @@ export default function App(): JSX.Element {
         setReviseFallback('')
         savingRef.current = false
       })
-  }, [gen.status, gen.raw, generatingPath, selectedPath, refresh])
+  }, [gen.status, gen.raw, generatingPath, refresh])
 
   const pickVault = async (): Promise<void> => {
     const dir = await window.planfold.pickVault()
