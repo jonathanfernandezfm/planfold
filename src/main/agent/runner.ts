@@ -3,6 +3,10 @@ import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapClaudeEvent } from './map'
 import { noopLogger, type AgentLogger } from './log'
+import type { AgentHandle } from './backend'
+// Re-export AgentHandle from the canonical location for backward compatibility.
+// New code should import from './backend'.
+export type { AgentHandle } from './backend'
 
 const FORMAT_SPEC = `Planfold plan format:
 - YAML frontmatter beginning with --- and a status: field.
@@ -30,10 +34,6 @@ Apply the instruction and output the FULL updated plan, preserving parts not aff
 Output ONLY the plan document — no preamble, no surrounding code fence.
 ${FORMAT_SPEC}
 You may use Read, Grep, and Glob for context. Do not edit files.`
-
-export interface AgentHandle {
-  cancel(): void
-}
 
 export interface RunnerDeps {
   spawn?: typeof nodeSpawn

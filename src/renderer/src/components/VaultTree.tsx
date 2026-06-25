@@ -15,7 +15,7 @@ import {
   ContextMenuTrigger,
   TextField
 } from '@ui'
-import { Folder, Page, NavArrowRight, MoreHoriz, Plus } from 'iconoir-react'
+import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check } from 'iconoir-react'
 
 interface Props {
   entries: VaultEntry[]
@@ -253,7 +253,7 @@ export function VaultTree(props: Props): JSX.Element {
                     <span className={'rstat ' + s.value} aria-hidden />
                     {s.label}
                     {e.status === s.value && (
-                      <span aria-hidden style={{ opacity: 0.6 }}>✓</span>
+                      <Check width={12} height={12} aria-hidden style={{ opacity: 0.6 }} />
                     )}
                   </span>
                 </ContextMenuItem>

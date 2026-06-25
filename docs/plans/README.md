@@ -56,7 +56,7 @@ before trusting the "Current state" sections.
 | 051  | Design spike — multi-backend agent support | P3 | L (spike M) | 041 | TODO |
 | 052  | Design spike — seamless app auto-update | P3 | L (spike M) | 046 | TODO |
 | 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars) | P1 | M | — | TODO |
-| 062  | `SegmentedControl` primitive + migrate Settings theme/effort | P2 | S-M | — | TODO |
+| 062  | `SegmentedControl` primitive + migrate Settings theme/effort | P2 | S-M | — | DONE |
 | 063  | `SingleSelect` primitive + migrate model/effort/status pickers | P2 | M | — | TODO |
 | 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y) | P2 | S | — | TODO |
 | 065  | Migrate Composer surface to Tailwind | P3 | M | 061, 063 | TODO |
