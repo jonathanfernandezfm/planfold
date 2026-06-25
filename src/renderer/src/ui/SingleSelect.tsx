@@ -1,0 +1,58 @@
+import * as React from 'react'
+import { Button } from './Button'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from './DropdownMenu'
+import { NavArrowDown } from 'iconoir-react'
+
+export interface SingleSelectOption {
+  value: string
+  label: string
+}
+
+export interface SingleSelectProps {
+  options: SingleSelectOption[]
+  value: string
+  onValueChange: (value: string) => void
+  ariaLabel: string
+  /** Override the trigger button entirely (e.g. the header status .pill). */
+  trigger?: React.ReactNode
+  align?: 'start' | 'center' | 'end'
+}
+
+export function SingleSelect({
+  options,
+  value,
+  onValueChange,
+  ariaLabel,
+  trigger,
+  align = 'start'
+}: SingleSelectProps): JSX.Element {
+  const selectedLabel = options.find((o) => o.value === value)?.label ?? value
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {trigger ?? (
+          <Button type="button" variant="ghost" size="sm">
+            {selectedLabel}
+            <NavArrowDown width={11} height={11} aria-hidden className="opacity-60" />
+          </Button>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align}>
+        {options.map((o) => (
+          <DropdownMenuItem
+            key={o.value}
+            active={o.value === value}
+            onSelect={() => onValueChange(o.value)}
+          >
+            {o.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

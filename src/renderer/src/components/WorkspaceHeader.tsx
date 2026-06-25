@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { parsePlan } from '@shared/plan-format'
 import type { VaultEntry } from '@shared/ipc'
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import { SingleSelect } from '@ui'
 import { GitBranch } from 'iconoir-react'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -41,8 +41,13 @@ export function WorkspaceHeader({
         )}
       </span>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+      <SingleSelect
+        ariaLabel={`Status: ${entry.status}. Change status`}
+        value={entry.status}
+        onValueChange={(v) => onSetStatus(entry.path, v)}
+        align="start"
+        options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: s.label }))}
+        trigger={
           <button
             type="button"
             className="pill status-pill"
@@ -51,20 +56,8 @@ export function WorkspaceHeader({
             <span className="s" style={{ background: dotColor }} />
             {entry.status}
           </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {STATUS_OPTIONS.map((s) => (
-            <DropdownMenuItem
-              key={s.value}
-              active={entry.status === s.value}
-              onSelect={() => onSetStatus(entry.path, s.value)}
-            >
-              <span className={'rstat ' + s.value} aria-hidden />
-              {s.label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        }
+      />
 
       {meta.version != null && (
         <span className="chip">v{meta.version}</span>
