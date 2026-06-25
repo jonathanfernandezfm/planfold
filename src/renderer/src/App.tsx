@@ -95,9 +95,7 @@ export default function App(): JSX.Element {
     if (pending.size === 0) return
     const writes = [...pending.entries()]
     pendingWritesRef.current = new Map()
-    await Promise.all(
-      writes.map(([path, content]) => window.planfold.writePlan(path, content))
-    )
+    await Promise.all(writes.map(([path, content]) => window.planfold.writePlan(path, content)))
     await refresh()
   }, [refresh])
   const scheduleWrite = useCallback(
