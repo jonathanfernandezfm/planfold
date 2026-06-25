@@ -12,7 +12,11 @@
     "noEmit": true,
     "types": ["node", "@testing-library/jest-dom"],
     "baseUrl": ".",
-    "paths": { "@shared/*": ["src/shared/*"] }
+    "paths": {
+      "@shared/*": ["src/shared/*"],
+      "@ui": ["src/renderer/src/ui/index.ts"],
+      "@ui/*": ["src/renderer/src/ui/*"]
+    }
   },
   "include": ["src/renderer/**/*", "src/shared/**/*"]
 }

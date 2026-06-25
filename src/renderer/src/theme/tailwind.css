@@ -1,0 +1,40 @@
+/*
+ * Tailwind v4 is imported without Preflight so it does not reset the existing
+ * global.css styling. global.css remains the visual source of truth for tokens;
+ * the @theme block mirrors those same values for Tailwind utilities.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@theme {
+  --color-paper: #fcfbf9;
+  --color-ink: #1e1b17;
+  --color-ink-soft: #6b655c;
+  --color-line: #eae6de;
+  --color-card: #ffffff;
+  --color-accent: #5b53e0;
+  --color-accent-soft: #eeedfb;
+  --color-doing: #e9a23b;
+  --color-done: #4ca06a;
+  --color-todo: #9a948a;
+
+  --color-background: #fcfbf9;
+  --color-foreground: #1e1b17;
+  --color-border: #eae6de;
+  --color-primary: #5b53e0;
+  --color-muted-foreground: #6b655c;
+
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-read: 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-style: solid;
+  }
+}
