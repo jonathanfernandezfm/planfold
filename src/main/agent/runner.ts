@@ -50,13 +50,18 @@ function buildPrompt(req: GenerateRequest): string {
 
 function buildArgs(req: GenerateRequest, contract: string): string[] {
   const args = [
-    '-p', buildPrompt(req),
-    '--output-format', 'stream-json',
+    '-p',
+    buildPrompt(req),
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt', contract
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    contract
   ]
   if (req.model) args.push('--model', req.model)
   if (req.effort) args.push('--effort', req.effort)
@@ -72,10 +77,17 @@ export function runAgent(
 ): AgentHandle {
   const spawn = deps.spawn ?? nodeSpawn
   const log: AgentLogger = deps.log ?? noopLogger
-  const contract = deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
+  const contract =
+    deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
   const child = spawn('claude', buildArgs(req, contract), { cwd: dirs[0] ?? process.cwd() })
-  log('spawn', { mode: req.mode ?? 'create', model: req.model, effort: req.effort, dirs: req.contextDirs ?? [], promptChars: buildPrompt(req).length })
+  log('spawn', {
+    mode: req.mode ?? 'create',
+    model: req.model,
+    effort: req.effort,
+    dirs: req.contextDirs ?? [],
+    promptChars: buildPrompt(req).length
+  })
 
   const buffer = createLineBuffer()
   let settled = false
@@ -112,7 +124,11 @@ export function runAgent(
     handleLines(buffer.flush())
     log('close', { code })
     if (code === 0) settle({ type: 'done', ok: true })
-    else settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
+    else
+      settle({
+        type: 'error',
+        message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}`
+      })
   })
   child.on('error', (err: Error) => {
     log('error', err.message)

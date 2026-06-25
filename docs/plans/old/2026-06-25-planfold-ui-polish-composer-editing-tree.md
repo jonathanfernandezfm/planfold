@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. UI work follows the **frontend-design** aesthetic notes below.
 
-**Goal:** Resolve the round of UX issues: a single rich **Composer** (fixed full-width at the bottom for both creation and editing, with model / thinking / context controls *inside the field*), true **inline** paragraph editing (no textarea, no style change), a polished **vault tree** (whitespace, collapsible folders, right-click menus, empty folders that actually appear), a **resizable side panel**, **background generation** (navigating away no longer loses an in-progress run), revision that **keeps the document visible** instead of blanking, and **agent logging**.
+**Goal:** Resolve the round of UX issues: a single rich **Composer** (fixed full-width at the bottom for both creation and editing, with model / thinking / context controls _inside the field_), true **inline** paragraph editing (no textarea, no style change), a polished **vault tree** (whitespace, collapsible folders, right-click menus, empty folders that actually appear), a **resizable side panel**, **background generation** (navigating away no longer loses an in-progress run), revision that **keeps the document visible** instead of blanking, and **agent logging**.
 
 **Design language (frontend-design):** Preserve Planfold's established aesthetic — `--paper #FCFBF9`, Newsreader (reading), Inter (chrome), JetBrains Mono (code), `--accent #5B53E0`. Do **not** introduce new fonts or re-theme. Apply refinement to the changed surfaces: the composer is a tactile command bar (soft elevation, focus ring, inline pill controls with popovers, a confident accent send button); the tree gets generous spacing, a quiet chevron collapse, and crisp hover/drag/selection states. Motion is subtle: popovers fade/scale in (~120ms), the composer lifts on focus.
 
@@ -10,7 +10,7 @@
 
 **Tech Stack:** React + Vitest + @testing-library/react, `turndown` (HTML→Markdown for inline editing), Electron `child_process`, existing `@shared/plan-format`, `@shared/agent`, `@shared/ipc`.
 
-**Depends on Plans 1–4 (implemented).** Plans against current code: `vault.ts` lists only `.md` files (so empty folders never surface — the "new folder doesn't work" bug); App currently *cancels* generation on navigate (replaced here); `EditableProse` swaps to a `<textarea>` on double-click (replaced by inline editing); `NewPlanComposer` + `PlanChatBox` are separate (unified here).
+**Depends on Plans 1–4 (implemented).** Plans against current code: `vault.ts` lists only `.md` files (so empty folders never surface — the "new folder doesn't work" bug); App currently _cancels_ generation on navigate (replaced here); `EditableProse` swaps to a `<textarea>` on double-click (replaced by inline editing); `NewPlanComposer` + `PlanChatBox` are separate (unified here).
 
 ---
 
@@ -101,7 +101,11 @@ export async function listFolders(vaultDir: string): Promise<string[]> {
     .sort((a, b) => a.localeCompare(b))
 }
 
-export async function renameFolder(vaultDir: string, folder: string, newName: string): Promise<void> {
+export async function renameFolder(
+  vaultDir: string,
+  folder: string,
+  newName: string
+): Promise<void> {
   const src = join(vaultDir, folder)
   const dest = join(vaultDir, newName)
   assertInsideVault(vaultDir, src)
@@ -151,14 +155,16 @@ git commit -m "feat(vault): listFolders (incl. empty), renameFolder, deleteFolde
 - [ ] **Step 3: In `src/main/index.ts`, extend the `./vault` import** with `listFolders, renameFolder, deleteFolder`, then add handlers inside `registerIpc()` (after `createFolder`):
 
 ```ts
-  ipcMain.handle(IPC.listFolders, async () => {
-    const dir = await readVaultDir(configPath())
-    return dir ? listFolders(dir) : []
-  })
-  ipcMain.handle(IPC.renameFolder, async (_event, folder: string, newName: string) =>
-    renameFolder(await requireVault(), folder, newName)
-  )
-  ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) => deleteFolder(await requireVault(), folder))
+ipcMain.handle(IPC.listFolders, async () => {
+  const dir = await readVaultDir(configPath())
+  return dir ? listFolders(dir) : []
+})
+ipcMain.handle(IPC.renameFolder, async (_event, folder: string, newName: string) =>
+  renameFolder(await requireVault(), folder, newName)
+)
+ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) =>
+  deleteFolder(await requireVault(), folder)
+)
 ```
 
 - [ ] **Step 4: In `src/preload/index.ts`, add to the `api` object**
@@ -249,10 +255,13 @@ export const noopLogger: AgentLogger = () => {}
 - [ ] **Step 5: Wire logging into `runner.ts`** — add `log` to `RunnerDeps`, import `noopLogger`, and log key moments.
 
 Add import:
+
 ```ts
 import { noopLogger, type AgentLogger } from './log'
 ```
+
 Extend `RunnerDeps`:
+
 ```ts
 export interface RunnerDeps {
   spawn?: typeof nodeSpawn
@@ -260,32 +269,50 @@ export interface RunnerDeps {
   log?: AgentLogger
 }
 ```
+
 At the top of `runAgent` (after `const spawn = …`):
+
 ```ts
-  const log: AgentLogger = deps.log ?? noopLogger
+const log: AgentLogger = deps.log ?? noopLogger
 ```
+
 Right after computing `child` (the spawn line):
+
 ```ts
-  log('spawn', { mode: req.mode ?? 'create', model: req.model, effort: req.effort, dirs: req.contextDirs ?? [], promptChars: buildPrompt(req).length })
+log('spawn', {
+  mode: req.mode ?? 'create',
+  model: req.model,
+  effort: req.effort,
+  dirs: req.contextDirs ?? [],
+  promptChars: buildPrompt(req).length
+})
 ```
+
 In `handleLines`, after `for (const event of mapClaudeEvent(json))`, log the event type (replace the inner loop body):
+
 ```ts
-      for (const event of mapClaudeEvent(json)) {
-        log('event', event.type)
-        onEvent(event)
-      }
+for (const event of mapClaudeEvent(json)) {
+  log('event', event.type)
+  onEvent(event)
+}
 ```
+
 In the `stderr` data handler, after appending:
+
 ```ts
-    log('stderr', chunk.trim())
+log('stderr', chunk.trim())
 ```
+
 In `close`:
+
 ```ts
-    log('close', { code })
+log('close', { code })
 ```
+
 In `error`:
+
 ```ts
-    log('error', err.message)
+log('error', err.message)
 ```
 
 - [ ] **Step 6: Confirm the runner tests still pass** (they pass no `log`, so it defaults to `noopLogger`)
@@ -295,24 +322,28 @@ Run: `npx vitest run src/main/agent/runner.test.ts` — Expected: PASS.
 - [ ] **Step 7: Supply the real logger in `src/main/index.ts`** — import and pass it to `runAgent`.
 
 Add import:
+
 ```ts
 import { createFileLogger } from './agent/log'
 ```
+
 In the `IPC.startGeneration` handler, change the `runAgent(req, …)` call to include the logger:
+
 ```ts
-    const handle = runAgent(
-      req,
-      (event) => {
-        mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
-        if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-      },
-      { log: createFileLogger(app.getPath('logs')) }
-    )
+const handle = runAgent(
+  req,
+  (event) => {
+    mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+    if (event.type === 'done' || event.type === 'error') runs.delete(runId)
+  },
+  { log: createFileLogger(app.getPath('logs')) }
+)
 ```
 
 - [ ] **Step 8: Typecheck + commit**
 
 Run: `npm run typecheck` — Expected: no errors.
+
 ```bash
 git add src/main/agent/log.ts src/main/agent/log.test.ts src/main/agent/runner.ts src/main/agent/runner.test.ts src/main/index.ts
 git commit -m "feat(agent): structured logging of spawn/events/stderr/close"
@@ -418,7 +449,11 @@ function modelLabel(id: string): string {
 function loadDefaults(): { model: string; effort: Effort; contextDirs: string[] } {
   try {
     const d = JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? '') as Partial<ComposerConfig>
-    return { model: d.model ?? 'claude-opus-4-8', effort: d.effort ?? 'medium', contextDirs: d.contextDirs ?? [] }
+    return {
+      model: d.model ?? 'claude-opus-4-8',
+      effort: d.effort ?? 'medium',
+      contextDirs: d.contextDirs ?? []
+    }
   } catch {
     return { model: 'claude-opus-4-8', effort: 'medium', contextDirs: [] }
   }
@@ -482,7 +517,8 @@ export function Composer({
     setPopover(null)
   }
 
-  const placeholder = mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
+  const placeholder =
+    mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
   const submitLabel = busy ? 'Working…' : mode === 'create' ? 'Generate' : 'Send'
 
   return (
@@ -599,39 +635,178 @@ export function Composer({
 
 ```css
 /* ===== Composer (command bar) ===== */
-.composer-bar { position:sticky; bottom:0; width:100%; padding:14px 28px 18px;
-  background:linear-gradient(180deg, rgba(252,251,249,0), var(--paper) 34%); }
-.composer-field { display:flex; flex-direction:column; gap:8px; padding:12px 12px 10px; background:#fff;
-  border:1px solid var(--line); border-radius:16px; box-shadow:0 6px 22px rgba(30,27,23,.06);
-  transition:box-shadow .15s, border-color .15s; }
-.composer-field:focus-within { border-color:#cfc9f4; box-shadow:0 10px 30px rgba(91,83,224,.12); }
-.composer-field.busy { opacity:.75; }
-.composer-text { border:none; outline:none; resize:none; width:100%; min-height:24px; max-height:200px;
-  font-family:var(--ui); font-size:15px; line-height:1.5; color:var(--ink); background:transparent; padding:4px 6px; }
-.composer-tools { display:flex; align-items:center; gap:8px; }
-.composer-controls { display:flex; align-items:center; gap:6px; flex:1; flex-wrap:wrap; }
-.ctl-wrap { position:relative; }
-.ctl { font-family:var(--ui); font-size:12px; color:var(--ink-soft); background:#FAF8F4; border:1px solid var(--line);
-  border-radius:999px; padding:5px 11px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
-.ctl:hover { background:#F1EEE8; color:var(--ink); }
-.ctl-caret { font-size:9px; opacity:.6; }
-.popover { position:absolute; bottom:calc(100% + 8px); left:0; z-index:30; background:#fff; border:1px solid var(--line);
-  border-radius:12px; box-shadow:0 14px 36px rgba(30,27,23,.16); padding:5px; min-width:150px; display:flex; flex-direction:column;
-  animation:pop .12s ease-out; }
-.popover-wide { min-width:260px; }
-.popover button { all:unset; cursor:pointer; font-size:12.5px; padding:7px 10px; border-radius:8px; color:var(--ink); }
-.popover button:hover { background:#F1EEE8; }
-.popover button.on { color:var(--accent); font-weight:600; }
-.popover-dir { display:flex; align-items:center; gap:8px; padding:5px 8px; font-family:var(--mono); font-size:11px; color:var(--ink-soft); }
-.popover-dir-path { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.popover-dir button { all:unset; cursor:pointer; color:var(--ink-soft); padding:0 4px; }
-.popover-add { color:var(--accent) !important; font-weight:500; border-top:1px solid var(--line); margin-top:3px; padding-top:8px !important; }
-.composer-send { font-family:var(--ui); font-size:13px; font-weight:600; padding:8px 18px; border:none; border-radius:999px;
-  background:var(--accent); color:#fff; cursor:pointer; transition:opacity .15s, transform .05s; }
-.composer-send:hover:not(:disabled) { opacity:.92; }
-.composer-send:active:not(:disabled) { transform:translateY(1px); }
-.composer-send:disabled { opacity:.4; cursor:default; }
-@keyframes pop { from { opacity:0; transform:translateY(4px) scale(.98); } to { opacity:1; transform:none; } }
+.composer-bar {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  padding: 14px 28px 18px;
+  background: linear-gradient(180deg, rgba(252, 251, 249, 0), var(--paper) 34%);
+}
+.composer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 6px 22px rgba(30, 27, 23, 0.06);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+.composer-field:focus-within {
+  border-color: #cfc9f4;
+  box-shadow: 0 10px 30px rgba(91, 83, 224, 0.12);
+}
+.composer-field.busy {
+  opacity: 0.75;
+}
+.composer-text {
+  border: none;
+  outline: none;
+  resize: none;
+  width: 100%;
+  min-height: 24px;
+  max-height: 200px;
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: transparent;
+  padding: 4px 6px;
+}
+.composer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.ctl-wrap {
+  position: relative;
+}
+.ctl {
+  font-family: var(--ui);
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: #faf8f4;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ctl:hover {
+  background: #f1eee8;
+  color: var(--ink);
+}
+.ctl-caret {
+  font-size: 9px;
+  opacity: 0.6;
+}
+.popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(30, 27, 23, 0.16);
+  padding: 5px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  animation: pop 0.12s ease-out;
+}
+.popover-wide {
+  min-width: 260px;
+}
+.popover button {
+  all: unset;
+  cursor: pointer;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.popover button:hover {
+  background: #f1eee8;
+}
+.popover button.on {
+  color: var(--accent);
+  font-weight: 600;
+}
+.popover-dir {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.popover-dir-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popover-dir button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ink-soft);
+  padding: 0 4px;
+}
+.popover-add {
+  color: var(--accent) !important;
+  font-weight: 500;
+  border-top: 1px solid var(--line);
+  margin-top: 3px;
+  padding-top: 8px !important;
+}
+.composer-send {
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    opacity 0.15s,
+    transform 0.05s;
+}
+.composer-send:hover:not(:disabled) {
+  opacity: 0.92;
+}
+.composer-send:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.composer-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 ```
 
 - [ ] **Step 5: Run** — `npx vitest run src/renderer/src/components/Composer.test.tsx` — Expected: PASS.
@@ -697,7 +872,11 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import TurndownService from 'turndown'
 
-const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
+const turndown = new TurndownService({
+  headingStyle: 'atx',
+  bulletListMarker: '-',
+  codeBlockStyle: 'fenced'
+})
 
 export function ProseEditable({
   markdown,
@@ -741,10 +920,13 @@ export function ProseEditable({
 - [ ] **Step 6: Update `PlanDocument.tsx`** — replace the `EditableProse` import with `ProseEditable` and use it in the prose case.
 
 Change the import:
+
 ```tsx
 import { ProseEditable } from './blocks/ProseEditable'
 ```
+
 Replace the `case 'prose':` return:
+
 ```tsx
           case 'prose':
             return editable ? (
@@ -779,6 +961,7 @@ git rm src/renderer/src/components/blocks/EditableProse.tsx src/renderer/src/com
 - [ ] **Step 9: Run + commit**
 
 Run: `npx vitest run src/renderer/src/components/PlanDocument.test.tsx src/renderer/src/components/blocks/ProseEditable.test.tsx` — Expected: PASS.
+
 ```bash
 git add -A
 git commit -m "feat(renderer): inline contentEditable paragraph editing (turndown); drop EditableProse"
@@ -813,7 +996,9 @@ interface Props {
   onDeleteFolder: (folder: string) => void
 }
 
-type Menu = { kind: 'plan'; path: string; title: string; folder: string } | { kind: 'folder'; folder: string }
+type Menu =
+  | { kind: 'plan'; path: string; title: string; folder: string }
+  | { kind: 'folder'; folder: string }
 const COLLAPSE_KEY = 'planfold.collapsedFolders'
 
 function loadCollapsed(): Set<string> {
@@ -825,7 +1010,18 @@ function loadCollapsed(): Set<string> {
 }
 
 export function VaultTree(props: Props): JSX.Element {
-  const { entries, folders, selectedPath, onSelect, onMove, onRename, onDelete, onNewFolder, onRenameFolder, onDeleteFolder } = props
+  const {
+    entries,
+    folders,
+    selectedPath,
+    onSelect,
+    onMove,
+    onRename,
+    onDelete,
+    onNewFolder,
+    onRenameFolder,
+    onDeleteFolder
+  } = props
   const [menu, setMenu] = useState<{ x: number; y: number; target: Menu } | null>(null)
   const [renaming, setRenaming] = useState<Menu | null>(null)
   const [renameText, setRenameText] = useState('')
@@ -867,11 +1063,13 @@ export function VaultTree(props: Props): JSX.Element {
     setMenu({ x: e.clientX, y: e.clientY, target })
   }
   const allowDrop = (ev: React.DragEvent): void => ev.preventDefault()
-  const dropTo = (folder: string) => (ev: React.DragEvent): void => {
-    ev.preventDefault()
-    const path = ev.dataTransfer.getData('text/plain')
-    if (path) onMove(path, folder)
-  }
+  const dropTo =
+    (folder: string) =>
+    (ev: React.DragEvent): void => {
+      ev.preventDefault()
+      const path = ev.dataTransfer.getData('text/plain')
+      if (path) onMove(path, folder)
+    }
 
   const commitRename = (): void => {
     if (renaming && renameText.trim()) {
@@ -922,7 +1120,12 @@ export function VaultTree(props: Props): JSX.Element {
           <span className="name">{e.title}</span>
           <span className={'rstat ' + e.status}>{e.status}</span>
         </button>
-        <button type="button" className="trow-more" aria-label={`Actions for ${e.title}`} onClick={(ev) => openMenu(ev, target)}>
+        <button
+          type="button"
+          className="trow-more"
+          aria-label={`Actions for ${e.title}`}
+          onClick={(ev) => openMenu(ev, target)}
+        >
           ⋯
         </button>
       </div>
@@ -962,7 +1165,12 @@ export function VaultTree(props: Props): JSX.Element {
               onDrop={dropTo(folder)}
               onContextMenu={(ev) => openMenu(ev, { kind: 'folder', folder })}
             >
-              <button type="button" className="folder-toggle" aria-label={`Toggle ${folder}`} onClick={() => toggle(folder)}>
+              <button
+                type="button"
+                className="folder-toggle"
+                aria-label={`Toggle ${folder}`}
+                onClick={() => toggle(folder)}
+              >
                 <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
                 <span className="name">{folder}</span>
               </button>
@@ -993,7 +1201,12 @@ export function VaultTree(props: Props): JSX.Element {
       )}
 
       {menu && (
-        <div className="ctxmenu" style={{ left: menu.x, top: menu.y }} role="menu" onMouseDown={(e) => e.stopPropagation()}>
+        <div
+          className="ctxmenu"
+          style={{ left: menu.x, top: menu.y }}
+          role="menu"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           {menu.target.kind === 'plan' ? (
             <>
               <button type="button" onClick={() => startRename(menu.target)}>
@@ -1001,18 +1214,38 @@ export function VaultTree(props: Props): JSX.Element {
               </button>
               <div className="menu-sub">
                 <span className="menu-sub-label">Move to</span>
-                <button type="button" onClick={() => { onMove((menu.target as { path: string }).path, ''); setMenu(null) }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onMove((menu.target as { path: string }).path, '')
+                    setMenu(null)
+                  }}
+                >
                   Root
                 </button>
                 {folders
                   .filter((f) => f !== (menu.target as { folder: string }).folder)
                   .map((f) => (
-                    <button key={f} type="button" onClick={() => { onMove((menu.target as { path: string }).path, f); setMenu(null) }}>
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => {
+                        onMove((menu.target as { path: string }).path, f)
+                        setMenu(null)
+                      }}
+                    >
                       {f}
                     </button>
                   ))}
               </div>
-              <button type="button" className="menu-danger" onClick={() => { onDelete((menu.target as { path: string }).path); setMenu(null) }}>
+              <button
+                type="button"
+                className="menu-danger"
+                onClick={() => {
+                  onDelete((menu.target as { path: string }).path)
+                  setMenu(null)
+                }}
+              >
                 Delete
               </button>
             </>
@@ -1021,7 +1254,14 @@ export function VaultTree(props: Props): JSX.Element {
               <button type="button" onClick={() => startRename(menu.target)}>
                 Rename folder
               </button>
-              <button type="button" className="menu-danger" onClick={() => { onDeleteFolder((menu.target as { folder: string }).folder); setMenu(null) }}>
+              <button
+                type="button"
+                className="menu-danger"
+                onClick={() => {
+                  onDeleteFolder((menu.target as { folder: string }).folder)
+                  setMenu(null)
+                }}
+              >
                 Delete folder
               </button>
             </>
@@ -1042,7 +1282,13 @@ import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
 
 const entries: VaultEntry[] = [
-  { path: '/v/Portal/auth.md', relPath: 'Portal/auth.md', folder: 'Portal', title: 'Auth', status: 'doing' },
+  {
+    path: '/v/Portal/auth.md',
+    relPath: 'Portal/auth.md',
+    folder: 'Portal',
+    title: 'Auth',
+    status: 'doing'
+  },
   { path: '/v/loose.md', relPath: 'loose.md', folder: '', title: 'Loose', status: 'todo' }
 ]
 const noop = (): void => {}
@@ -1060,7 +1306,12 @@ const base = {
 }
 function dataTransfer(init: Record<string, string> = {}) {
   const store = { ...init }
-  return { getData: (k: string) => store[k] ?? '', setData: (k: string, v: string) => { store[k] = v } }
+  return {
+    getData: (k: string) => store[k] ?? '',
+    setData: (k: string, v: string) => {
+      store[k] = v
+    }
+  }
 }
 
 beforeEach(() => localStorage.clear())
@@ -1281,7 +1532,10 @@ export default function App(): JSX.Element {
   const gen = useGeneration()
 
   const refresh = useCallback(async (): Promise<void> => {
-    const [plans, fldrs] = await Promise.all([window.planfold.listPlans(), window.planfold.listFolders()])
+    const [plans, fldrs] = await Promise.all([
+      window.planfold.listPlans(),
+      window.planfold.listFolders()
+    ])
     setEntries(plans)
     setFolders(fldrs)
   }, [])
@@ -1363,7 +1617,12 @@ export default function App(): JSX.Element {
       setSelectedPath(path)
       setReviseFallback('')
       setGeneratingPath(path)
-      await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+      await gen.start({
+        task: config.task,
+        model: config.model,
+        effort: config.effort,
+        contextDirs
+      })
     }
   }
 
@@ -1412,7 +1671,8 @@ export default function App(): JSX.Element {
 
   const startResize = (e: React.MouseEvent): void => {
     e.preventDefault()
-    const onMoveDoc = (ev: MouseEvent): void => setRailWidth(Math.min(480, Math.max(180, ev.clientX)))
+    const onMoveDoc = (ev: MouseEvent): void =>
+      setRailWidth(Math.min(480, Math.max(180, ev.clientX)))
     const onUp = (): void => {
       document.removeEventListener('mousemove', onMoveDoc)
       document.removeEventListener('mouseup', onUp)
@@ -1458,7 +1718,12 @@ export default function App(): JSX.Element {
           onDeleteFolder={onDeleteFolder}
         />
       </aside>
-      <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
+      <div
+        className="rail-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        onMouseDown={startResize}
+      />
       <main className="stage">
         <div className="stage-scroll">
           {isStreaming ? (
@@ -1505,9 +1770,13 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     pickVault: vi.fn().mockResolvedValue('/v'),
     listPlans: vi.fn().mockResolvedValue(entries),
     listFolders: vi.fn().mockResolvedValue([]),
-    readPlan: vi.fn().mockImplementation((p: string) =>
-      Promise.resolve(p === '/v/a.md' ? '---\nstatus: todo\n---\n\n# Plan A\n\nbody A' : '# Plan B')
-    ),
+    readPlan: vi
+      .fn()
+      .mockImplementation((p: string) =>
+        Promise.resolve(
+          p === '/v/a.md' ? '---\nstatus: todo\n---\n\n# Plan A\n\nbody A' : '# Plan B'
+        )
+      ),
     writePlan: vi.fn().mockResolvedValue(undefined),
     startGeneration: vi.fn().mockResolvedValue('run-1'),
     cancelGeneration: vi.fn().mockResolvedValue(undefined),
@@ -1539,13 +1808,19 @@ describe('App', () => {
   it('creates a plan at start, streams, and saves to the created path', async () => {
     const api = installApi()
     render(<App />)
-    fireEvent.change(await screen.findByPlaceholderText(/Describe the task/), { target: { value: 'migrate auth' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Describe the task/), {
+      target: { value: 'migrate auth' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
     await waitFor(() => expect(api.createPlan).toHaveBeenCalledWith('migrate auth'))
     act(() => emit({ runId: 'run-1', event: { type: 'text', text: '# Migrate auth\n' } }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })
+    ).toBeInTheDocument()
     act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
-    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n'))
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n')
+    )
   })
 
   it('revises without blanking — keeps the current plan visible', async () => {
@@ -1553,7 +1828,9 @@ describe('App', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /Plan A/ }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
-    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), { target: { value: 'shorten it' } })
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'shorten it' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
@@ -1566,7 +1843,9 @@ describe('App', () => {
     const api = installApi()
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /Plan A/ }))
-    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'tweak' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: /Plan B/ }))
@@ -1579,37 +1858,130 @@ describe('App', () => {
 
 ```css
 /* stage holds a scroll area + a pinned composer */
-.stage { flex:1; display:flex; flex-direction:column; min-width:0; }
-.stage-scroll { flex:1; overflow:auto; display:flex; flex-direction:column; align-items:center; }
-.welcome { margin:auto; color:var(--ink-soft); font-size:14px; }
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.stage-scroll {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.welcome {
+  margin: auto;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
 
 /* rail resizer */
-.rail-resizer { width:7px; flex:0 0 auto; cursor:col-resize; position:relative; }
-.rail-resizer::after { content:""; position:absolute; left:3px; top:0; bottom:0; width:1px; background:var(--line); transition:background .12s; }
-.rail-resizer:hover::after { background:var(--accent); }
+.rail-resizer {
+  width: 7px;
+  flex: 0 0 auto;
+  cursor: col-resize;
+  position: relative;
+}
+.rail-resizer::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+  transition: background 0.12s;
+}
+.rail-resizer:hover::after {
+  background: var(--accent);
+}
 
 /* tree breathing room + collapse */
-.tree { display:flex; flex-direction:column; gap:2px; padding:8px 0; }
-.folder-group { margin-top:12px; }
-.folder-toggle { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
-  cursor:pointer; padding:0; font:inherit; color:var(--ink); }
-.chev { font-size:10px; color:var(--ink-soft); transition:transform .12s; }
-.chev.closed { transform:rotate(-90deg); }
-.folder-count { font-family:var(--mono); font-size:10.5px; color:#a8a299; padding-right:4px; }
-.trow { padding:7px 8px; }
-.children { margin-left:16px; border-left:1px solid var(--line); padding-left:6px; margin-top:2px; }
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 0;
+}
+.folder-group {
+  margin-top: 12px;
+}
+.folder-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+}
+.chev {
+  font-size: 10px;
+  color: var(--ink-soft);
+  transition: transform 0.12s;
+}
+.chev.closed {
+  transform: rotate(-90deg);
+}
+.folder-count {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #a8a299;
+  padding-right: 4px;
+}
+.trow {
+  padding: 7px 8px;
+}
+.children {
+  margin-left: 16px;
+  border-left: 1px solid var(--line);
+  padding-left: 6px;
+  margin-top: 2px;
+}
 
 /* right-click context menu (fixed at cursor) */
-.ctxmenu { position:fixed; z-index:40; background:#fff; border:1px solid var(--line); border-radius:10px;
-  box-shadow:0 14px 36px rgba(30,27,23,.18); padding:5px; min-width:160px; display:flex; flex-direction:column;
-  animation:pop .12s ease-out; }
-.ctxmenu button { all:unset; cursor:pointer; font-size:12.5px; padding:6px 10px; border-radius:7px; color:var(--ink); }
-.ctxmenu button:hover { background:#F1EEE8; }
+.ctxmenu {
+  position: fixed;
+  z-index: 40;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(30, 27, 23, 0.18);
+  padding: 5px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  animation: pop 0.12s ease-out;
+}
+.ctxmenu button {
+  all: unset;
+  cursor: pointer;
+  font-size: 12.5px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.ctxmenu button:hover {
+  background: #f1eee8;
+}
 
 /* inline editing: identical to .prose, only a faint hover + no focus outline */
-.editable-inline { border-radius:6px; }
-.editable-inline:hover { background:rgba(124,140,255,.05); }
-.editable-inline:focus, .editable-inline:focus-visible { outline:none; }
+.editable-inline {
+  border-radius: 6px;
+}
+.editable-inline:hover {
+  background: rgba(124, 140, 255, 0.05);
+}
+.editable-inline:focus,
+.editable-inline:focus-visible {
+  outline: none;
+}
 ```
 
 - [ ] **Step 4: Delete the replaced components**
@@ -1639,7 +2011,7 @@ git commit -m "feat(app): unified composer, background generation, resizable rai
 
 - [ ] **Step 1: Launch** — `npm run dev`; select `examples/vault`.
 
-- [ ] **Step 2: Unified composer** — Confirm a single composer is pinned **full-width at the bottom** in both states: with no plan selected it says "Describe the task to plan…" / **Generate**; with a plan open it says "Ask AI to change this plan…" / **Send**. The **Model**, **think:**, and **+ Context** controls are *inside* the field; each opens an inline popover. The field is **not resizable** and auto-grows.
+- [ ] **Step 2: Unified composer** — Confirm a single composer is pinned **full-width at the bottom** in both states: with no plan selected it says "Describe the task to plan…" / **Generate**; with a plan open it says "Ask AI to change this plan…" / **Send**. The **Model**, **think:**, and **+ Context** controls are _inside_ the field; each opens an inline popover. The field is **not resizable** and auto-grows.
 
 - [ ] **Step 3: Generation in background** — Start a new plan; while it streams, click another plan in the tree. Confirm the run is **not** cancelled (it keeps going; the draft keeps its `doing` state in the tree) and clicking back shows the live stream; on completion it saves to its own file.
 
@@ -1665,6 +2037,7 @@ git commit -m "chore: post-verification fixes"
 ## Self-Review
 
 **Coverage of the requested improvements:**
+
 1. frontend-design used for UI → design-language note + refined composer/tree/menus throughout. ✓
 2. "Ask AI to change" field full-width, attached to bottom → unified `Composer` pinned full-width (Tasks 4, 8). ✓
 3. Composer same for create & edit, with model/thinking/context **inside the field** → `Composer` with inline pill controls + popovers (Task 4). ✓
@@ -1684,7 +2057,7 @@ git commit -m "chore: post-verification fixes"
 **Type consistency:** `ComposerConfig` is defined once in `Composer.tsx` and consumed by `App.submitComposer` (Tasks 4, 8). New `PlanfoldApi` methods (`listFolders`/`renameFolder`/`deleteFolder`) are declared (Task 2), implemented in main + preload (Task 2), and called in App (Task 8). `VaultTree` props gain `folders` (all folders) + `onRenameFolder`/`onDeleteFolder`, matched between component (Task 6) and App (Task 8). `StreamingPlanView` gains `fallback?` (Task 7) passed by App (Task 8). The deleted `NewPlanComposer`/`PlanChatBox`/`EditableProse` have no remaining importers after Tasks 5 and 8. ✓
 
 **Risks / follow-ups (noted, not blocking):**
+
 - **contentEditable ↔ markdown round-trip** (turndown) is the riskiest piece: complex blocks (nested lists, tables, code) may not round-trip perfectly. Prototype on a real plan during Task 5; if fidelity is poor for a block type, fall back to read-only for that block. The reading typography is preserved either way.
 - One generation at a time: while a run is active the composer is `busy` (disabled). Concurrent runs are out of scope.
 - Tree is one folder level deep (nested folders collapse to their top-level), unchanged from prior plans.
-

@@ -15,6 +15,7 @@
 ## File Structure
 
 **Created:**
+
 - `src/renderer/src/theme/tailwind.css` — Tailwind import (no Preflight) + `@theme` token bridge.
 - `src/renderer/src/ui/lib/cn.ts` — `cn()` className merge helper.
 - `src/renderer/src/ui/lib/cn.test.ts` — test for `cn()`.
@@ -32,6 +33,7 @@
 - `src/renderer/src/ui/index.test.ts` — barrel/alias smoke test.
 
 **Modified:**
+
 - `electron.vite.config.ts` — add `@tailwindcss/vite` plugin + `@ui` alias.
 - `vitest.config.ts` — add `@ui` alias.
 - `tsconfig.web.json` — add `@ui` path mappings.
@@ -46,6 +48,7 @@
 ## Task 1: Foundation — install deps, Tailwind v4, token bridge, aliases
 
 **Files:**
+
 - Modify: `package.json` (via npm install)
 - Modify: `electron.vite.config.ts`
 - Modify: `vitest.config.ts`
@@ -56,17 +59,21 @@
 - [ ] **Step 1: Install runtime dependencies**
 
 Run:
+
 ```bash
 npm install @radix-ui/react-dropdown-menu @radix-ui/react-context-menu @radix-ui/react-dialog @radix-ui/react-tooltip class-variance-authority clsx tailwind-merge
 ```
+
 Expected: packages added to `dependencies`, no peer-dep errors.
 
 - [ ] **Step 2: Install dev dependencies**
 
 Run:
+
 ```bash
 npm install -D tailwindcss@^4 @tailwindcss/vite@^4 @testing-library/user-event
 ```
+
 Expected: packages added to `devDependencies`.
 
 - [ ] **Step 3: Register the Tailwind plugin and `@ui` alias in electron.vite.config.ts**
@@ -239,6 +246,7 @@ git commit -m "build: add Tailwind v4, Radix deps, and @ui alias foundation"
 ## Task 2: `cn()` className helper
 
 **Files:**
+
 - Create: `src/renderer/src/ui/lib/cn.ts`
 - Test: `src/renderer/src/ui/lib/cn.test.ts`
 
@@ -296,6 +304,7 @@ git commit -m "feat(ui): add cn() className merge helper"
 ## Task 3: Button component
 
 **Files:**
+
 - Create: `src/renderer/src/ui/Button.tsx`
 - Test: `src/renderer/src/ui/Button.test.tsx`
 
@@ -372,8 +381,7 @@ const button = cva(
 )
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof button> {}
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof button> {}
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { className, variant, size, type = 'button', ...props },
@@ -402,6 +410,7 @@ git commit -m "feat(ui): add Button with cva variants"
 ## Task 4: jsdom Radix shims + DropdownMenu component
 
 **Files:**
+
 - Modify: `vitest.setup.ts`
 - Create: `src/renderer/src/ui/DropdownMenu.tsx`
 - Test: `src/renderer/src/ui/DropdownMenu.test.tsx`
@@ -542,8 +551,7 @@ export function DropdownMenuContent({
   )
 }
 
-export interface DropdownMenuItemProps
-  extends React.ComponentPropsWithoutRef<typeof RD.Item> {
+export interface DropdownMenuItemProps extends React.ComponentPropsWithoutRef<typeof RD.Item> {
   active?: boolean
 }
 
@@ -589,6 +597,7 @@ git commit -m "feat(ui): add DropdownMenu wrapper + jsdom Radix shims"
 ## Task 5: ContextMenu component
 
 **Files:**
+
 - Create: `src/renderer/src/ui/ContextMenu.tsx`
 - Test: `src/renderer/src/ui/ContextMenu.test.tsx`
 
@@ -600,12 +609,7 @@ Create `src/renderer/src/ui/ContextMenu.test.tsx`:
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-  ContextMenuContent,
-  ContextMenuItem
-} from './ContextMenu'
+import { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem } from './ContextMenu'
 
 describe('ContextMenu', () => {
   it('opens on right-click and fires the item onSelect', async () => {
@@ -681,8 +685,7 @@ export function ContextMenuContent({
   )
 }
 
-export interface ContextMenuItemProps
-  extends React.ComponentPropsWithoutRef<typeof RC.Item> {
+export interface ContextMenuItemProps extends React.ComponentPropsWithoutRef<typeof RC.Item> {
   danger?: boolean
 }
 
@@ -728,6 +731,7 @@ git commit -m "feat(ui): add ContextMenu wrapper"
 ## Task 6: Dialog component
 
 **Files:**
+
 - Create: `src/renderer/src/ui/Dialog.tsx`
 - Test: `src/renderer/src/ui/Dialog.test.tsx`
 
@@ -825,7 +829,10 @@ export function DialogTitle({
   ...props
 }: React.ComponentPropsWithoutRef<typeof RDialog.Title>): JSX.Element {
   return (
-    <RDialog.Title className={cn('font-read text-lg font-semibold text-ink', className)} {...props} />
+    <RDialog.Title
+      className={cn('font-read text-lg font-semibold text-ink', className)}
+      {...props}
+    />
   )
 }
 
@@ -856,6 +863,7 @@ git commit -m "feat(ui): add Dialog wrapper"
 ## Task 7: Tooltip component
 
 **Files:**
+
 - Create: `src/renderer/src/ui/Tooltip.tsx`
 - Test: `src/renderer/src/ui/Tooltip.test.tsx`
 
@@ -940,6 +948,7 @@ git commit -m "feat(ui): add Tooltip wrapper"
 ## Task 8: Barrel export
 
 **Files:**
+
 - Create: `src/renderer/src/ui/index.ts`
 - Test: `src/renderer/src/ui/index.test.ts`
 
@@ -1007,6 +1016,7 @@ git commit -m "feat(ui): add barrel export"
 ## Task 9: Migrate Composer model & effort menus (integration proof)
 
 **Files:**
+
 - Modify: `src/renderer/src/components/Composer.tsx`
 - Modify: `src/renderer/src/components/Composer.test.tsx`
 
@@ -1028,16 +1038,16 @@ import userEvent from '@testing-library/user-event'
 (b) Replace the entire `it('changes the model via the inline popover', ...)` test (lines 35–43) with:
 
 ```tsx
-  it('changes the model via the dropdown', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    render(<Composer mode="create" onSubmit={onSubmit} />)
-    await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Sonnet 4.6' }))
-    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'x' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
-    expect(onSubmit.mock.calls[0][0].model).toBe('claude-sonnet-4-6')
-  })
+it('changes the model via the dropdown', async () => {
+  const user = userEvent.setup()
+  const onSubmit = vi.fn()
+  render(<Composer mode="create" onSubmit={onSubmit} />)
+  await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Sonnet 4.6' }))
+  fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'x' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
+  expect(onSubmit.mock.calls[0][0].model).toBe('claude-sonnet-4-6')
+})
 ```
 
 - [ ] **Step 2: Run the test to verify it fails**
@@ -1079,24 +1089,20 @@ type Popover = null | 'context'
 In `Composer.tsx`, replace the model `.ctl-wrap` block (the first `<div className="ctl-wrap">…</div>`, lines 111–138) with:
 
 ```tsx
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  {modelLabel(model)} <span className="ctl-caret">▾</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {MODELS.map((m) => (
-                  <DropdownMenuItem
-                    key={m.id}
-                    active={m.id === model}
-                    onSelect={() => setModel(m.id)}
-                  >
-                    {m.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant="ghost" size="sm">
+      {modelLabel(model)} <span className="ctl-caret">▾</span>
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent>
+    {MODELS.map((m) => (
+      <DropdownMenuItem key={m.id} active={m.id === model} onSelect={() => setModel(m.id)}>
+        {m.label}
+      </DropdownMenuItem>
+    ))}
+  </DropdownMenuContent>
+</DropdownMenu>
 ```
 
 - [ ] **Step 6: Replace the effort control block**
@@ -1104,24 +1110,20 @@ In `Composer.tsx`, replace the model `.ctl-wrap` block (the first `<div classNam
 In `Composer.tsx`, replace the effort `.ctl-wrap` block (the second `<div className="ctl-wrap">…</div>`, originally lines 139–166) with:
 
 ```tsx
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  think: {effort} <span className="ctl-caret">▾</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {EFFORTS.map((e) => (
-                  <DropdownMenuItem
-                    key={e}
-                    active={e === effort}
-                    onSelect={() => setEffort(e)}
-                  >
-                    {e}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant="ghost" size="sm">
+      think: {effort} <span className="ctl-caret">▾</span>
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent>
+    {EFFORTS.map((e) => (
+      <DropdownMenuItem key={e} active={e === effort} onSelect={() => setEffort(e)}>
+        {e}
+      </DropdownMenuItem>
+    ))}
+  </DropdownMenuContent>
+</DropdownMenu>
 ```
 
 - [ ] **Step 7: Run the Composer tests to verify they pass**

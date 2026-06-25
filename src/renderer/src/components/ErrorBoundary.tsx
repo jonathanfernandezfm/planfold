@@ -1,8 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@ui'
 
-interface Props { children: ReactNode }
-interface State { error: Error | null }
+interface Props {
+  children: ReactNode
+}
+interface State {
+  error: Error | null
+}
 
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }

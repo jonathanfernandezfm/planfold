@@ -50,17 +50,25 @@ describe('runAgent', () => {
   it('passes base flags and uses the first context dir as cwd', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, { spawn: spawn as never, contractContent: 'C' })
+    runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, {
+      spawn: spawn as never,
+      contractContent: 'C'
+    })
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('claude')
     expect(args.slice(0, 12)).toEqual([
-      '-p', 'T',
-      '--output-format', 'stream-json',
+      '-p',
+      'T',
+      '--output-format',
+      'stream-json',
       '--verbose',
       '--include-partial-messages',
-      '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Read,Grep,Glob',
-      '--append-system-prompt', 'C'
+      '--permission-mode',
+      'dontAsk',
+      '--allowedTools',
+      'Read,Grep,Glob',
+      '--append-system-prompt',
+      'C'
     ])
     expect(opts).toEqual({ cwd: '/repo' })
   })
@@ -86,11 +94,10 @@ describe('runAgent', () => {
   it('in revise mode includes the current plan in the prompt', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent(
-      { task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' },
-      () => {},
-      { spawn: spawn as never, contractContent: 'C' }
-    )
+    runAgent({ task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' }, () => {}, {
+      spawn: spawn as never,
+      contractContent: 'C'
+    })
     const args = spawn.mock.calls[0][1] as string[]
     const prompt = args[args.indexOf('-p') + 1]
     expect(prompt).toContain('make it shorter')
@@ -101,7 +108,10 @@ describe('runAgent', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     const events: AgentEvent[] = []
-    runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractContent: 'SYSTEM' })
+    runAgent({ task: 'T' }, (e) => events.push(e), {
+      spawn: spawn as never,
+      contractContent: 'SYSTEM'
+    })
     child.emit('error', new Error('spawn failed'))
     expect(events).toEqual([{ type: 'error', message: 'spawn failed' }])
   })
@@ -110,7 +120,10 @@ describe('runAgent', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     const events: AgentEvent[] = []
-    const handle = runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractContent: 'SYSTEM' })
+    const handle = runAgent({ task: 'T' }, (e) => events.push(e), {
+      spawn: spawn as never,
+      contractContent: 'SYSTEM'
+    })
     handle.cancel()
     child.emit('close', 0)
     expect(events).toEqual([])

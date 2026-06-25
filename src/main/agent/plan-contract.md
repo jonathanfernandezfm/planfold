@@ -7,8 +7,8 @@ document in a code fence.
 Begin with YAML frontmatter, then the plan body:
 
 ---
-status: doing
----
+
+## status: doing
 
 # <Short imperative title>
 
@@ -18,17 +18,18 @@ Then write the plan using these constructs:
 - For a genuine decision with alternatives, use a fork block:
 
 :::fork{q="The decision question?"}
+
 - option(id=short-id) First approach — one-line tradeoff
 - option(id=other-id, selected) Recommended approach — one-line tradeoff
 - option(id=third-id) Third approach — one-line tradeoff
-why: one sentence explaining the recommended choice
-:::
+  why: one sentence explaining the recommended choice
+  :::
 
 - For a simple flow or relationship, use a diagram block (arrow-separated nodes; mark
   the key node with a trailing asterisk):
 
 :::diagram{kind=flow}
-Input -> Transformer* -> Output
+Input -> Transformer\* -> Output
 :::
 
 - For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:

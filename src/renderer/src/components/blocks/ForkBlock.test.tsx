@@ -12,8 +12,14 @@ describe('ForkBlock', () => {
   it('renders the question and options and marks the selected one', () => {
     render(<ForkBlock question="Where?" options={options} onSelect={() => {}} />)
     expect(screen.getByText('Where?')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /Context \+ hook/ })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('radio', { name: /Store \+ selector/ })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('radio', { name: /Context \+ hook/ })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    )
+    expect(screen.getByRole('radio', { name: /Store \+ selector/ })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    )
   })
 
   it('calls onSelect with the option id when clicked', () => {

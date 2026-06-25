@@ -46,17 +46,17 @@ IPC for status, settings storage, or enable/disable — those are 024 and 025.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/main/agent/runner.ts` | Spawns the `claude` CLI, builds args, pipes stdout lines through `mapClaudeEvent`. **In scope** — refactor to dispatch by provider; add Codex. |
-| `src/main/agent/runner.test.ts` | Spawns a fake child, asserts args + mapped events. **In scope** — keep all existing Claude tests green; add Codex arg + mapping tests. |
-| `src/main/agent/map.ts` | `mapClaudeEvent(line) → AgentEvent[]`. **In scope** — leave its body intact; export it from the new providers module. |
-| `src/shared/agent.ts` | Defines `GenerateRequest` (no `provider` field yet) and `AgentEvent`. **In scope** — add `provider?: ProviderId`. |
-| `src/shared/providers.ts` | **CREATE.** The provider registry: `ProviderId`, `Provider`, `PROVIDERS`, plus per-provider spawn-builder + mapper wiring. |
-| `src/main/agent/map-codex.ts` | **CREATE.** `mapCodexEvent(line) → AgentEvent[]`. |
-| `src/main/agent/fixtures/codex-stream.jsonl` | **CREATE.** A captured (or hand-built) sample of `codex exec --json` NDJSON used as the test fixture. |
-| `src/main/index.ts` | Passes `req` straight into `runAgent`. **Out of scope** — no change needed (`provider` rides along on `GenerateRequest`). |
-| `src/preload/index.ts` | `startGeneration(req)` forwards `req`. **Out of scope**. |
+| File                                         | Role                                                                                                                                           |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main/agent/runner.ts`                   | Spawns the `claude` CLI, builds args, pipes stdout lines through `mapClaudeEvent`. **In scope** — refactor to dispatch by provider; add Codex. |
+| `src/main/agent/runner.test.ts`              | Spawns a fake child, asserts args + mapped events. **In scope** — keep all existing Claude tests green; add Codex arg + mapping tests.         |
+| `src/main/agent/map.ts`                      | `mapClaudeEvent(line) → AgentEvent[]`. **In scope** — leave its body intact; export it from the new providers module.                          |
+| `src/shared/agent.ts`                        | Defines `GenerateRequest` (no `provider` field yet) and `AgentEvent`. **In scope** — add `provider?: ProviderId`.                              |
+| `src/shared/providers.ts`                    | **CREATE.** The provider registry: `ProviderId`, `Provider`, `PROVIDERS`, plus per-provider spawn-builder + mapper wiring.                     |
+| `src/main/agent/map-codex.ts`                | **CREATE.** `mapCodexEvent(line) → AgentEvent[]`.                                                                                              |
+| `src/main/agent/fixtures/codex-stream.jsonl` | **CREATE.** A captured (or hand-built) sample of `codex exec --json` NDJSON used as the test fixture.                                          |
+| `src/main/index.ts`                          | Passes `req` straight into `runAgent`. **Out of scope** — no change needed (`provider` rides along on `GenerateRequest`).                      |
+| `src/preload/index.ts`                       | `startGeneration(req)` forwards `req`. **Out of scope**.                                                                                       |
 
 ### The current runner — `src/main/agent/runner.ts:34-77`
 
@@ -69,13 +69,18 @@ export interface RunnerDeps {
 
 function buildArgs(req: GenerateRequest, contract: string): string[] {
   const args = [
-    '-p', buildPrompt(req),
-    '--output-format', 'stream-json',
+    '-p',
+    buildPrompt(req),
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt', contract
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    contract
   ]
   if (req.model) args.push('--model', req.model)
   if (req.effort) args.push('--effort', req.effort)
@@ -117,9 +122,18 @@ it('passes base flags and uses the first context dir as cwd', () => {
   const [cmd, args, opts] = spawn.mock.calls[0]
   expect(cmd).toBe('claude')
   expect(args.slice(0, 12)).toEqual([
-    '-p', 'T', '--output-format', 'stream-json', '--verbose',
-    '--include-partial-messages', '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob', '--append-system-prompt', 'C'
+    '-p',
+    'T',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    'C'
   ])
   expect(opts).toEqual({ cwd: '/repo' })
 })
@@ -167,15 +181,16 @@ the installed CLI before relying on them (see Step 4's verification):
 This project uses **npm** (lockfile is `package-lock.json`). Run from the repo
 root `E:\development\projects\planfold`.
 
-| Purpose   | Command            | Expected on success |
-|-----------|--------------------|---------------------|
-| Typecheck | `npm run typecheck` | exit 0, no errors |
-| Tests     | `npm test`         | all pass |
-| Build     | `npm run build`    | completes, no errors |
+| Purpose   | Command             | Expected on success  |
+| --------- | ------------------- | -------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors    |
+| Tests     | `npm test`          | all pass             |
+| Build     | `npm run build`     | completes, no errors |
 
 ## Scope
 
 **In scope** (the only files you may create or modify):
+
 - `src/shared/providers.ts` (create)
 - `src/shared/agent.ts` (add `provider?: ProviderId` to `GenerateRequest`)
 - `src/main/agent/map-codex.ts` (create)
@@ -186,6 +201,7 @@ root `E:\development\projects\planfold`.
 - `docs/plans/README.md` (update this plan's status row)
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - Any renderer file. `src/renderer/src/models.ts`, `Composer.tsx`, `settings/*`, `useSettings.ts`, `SettingsView.tsx` are all plan 025.
 - Any IPC / preload / main-`index.ts` change beyond what's needed for the runner to compile. `GenerateRequest` gains an optional field, so existing callers stay valid without edits.
 - Status detection (`provider installed?` / `logged in?`) — that is plan 024.
@@ -270,6 +286,7 @@ export function getProvider(id: ProviderId | undefined): Provider {
 ```
 
 Notes for the executor:
+
 - The registry intentionally carries **no per-provider effort list**. Effort
   is a property of the request (`GenerateRequest.effort`, the shared 5-level
   `Effort` type from `src/shared/agent.ts:16`), not of the provider. Claude
@@ -328,13 +345,18 @@ plan. Concretely, replace the existing `buildArgs` function with:
 ```ts
 function buildClaudePlan(req: GenerateRequest, contract: string): ProviderSpawnPlan {
   const args = [
-    '-p', buildPrompt(req),
-    '--output-format', 'stream-json',
+    '-p',
+    buildPrompt(req),
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt', contract
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    contract
   ]
   if (req.model) args.push('--model', req.model)
   if (req.effort) args.push('--effort', req.effort)
@@ -353,29 +375,28 @@ both still hold.
 ```ts
 function buildCodexPlan(req: GenerateRequest, contract: string): ProviderSpawnPlan {
   const dirs = req.contextDirs ?? []
-  const prompt = contract
-    ? `${contract}\n\n--- TASK ---\n${buildPrompt(req)}`
-    : buildPrompt(req)
-  const args = [
-    'exec',
-    '--json',
-    '--sandbox', 'read-only',
-    '--skip-git-repo-check',
-    prompt
-  ]
+  const prompt = contract ? `${contract}\n\n--- TASK ---\n${buildPrompt(req)}` : buildPrompt(req)
+  const args = ['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', prompt]
   if (req.model) args.push('--model', req.model)
   if (req.effort) {
     const level: 'low' | 'medium' | 'high' =
       req.effort === 'xhigh' || req.effort === 'max' ? 'high' : req.effort
     args.push('-c', `reasoning_effort=${level}`)
   }
-  if (dirs[0]) { args.push('-C'); args.push(dirs[0]) }
-  for (let i = 1; i < dirs.length; i++) { args.push('--add-dir'); args.push(dirs[i]) }
+  if (dirs[0]) {
+    args.push('-C')
+    args.push(dirs[0])
+  }
+  for (let i = 1; i < dirs.length; i++) {
+    args.push('--add-dir')
+    args.push(dirs[i])
+  }
   return { command: 'codex', args, cwd: dirs[0] ?? process.cwd() }
 }
 ```
 
 Why this shape:
+
 - Codex has no `--append-system-prompt`. We prepend the contract to the prompt
   text (same place the current plan goes for revise mode). This is the most
   version-stable choice — it depends on no codex-specific system-prompt flag.
@@ -387,7 +408,10 @@ Why this shape:
 **3d.** Add a dispatch map and a mapper registry just above `runAgent`:
 
 ```ts
-const SPAWN_BUILDERS: Record<ProviderId, (req: GenerateRequest, contract: string) => ProviderSpawnPlan> = {
+const SPAWN_BUILDERS: Record<
+  ProviderId,
+  (req: GenerateRequest, contract: string) => ProviderSpawnPlan
+> = {
   claude: buildClaudePlan,
   codex: buildCodexPlan
 }
@@ -439,16 +463,16 @@ not installed locally; flag check deferred" in your final report.)
 
 Confirm each of these is listed and accepts the form the spawn-builder uses:
 
-| Flag in spawn-builder | Expected form on `--help` |
-|---|---|
-| `exec` subcommand | `codex exec [PROMPT]` |
-| `--json` | boolean flag, "JSON Lines output" |
-| `--sandbox read-only` | `--sandbox <MODE>` with `read-only` valid |
-| `--skip-git-repo-check` | boolean flag |
-| `--model <MODEL>` (or `-m`) | string flag |
-| `-c reasoning_effort=…` (or `--config`) | override form |
-| `-C <DIR>` / `--cd <DIR>` | string flag |
-| `--add-dir <DIR>` | repeatable string flag |
+| Flag in spawn-builder                   | Expected form on `--help`                 |
+| --------------------------------------- | ----------------------------------------- |
+| `exec` subcommand                       | `codex exec [PROMPT]`                     |
+| `--json`                                | boolean flag, "JSON Lines output"         |
+| `--sandbox read-only`                   | `--sandbox <MODE>` with `read-only` valid |
+| `--skip-git-repo-check`                 | boolean flag                              |
+| `--model <MODEL>` (or `-m`)             | string flag                               |
+| `-c reasoning_effort=…` (or `--config`) | override form                             |
+| `-C <DIR>` / `--cd <DIR>`               | string flag                               |
+| `--add-dir <DIR>`                       | repeatable string flag                    |
 
 **If any flag is wrong**: fix ONLY `buildCodexPlan` in `runner.ts` to match
 what `--help` documents. Do not change `buildClaudePlan` or the dispatch. Note
@@ -514,16 +538,23 @@ export function mapCodexEvent(line: unknown): AgentEvent[] {
     if (item.type === 'reasoning' && typeof item.text === 'string') {
       return [{ type: 'thinking', text: item.text }]
     }
-    if (item.type === 'command_execution' || item.type === 'file_change' || item.type === 'mcp_tool_call' || item.type === 'web_search') {
+    if (
+      item.type === 'command_execution' ||
+      item.type === 'file_change' ||
+      item.type === 'mcp_tool_call' ||
+      item.type === 'web_search'
+    ) {
       if (t === 'item.started') {
-        return [{
-          type: 'activity',
-          activity: {
-            tool: item.type,
-            kind: activityKind(item.type),
-            detail: describeItem(item as Record<string, unknown>)
+        return [
+          {
+            type: 'activity',
+            activity: {
+              tool: item.type,
+              kind: activityKind(item.type),
+              detail: describeItem(item as Record<string, unknown>)
+            }
           }
-        }]
+        ]
       }
     }
   }
@@ -533,6 +564,7 @@ export function mapCodexEvent(line: unknown): AgentEvent[] {
 ```
 
 Design notes (read before deviating):
+
 - `agent_message` text is emitted for BOTH `item.started` and `item.completed`
   because the captured fixture may carry the full text on `completed` only, or
   stream it across both. The Step 6 fixture-capture decides whether this causes
@@ -609,12 +641,16 @@ describe('mapCodexEvent', () => {
   })
 
   it('maps an agent_message item to a text event', () => {
-    const line = JSON.parse('{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"hi"}}')
+    const line = JSON.parse(
+      '{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"hi"}}'
+    )
     expect(mapCodexEvent(line)).toEqual([{ type: 'text', text: 'hi' }])
   })
 
   it('maps a command_execution item.started to a bash activity', () => {
-    const line = JSON.parse('{"type":"item.started","item":{"id":"i","type":"command_execution","command":"ls"}}')
+    const line = JSON.parse(
+      '{"type":"item.started","item":{"id":"i","type":"command_execution","command":"ls"}}'
+    )
     expect(mapCodexEvent(line)).toEqual([
       { type: 'activity', activity: { tool: 'command_execution', kind: 'bash', detail: 'ls' } }
     ])
@@ -644,54 +680,51 @@ inside the existing `describe('runAgent', …)` block). They reuse the `fakeChil
 helper already defined at the top of that file.
 
 ```ts
-  it('spawns codex with exec, --json, read-only sandbox, and skip-git-repo-check when provider=codex', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    runAgent(
-      { task: 'T', provider: 'codex', contextDirs: ['/repo'] },
-      () => {},
-      { spawn: spawn as never, contractContent: 'C' }
-    )
-    const [cmd, args, opts] = spawn.mock.calls[0]
-    expect(cmd).toBe('codex')
-    expect(args).toEqual(
-      expect.arrayContaining(['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check'])
-    )
-    const prompt = args[args.indexOf('exec') + 5]
-    expect(prompt).toContain('C')
-    expect(prompt).toContain('T')
-    expect(opts).toEqual({ cwd: '/repo' })
+it('spawns codex with exec, --json, read-only sandbox, and skip-git-repo-check when provider=codex', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  runAgent({ task: 'T', provider: 'codex', contextDirs: ['/repo'] }, () => {}, {
+    spawn: spawn as never,
+    contractContent: 'C'
   })
+  const [cmd, args, opts] = spawn.mock.calls[0]
+  expect(cmd).toBe('codex')
+  expect(args).toEqual(
+    expect.arrayContaining(['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check'])
+  )
+  const prompt = args[args.indexOf('exec') + 5]
+  expect(prompt).toContain('C')
+  expect(prompt).toContain('T')
+  expect(opts).toEqual({ cwd: '/repo' })
+})
 
-  it('clamps codex effort to high when xhigh is requested', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    runAgent(
-      { task: 'T', provider: 'codex', effort: 'xhigh' },
-      () => {},
-      { spawn: spawn as never, contractContent: 'C' }
-    )
-    const args = spawn.mock.calls[0][1] as string[]
-    expect(args).toContain('reasoning_effort=high')
+it('clamps codex effort to high when xhigh is requested', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  runAgent({ task: 'T', provider: 'codex', effort: 'xhigh' }, () => {}, {
+    spawn: spawn as never,
+    contractContent: 'C'
   })
+  const args = spawn.mock.calls[0][1] as string[]
+  expect(args).toContain('reasoning_effort=high')
+})
 
-  it('maps codex item.completed agent_message to a text event', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    const events: AgentEvent[] = []
-    runAgent(
-      { task: 'T', provider: 'codex' },
-      (e) => events.push(e),
-      { spawn: spawn as never, contractContent: 'C' }
-    )
-    child.stdout.emit(
-      'data',
-      '{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"# Plan"}}\n'
-    )
-    child.emit('close', 0)
-    expect(events).toContainEqual({ type: 'text', text: '# Plan' })
-    expect(events[events.length - 1]).toEqual({ type: 'done', ok: true })
+it('maps codex item.completed agent_message to a text event', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  const events: AgentEvent[] = []
+  runAgent({ task: 'T', provider: 'codex' }, (e) => events.push(e), {
+    spawn: spawn as never,
+    contractContent: 'C'
   })
+  child.stdout.emit(
+    'data',
+    '{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"# Plan"}}\n'
+  )
+  child.emit('close', 0)
+  expect(events).toContainEqual({ type: 'text', text: '# Plan' })
+  expect(events[events.length - 1]).toEqual({ type: 'done', ok: true })
+})
 ```
 
 **Verify**: `npm test -- runner` → 9 tests pass (6 existing Claude + 3 new
@@ -757,7 +790,7 @@ Stop and report back (do not improvise) if:
 - The code at `runner.ts:34-77`, `runner.ts:97`, or `agent.ts:20-27` does not
   match the "Current state" excerpts (the files have drifted past `c7dd24c`).
 - The existing Claude test `passes base flags and uses the first context dir as
-  cwd` (`runner.test.ts:50-66`) fails after Step 3 and cannot be fixed without
+cwd` (`runner.test.ts:50-66`) fails after Step 3 and cannot be fixed without
   changing its assertions — the whole point of the refactor is to keep it green.
 - `codex exec --help` (Step 4) shows a flag the spawn-builder relies on does
   not exist OR uses a different form, AND there is no documented alternative —

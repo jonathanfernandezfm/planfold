@@ -55,6 +55,7 @@ The `src/shared/plan-format` directory is the keystone and has zero dependencies
 ## Task 1: Project skeleton (electron-vite + Vitest)
 
 **Files:**
+
 - Create: `package.json`, `electron.vite.config.ts`, `vitest.config.ts`, `vitest.setup.ts`, `tsconfig.json`, `tsconfig.node.json`, `tsconfig.web.json`, `index.html`, `src/main/index.ts`, `src/preload/index.ts`, `src/renderer/src/main.tsx`, `src/renderer/src/App.tsx`, `.gitignore`
 
 This task establishes the project so later tasks only add focused files. The app boots to an empty window; real UI is a later plan.
@@ -111,17 +112,16 @@ dist/
 - [ ] **Step 3: Create the TypeScript configs**
 
 `tsconfig.json`:
+
 ```json
 {
   "files": [],
-  "references": [
-    { "path": "./tsconfig.node.json" },
-    { "path": "./tsconfig.web.json" }
-  ]
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }]
 }
 ```
 
 `tsconfig.node.json`:
+
 ```json
 {
   "compilerOptions": {
@@ -140,6 +140,7 @@ dist/
 ```
 
 `tsconfig.web.json`:
+
 ```json
 {
   "compilerOptions": {
@@ -185,6 +186,7 @@ export default defineConfig({
 - [ ] **Step 5: Create `vitest.config.ts` and `vitest.setup.ts`**
 
 `vitest.config.ts`:
+
 ```ts
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
@@ -202,6 +204,7 @@ export default defineConfig({
 ```
 
 `vitest.setup.ts`:
+
 ```ts
 import '@testing-library/jest-dom'
 ```
@@ -209,10 +212,14 @@ import '@testing-library/jest-dom'
 - [ ] **Step 6: Create the minimal app entry files**
 
 `index.html` (at `src/renderer/index.html`):
+
 ```html
 <!doctype html>
 <html>
-  <head><meta charset="UTF-8" /><title>Planfold</title></head>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Planfold</title>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
@@ -221,6 +228,7 @@ import '@testing-library/jest-dom'
 ```
 
 `src/renderer/src/main.tsx`:
+
 ```tsx
 import React from 'react'
 import { createRoot } from 'react-dom/client'
@@ -230,6 +238,7 @@ createRoot(document.getElementById('root')!).render(<App />)
 ```
 
 `src/renderer/src/App.tsx`:
+
 ```tsx
 export default function App() {
   return <div style={{ fontFamily: 'system-ui', padding: 24 }}>Planfold core ready.</div>
@@ -237,6 +246,7 @@ export default function App() {
 ```
 
 `src/main/index.ts`:
+
 ```ts
 import { app, BrowserWindow } from 'electron'
 import { join } from 'path'
@@ -272,6 +282,7 @@ app.on('window-all-closed', () => {
 ```
 
 `src/preload/index.ts`:
+
 ```ts
 import { contextBridge } from 'electron'
 
@@ -287,6 +298,7 @@ Expected: dependencies install with no errors; `node_modules/` is created.
 - [ ] **Step 8: Add a skeleton smoke test**
 
 Create `src/shared/plan-format/smoke.test.ts`:
+
 ```ts
 import { describe, it, expect } from 'vitest'
 
@@ -319,6 +331,7 @@ git commit -m "chore: scaffold electron-vite + react + vitest skeleton"
 ## Task 2: Plan-format types
 
 **Files:**
+
 - Create: `src/shared/plan-format/types.ts`
 
 - [ ] **Step 1: Write the types**
@@ -375,6 +388,7 @@ git commit -m "feat(plan-format): add core types"
 ## Task 3: Parser (`parsePlan` / `parseBlocks`)
 
 **Files:**
+
 - Create: `src/shared/plan-format/parse.ts`
 - Test: `src/shared/plan-format/parse.test.ts`
 
@@ -539,7 +553,11 @@ export function parseBlocks(body: string): Block[] {
         if (opt) options.push(parseOption(opt[1], opt[2]))
         else if (w) why = w[1].trim()
       }
-      const block: Extract<Block, { kind: 'fork' }> = { kind: 'fork', question: attrs.q ?? '', options }
+      const block: Extract<Block, { kind: 'fork' }> = {
+        kind: 'fork',
+        question: attrs.q ?? '',
+        options
+      }
       if (why !== undefined) block.why = why
       blocks.push(block)
     } else if (diagram) {
@@ -548,7 +566,11 @@ export function parseBlocks(body: string): Block[] {
       const src: string[] = []
       i++
       for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) src.push(lines[i])
-      blocks.push({ kind: 'diagram', diagramKind: attrs.kind ?? 'flow', source: src.join('\n').trim() })
+      blocks.push({
+        kind: 'diagram',
+        diagramKind: attrs.kind ?? 'flow',
+        source: src.join('\n').trim()
+      })
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []
@@ -598,6 +620,7 @@ git commit -m "feat(plan-format): add parser"
 ## Task 4: Serializer (`serializePlan` / `serializeBlock` / `serializeBody`)
 
 **Files:**
+
 - Create: `src/shared/plan-format/serialize.ts`
 - Test: `src/shared/plan-format/serialize.test.ts`
 
@@ -660,7 +683,10 @@ describe('serializeBody', () => {
 
 describe('serializePlan', () => {
   it('emits frontmatter + body', () => {
-    const doc: PlanDoc = { meta: { status: 'doing' }, blocks: [{ kind: 'prose', markdown: '# Title' }] }
+    const doc: PlanDoc = {
+      meta: { status: 'doing' },
+      blocks: [{ kind: 'prose', markdown: '# Title' }]
+    }
     const out = serializePlan(doc)
     expect(out).toContain('status: doing')
     expect(out.trimStart().startsWith('---')).toBe(true)
@@ -686,8 +712,8 @@ export function serializeBlock(block: Block): string {
       return block.markdown.trim()
     case 'fork': {
       const head = block.question ? `:::fork{q="${block.question}"}` : ':::fork'
-      const options = block.options.map(
-        (o) => `- option(id=${o.id}${o.selected ? ', selected' : ''}) ${o.text}`.trimEnd()
+      const options = block.options.map((o) =>
+        `- option(id=${o.id}${o.selected ? ', selected' : ''}) ${o.text}`.trimEnd()
       )
       const why = block.why ? [`why: ${block.why}`] : []
       return [head, ...options, ...why, ':::'].join('\n')
@@ -730,6 +756,7 @@ git commit -m "feat(plan-format): add serializer"
 ## Task 5: Round-trip fixed-point test + fixture
 
 **Files:**
+
 - Create: `src/shared/plan-format/fixtures/canonical-plan.md`
 - Test: `src/shared/plan-format/roundtrip.test.ts`
 
@@ -738,6 +765,7 @@ This locks the central guarantee: parsing canonical text, serializing it, and pa
 - [ ] **Step 1: Create the canonical fixture**
 
 `src/shared/plan-format/fixtures/canonical-plan.md`:
+
 ```markdown
 ---
 status: doing
@@ -751,14 +779,15 @@ branch: feat/auth-context
 Auth state is threaded through props and a singleton today.
 
 :::fork{q="Where should auth state live?"}
+
 - option(id=store) Store + selector
 - option(id=context, selected) Context + hook
 - option(id=url) URL + loader
-why: shallow tree, SSR next
-:::
+  why: shallow tree, SSR next
+  :::
 
 :::diagram{kind=flow}
-Router root -> AuthProvider* -> useAuth() -> Components
+Router root -> AuthProvider\* -> useAuth() -> Components
 :::
 
 - [x] Add AuthProvider + typed context
@@ -809,6 +838,7 @@ git commit -m "test(plan-format): lock round-trip fixed point"
 ## Task 6: Mutations (`withForkSelection` / `withTaskStatus` / `withStatus`)
 
 **Files:**
+
 - Create: `src/shared/plan-format/mutations.ts`
 - Test: `src/shared/plan-format/mutations.test.ts`
 
@@ -942,6 +972,7 @@ git commit -m "feat(plan-format): add immutable mutations"
 ## Task 7: Public barrel for the engine
 
 **Files:**
+
 - Create: `src/shared/plan-format/index.ts`
 
 - [ ] **Step 1: Write the barrel**
@@ -970,6 +1001,7 @@ git commit -m "feat(plan-format): add public barrel"
 ## Task 8: Vault layer (`listPlans` / `readPlan` / `writePlan`)
 
 **Files:**
+
 - Create: `src/main/vault.ts`
 - Test: `src/main/vault.test.ts`
 
@@ -1149,6 +1181,7 @@ git commit -m "chore: drop toolchain smoke test; core engine + vault complete"
 ## Self-Review
 
 **Spec coverage (against §5 plan format and §4 domain model):**
+
 - Frontmatter `status`/`version`/`repo`/`branch`/`sources` → `PlanMeta` + parser (Tasks 2–3). ✓
 - `:::fork` with options/selection/`why` → parsed, serialized, round-tripped, mutable (Tasks 3–6). ✓
 - `:::diagram` block → parsed/serialized/round-tripped (Tasks 3–5). ✓

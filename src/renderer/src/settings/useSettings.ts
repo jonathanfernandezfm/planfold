@@ -93,7 +93,11 @@ export function useSettings(): {
   settings: Settings
   update: (patch: Partial<Settings>) => void
 } {
-  const settings = useSyncExternalStore(subscribe, () => settingsState, () => settingsState)
+  const settings = useSyncExternalStore(
+    subscribe,
+    () => settingsState,
+    () => settingsState
+  )
   const update = useCallback((patch: Partial<Settings>) => updateSettings(patch), [])
   return { settings, update }
 }

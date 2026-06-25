@@ -2,11 +2,12 @@
 
 > **Executor instructions**: This is a **design/spike plan**, not a
 > build-everything plan. Investigate options, decide the update mechanism
-> + hosting + code-signing scope, and produce a grounded design doc with
-> open questions for the maintainer. Do NOT integrate `electron-updater`,
-> set up code-signing, or publish a release in this plan. Run the
-> verification commands at each milestone. If anything in "STOP conditions"
-> occurs, stop and report. Update the status row in `docs/plans/README.md`.
+>
+> - hosting + code-signing scope, and produce a grounded design doc with
+>   open questions for the maintainer. Do NOT integrate `electron-updater`,
+>   set up code-signing, or publish a release in this plan. Run the
+>   verification commands at each milestone. If anything in "STOP conditions"
+>   occurs, stop and report. Update the status row in `docs/plans/README.md`.
 
 > **Drift check (run first)**: `git diff --stat c7dd24c..HEAD -- package.json src/main/index.ts docs/specs/2026-06-24-planfold-planning-tool-design.md`
 > Reconcile against the live code before relying on the excerpts below.
@@ -50,20 +51,22 @@ decisions for the maintainer. This plan supplies grounded options.
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Verify    | `npm run typecheck`      | exit 0              |
-| Verify    | `npm test`               | all pass            |
-| Inspect   | `gh repo view --json visibility,name` (if gh available) | JSON output |
+| Purpose | Command                                                 | Expected on success |
+| ------- | ------------------------------------------------------- | ------------------- |
+| Verify  | `npm run typecheck`                                     | exit 0              |
+| Verify  | `npm test`                                              | all pass            |
+| Inspect | `gh repo view --json visibility,name` (if gh available) | JSON output         |
 
 ## Scope
 
 **In scope (spike deliverables)**:
+
 - A design doc at `docs/specs/2026-06-25-auto-update-design.md` (new) covering: the chosen update mechanism, the hosting target, the packaging tool decision, the code-signing scope per OS, the update-UX flow, and the open questions.
 - A trade-off matrix in the doc comparing at minimum: `electron-updater` (electron-builder) vs. `electron/forge` auto-update vs. a custom update-check.
 - A cost/effort breakdown for code-signing on Windows (cert cost) and macOS (Apple Developer ID + notarization), since that is the gating decision.
 
 **Out of scope**:
+
 - Do NOT integrate any updater library or add a packaging tool as a dependency in this plan.
 - Do NOT purchase certificates or create signing identities.
 - Do NOT publish a release or draft a GitHub Release.
@@ -124,6 +127,7 @@ Record the new IPC channel name(s) and the `preload`/`shared/ipc.ts` additions t
 ### Step 5: Open questions for the maintainer
 
 Record explicitly (do not decide unilaterally):
+
 1. Hosting target — GitHub Releases (default) vs. a custom static host.
 2. Packaging tool — `electron-builder` (default recommendation) vs. `electron-forge`.
 3. Code-signing budget/timeline — sign immediately or ship unsigned-with-warning first.

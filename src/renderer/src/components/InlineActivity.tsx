@@ -17,11 +17,23 @@ export function InlineActivity({
   const summary = current ? `${current.kind} ${current.detail || current.tool}` : 'thinking…'
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className={'inline-activity' + (open ? ' open' : '')}>
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className={'inline-activity' + (open ? ' open' : '')}
+    >
       <CollapsibleTrigger className="ia-line">
-        <span className="ia-spark"><Spark width={14} height={14} aria-hidden /></span>
+        <span className="ia-spark">
+          <Spark width={14} height={14} aria-hidden />
+        </span>
         <span className="ia-summary">{summary}</span>
-        <span className="ia-chevron">{open ? <NavArrowDown width={14} height={14} aria-hidden /> : <NavArrowRight width={14} height={14} aria-hidden />}</span>
+        <span className="ia-chevron">
+          {open ? (
+            <NavArrowDown width={14} height={14} aria-hidden />
+          ) : (
+            <NavArrowRight width={14} height={14} aria-hidden />
+          )}
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="ia-panel">
         {thinking !== '' && (

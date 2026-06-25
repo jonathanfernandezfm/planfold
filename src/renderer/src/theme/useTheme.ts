@@ -46,6 +46,10 @@ export function _resetThemeStore(): void {
 }
 
 export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
-  const theme = useSyncExternalStore(subscribe, () => themeState, () => themeState)
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => themeState,
+    () => themeState
+  )
   return { theme, setTheme }
 }

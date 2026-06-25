@@ -41,15 +41,15 @@ explicitly out of scope here.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/App.tsx` | Renders the rail footer with the Settings + Help buttons. **In scope** — wrap the Help button in a `DropdownMenu` and import the version. |
-| `src/renderer/src/theme/global.css` | Design tokens + hand-written CSS, **unlayered** (see cascade note below). **In scope** — add ONE open-state rule for the trigger. |
-| `src/renderer/src/App.test.tsx` | Existing App tests; mocks `VaultTree`. **In scope** — add one test for the Help menu. |
-| `src/renderer/src/version.ts` | Does not exist yet. **In scope (create)** — single source for the app version string. |
-| `src/renderer/src/ui/DropdownMenu.tsx` | Radix `@radix-ui/react-dropdown-menu` wrapper. Exports `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuSeparator`. **Out of scope — do not modify; only import from it.** It already forwards `side`/`align`/`sideOffset` via props spread. |
-| `src/renderer/src/ui/Button.tsx` | `forwardRef`-based button using Radix `Primitive.button`; safe to use as a Radix `asChild` trigger. **Out of scope.** |
-| `src/renderer/src/components/Composer.tsx` | Already uses the exact `DropdownMenuTrigger asChild` + `Button` pattern this plan mirrors — read it as the exemplar. **Out of scope.** |
+| File                                       | Role                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/renderer/src/App.tsx`                 | Renders the rail footer with the Settings + Help buttons. **In scope** — wrap the Help button in a `DropdownMenu` and import the version.                                                                                                                                                  |
+| `src/renderer/src/theme/global.css`        | Design tokens + hand-written CSS, **unlayered** (see cascade note below). **In scope** — add ONE open-state rule for the trigger.                                                                                                                                                          |
+| `src/renderer/src/App.test.tsx`            | Existing App tests; mocks `VaultTree`. **In scope** — add one test for the Help menu.                                                                                                                                                                                                      |
+| `src/renderer/src/version.ts`              | Does not exist yet. **In scope (create)** — single source for the app version string.                                                                                                                                                                                                      |
+| `src/renderer/src/ui/DropdownMenu.tsx`     | Radix `@radix-ui/react-dropdown-menu` wrapper. Exports `DropdownMenu`, `DropdownMenuTrigger`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuSeparator`. **Out of scope — do not modify; only import from it.** It already forwards `side`/`align`/`sideOffset` via props spread. |
+| `src/renderer/src/ui/Button.tsx`           | `forwardRef`-based button using Radix `Primitive.button`; safe to use as a Radix `asChild` trigger. **Out of scope.**                                                                                                                                                                      |
+| `src/renderer/src/components/Composer.tsx` | Already uses the exact `DropdownMenuTrigger asChild` + `Button` pattern this plan mirrors — read it as the exemplar. **Out of scope.**                                                                                                                                                     |
 
 ### Current Help button — `src/renderer/src/App.tsx:285-306`
 
@@ -57,28 +57,28 @@ The rail footer contains the Settings button (untouched by this plan) and the
 Help button (wrapped by this plan):
 
 ```tsx
-        <div className="rail-footer">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Settings"
-            title="Settings"
-          >
-            <Settings width={16} height={16} aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Help"
-            title="Help"
-          >
-            <HelpCircle width={16} height={16} aria-hidden />
-          </Button>
-        </div>
+<div className="rail-footer">
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon"
+    className="rail-foot-btn"
+    aria-label="Settings"
+    title="Settings"
+  >
+    <Settings width={16} height={16} aria-hidden />
+  </Button>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon"
+    className="rail-foot-btn"
+    aria-label="Help"
+    title="Help"
+  >
+    <HelpCircle width={16} height={16} aria-hidden />
+  </Button>
+</div>
 ```
 
 ### Current imports — `src/renderer/src/App.tsx:11-12`
@@ -97,12 +97,36 @@ importable from `@ui` with no new alias.
 ### Current rail-footer CSS — `src/renderer/src/theme/global.css:41-46`
 
 ```css
-.rail-footer { flex:0 0 auto; display:flex; align-items:center; gap:4px;
-  margin-top:6px; padding:8px 4px 2px; border-top:1px solid var(--line); }
-.rail-foot-btn { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-  width:30px; height:30px; border-radius:8px; color:var(--ink-soft); transition:background .12s, color .12s; }
-.rail-foot-btn:hover { background:var(--hover-bg); color:var(--ink); }
-.rail-foot-btn svg { color:inherit; }
+.rail-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.rail-foot-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.rail-foot-btn:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+.rail-foot-btn svg {
+  color: inherit;
+}
 ```
 
 There is currently **no open/active state** for `.rail-foot-btn`. Without one,
@@ -189,16 +213,17 @@ source, so the footer has a real, greppable value rather than an inline literal.
 This project uses **npm** (lockfile `package-lock.json`). Run from the repo
 root `E:\development\projects\planfold`.
 
-| Purpose   | Command            | Expected on success                                |
-|-----------|--------------------|----------------------------------------------------|
-| Typecheck | `npm run typecheck`| exit 0, no errors                                  |
-| Tests     | `npm test`         | all pass, **+1** test vs. before (the new Help-menu test) |
-| Build     | `npm run build`    | completes, no errors                               |
-| Dev       | `npm run dev`      | app opens, no console errors                       |
+| Purpose   | Command             | Expected on success                                       |
+| --------- | ------------------- | --------------------------------------------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors                                         |
+| Tests     | `npm test`          | all pass, **+1** test vs. before (the new Help-menu test) |
+| Build     | `npm run build`     | completes, no errors                                      |
+| Dev       | `npm run dev`       | app opens, no console errors                              |
 
 ## Scope
 
 **In scope** (the only files you may modify):
+
 - `src/renderer/src/version.ts` — **create**. Version source module.
 - `src/renderer/src/App.tsx` — add DropdownMenu imports + version import; wrap the Help button in a `DropdownMenu` with items + separator + version footer.
 - `src/renderer/src/theme/global.css` — add **one** rule: `.rail-foot-btn[data-state="open"]`.
@@ -206,6 +231,7 @@ root `E:\development\projects\planfold`.
 - `docs/plans/README.md` — update this plan's status row when done.
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/renderer/src/ui/DropdownMenu.tsx`, `ui/Button.tsx`, `ui/index.ts` — already support everything needed.
 - `src/renderer/src/components/Composer.tsx`, `VaultTree.tsx`, `WorkspaceHeader.tsx`, etc.
 - The **Settings** button — leave it exactly as plan 005 left it (inert, no menu).
@@ -289,47 +315,46 @@ untouched.
 Replace this block:
 
 ```tsx
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Help"
-            title="Help"
-          >
-            <HelpCircle width={16} height={16} aria-hidden />
-          </Button>
+<Button
+  type="button"
+  variant="ghost"
+  size="icon"
+  className="rail-foot-btn"
+  aria-label="Help"
+  title="Help"
+>
+  <HelpCircle width={16} height={16} aria-hidden />
+</Button>
 ```
 
 with this block:
 
 ```tsx
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="rail-foot-btn"
-                aria-label="Help"
-                title="Help"
-              >
-                <HelpCircle width={16} height={16} aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" sideOffset={6}>
-              <DropdownMenuItem>Keyboard shortcuts</DropdownMenuItem>
-              <DropdownMenuItem>Documentation</DropdownMenuItem>
-              <DropdownMenuItem>Feedback</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
-                Planfold v{APP_VERSION}
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="rail-foot-btn"
+      aria-label="Help"
+      title="Help"
+    >
+      <HelpCircle width={16} height={16} aria-hidden />
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent side="top" align="start" sideOffset={6}>
+    <DropdownMenuItem>Keyboard shortcuts</DropdownMenuItem>
+    <DropdownMenuItem>Documentation</DropdownMenuItem>
+    <DropdownMenuItem>Feedback</DropdownMenuItem>
+    <DropdownMenuSeparator />
+    <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">Planfold v{APP_VERSION}</div>
+  </DropdownMenuContent>
+</DropdownMenu>
 ```
 
 Notes for the executor:
+
 - **Do not add `onSelect` to any item.** Each `DropdownMenuItem` with no
   `onSelect` still closes the menu on click (Radix default) and otherwise does
   nothing — which is exactly the "does nothing for now" requirement. Do not add
@@ -353,7 +378,10 @@ In `src/renderer/src/theme/global.css`, immediately **after** the existing rule
 rule:
 
 ```css
-.rail-foot-btn[data-state="open"] { background:var(--hover-bg); color:var(--ink); }
+.rail-foot-btn[data-state='open'] {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
 ```
 
 Why: when the menu is open, Radix sets `data-state="open"` on the trigger
@@ -388,20 +416,21 @@ is not enough to open a Radix dropdown in jsdom; `userEvent` is required.)
 (`'navigating to another plan during generation does not cancel it'`):
 
 ```tsx
-  it('opens the Help menu showing the version and the inert items', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    // Wait until the vault has loaded and the rail (incl. footer) is rendered.
-    await screen.findByRole('button', { name: 'Plan A todo' })
-    await user.click(screen.getByRole('button', { name: 'Help' }))
-    expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
-    expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
-  })
+it('opens the Help menu showing the version and the inert items', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  // Wait until the vault has loaded and the rail (incl. footer) is rendered.
+  await screen.findByRole('button', { name: 'Plan A todo' })
+  await user.click(screen.getByRole('button', { name: 'Help' }))
+  expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
+  expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
+})
 ```
 
 Notes for the executor:
+
 - The rail (and thus the Help button) only renders once `vaultDir` is set by
   the `useEffect` that calls `window.planfold.getVault()`. The mocked API
   (lines 40–69) resolves `getVault` to `'/v'`, so waiting for the `Plan A todo`

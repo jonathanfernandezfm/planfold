@@ -40,9 +40,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               className={cn(
                 'cursor-pointer rounded-[7px] px-[15px] py-[7px] font-ui text-[12.5px] transition-colors',
                 'outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-0',
-                selected
-                  ? 'bg-accent-soft font-medium text-accent'
-                  : 'text-ink-soft hover:text-ink'
+                selected ? 'bg-accent-soft font-medium text-accent' : 'text-ink-soft hover:text-ink'
               )}
             >
               {o.label}

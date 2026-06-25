@@ -23,7 +23,7 @@ restructured so the quoted text no longer appears, STOP and report back.
 
 **Tech stack:** Electron + React 18 + TypeScript, electron-vite, Vitest +
 Testing Library. Styling is plain hand-written CSS plus Tailwind v4 (imported
-*without* Preflight). Fonts are loaded from Google Fonts via a `@import` at the
+_without_ Preflight). Fonts are loaded from Google Fonts via a `@import` at the
 top of `global.css`. Run all commands from the repo root
 `E:\development\projects\planfold`.
 
@@ -60,7 +60,9 @@ these two files are the complete surface of the change.
 **Line 7** defines the font tokens inside `:root`:
 
 ```css
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+--ui: 'Inter', system-ui, sans-serif;
+--read: 'Newsreader', Georgia, serif;
+--mono: 'JetBrains Mono', monospace;
 ```
 
 Everything in the UI references `var(--ui)` (e.g. `.trow`, `.ctl`,
@@ -75,10 +77,11 @@ This file mirrors the same tokens for Tailwind v4 utilities (`@theme` block).
 **Line 29** currently is:
 
 ```css
-  --font-ui: 'Inter', system-ui, sans-serif;
+--font-ui: 'Inter', system-ui, sans-serif;
 ```
 
 The header comment in this file states the contract you must honor:
+
 > "global.css remains the visual source of truth for tokens; the @theme block
 > mirrors those same values for Tailwind utilities."
 
@@ -87,19 +90,19 @@ is a bug.
 
 ### Why the `@import` URL changes too
 
-The `@import` on line 1 of `global.css` is the *only* place the font files are
+The `@import` on line 1 of `global.css` is the _only_ place the font files are
 fetched. If you change the `--ui` token to `'Hanken Grotesk'` but leave the
 `@import` loading Inter, the browser will fall back to `system-ui` (Hanken
 Grotesk will never load). Both must change together.
 
 ## Commands you will need
 
-| Purpose   | Command                                   | Expected on success      |
-|-----------|-------------------------------------------|--------------------------|
-| Confirm SHA | `git rev-parse --short HEAD`            | prints `cac03a3`         |
-| Typecheck | `npm run typecheck`                       | exit 0, no errors        |
-| Tests     | `npm test`                                | all pass, exit 0         |
-| Scope check | `git status --short`                    | only the 2 files below   |
+| Purpose     | Command                      | Expected on success    |
+| ----------- | ---------------------------- | ---------------------- |
+| Confirm SHA | `git rev-parse --short HEAD` | prints `cac03a3`       |
+| Typecheck   | `npm run typecheck`          | exit 0, no errors      |
+| Tests       | `npm test`                   | all pass, exit 0       |
+| Scope check | `git status --short`         | only the 2 files below |
 
 (These are the exact scripts from `package.json`. `npm run dev` launches the
 Electron app for a manual visual check but is **not** required to pass and may
@@ -108,10 +111,12 @@ not run headless — see "Manual visual check (optional)".)
 ## Scope
 
 **In scope** — the only files you may modify:
+
 - `src/renderer/src/theme/global.css` (line 1 `@import`, line 7 `--ui` token)
 - `src/renderer/src/theme/tailwind.css` (line 29 `--font-ui` token)
 
 **Out of scope** — do NOT touch, even though they look related:
+
 - The `--read` (Newsreader) and `--mono` (JetBrains Mono) tokens in either file —
   the prose/reading font and code font must not change.
 - The `Newsreader` and `JetBrains+Mono` segments of the `@import` URL — leave
@@ -146,6 +151,7 @@ The line becomes:
 ```
 
 Notes:
+
 - The space in the family name is URL-encoded as `+` → `Hanken+Grotesk`.
 - We request weights `400;500;600` (the UI CSS uses `font-weight` 400/500/600).
   The previous Inter request also listed `450`, which no CSS rule actually uses;
@@ -163,13 +169,19 @@ In the same file, line 7 (`:root` block), change the `--ui` token only. Leave
 `--read` and `--mono` exactly as they are.
 
 Before:
+
 ```css
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+--ui: 'Inter', system-ui, sans-serif;
+--read: 'Newsreader', Georgia, serif;
+--mono: 'JetBrains Mono', monospace;
 ```
 
 After:
+
 ```css
-  --ui:'Hanken Grotesk',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+--ui: 'Hanken Grotesk', system-ui, sans-serif;
+--read: 'Newsreader', Georgia, serif;
+--mono: 'JetBrains Mono', monospace;
 ```
 
 **Verify**: `grep -n "Inter" src/renderer/src/theme/global.css` → no matches
@@ -181,13 +193,15 @@ In `src/renderer/src/theme/tailwind.css`, line 29, change `--font-ui` only.
 Leave `--font-read` and `--font-mono` as they are.
 
 Before:
+
 ```css
-  --font-ui: 'Inter', system-ui, sans-serif;
+--font-ui: 'Inter', system-ui, sans-serif;
 ```
 
 After:
+
 ```css
-  --font-ui: 'Hanken Grotesk', system-ui, sans-serif;
+--font-ui: 'Hanken Grotesk', system-ui, sans-serif;
 ```
 
 **Verify**: `grep -rn "Inter" src/renderer/src/theme/` → no matches in either
@@ -214,6 +228,7 @@ build) plus the manual visual confirmation below.
 ## Manual visual check (optional, recommended)
 
 If you can run the app (`npm run dev`), confirm by eye:
+
 - The navigation rail brand, tree rows, composer placeholder/buttons, chips, and
   task labels now render in Hanken Grotesk (rounder, warmer letterforms than
   Inter — check lowercase `a`, `g`, and the overall warmth).

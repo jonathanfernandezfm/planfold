@@ -55,10 +55,16 @@ const button = cva(
     variants: {
       variant: {
         primary: 'bg-accent text-white hover:opacity-90',
-        ghost: 'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
-        danger: 'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
+        ghost:
+          'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
+        danger:
+          'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
       },
-      size: { sm: 'px-3 py-1 text-xs', md: 'px-4 py-2 text-[13px]', icon: 'h-7 w-7 p-0 text-[13px]' }
+      size: {
+        sm: 'px-3 py-1 text-xs',
+        md: 'px-4 py-2 text-[13px]',
+        icon: 'h-7 w-7 p-0 text-[13px]'
+      }
     },
     defaultVariants: { variant: 'primary', size: 'md' }
   }
@@ -108,13 +114,34 @@ Effort — `SettingsView.tsx:206-225` (inside `ModelsSection`), lines 212–225:
 The CSS backing them — `src/renderer/src/theme/global.css:419-425`:
 
 ```css
-.settings-seg { display:inline-flex; border:1px solid var(--line); border-radius:10px;
-  padding:3px; background:var(--card); gap:3px; }
-.settings-seg button { all:unset; cursor:pointer; font-family:var(--ui); font-size:12.5px;
-  padding:7px 15px; border-radius:7px; color:var(--ink-soft);
-  transition:background .12s, color .12s; }
-.settings-seg button:hover { color:var(--ink); }
-.settings-seg button.on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
+.settings-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 3px;
+  background: var(--card);
+  gap: 3px;
+}
+.settings-seg button {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  padding: 7px 15px;
+  border-radius: 7px;
+  color: var(--ink-soft);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-seg button:hover {
+  color: var(--ink);
+}
+.settings-seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
 ```
 
 `EFFORTS` is imported from `../../models` (`SettingsView.tsx:6`); `useTheme` from
@@ -122,17 +149,18 @@ The CSS backing them — `src/renderer/src/theme/global.css:419-425`:
 
 ## Commands you will need
 
-| Purpose   | Command                                  | Expected on success |
-|-----------|------------------------------------------|---------------------|
-| Typecheck | `npm run typecheck`                      | exit 0, no errors   |
-| Tests     | `npm test`                               | all pass            |
-| One test  | `npm test -- src/renderer/src/ui/SegmentedControl.test.tsx` | pass |
-| Settings  | `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx` | pass |
-| Grep      | `rg -n "settings-seg" src/`              | (used to confirm removal) |
+| Purpose   | Command                                                                  | Expected on success       |
+| --------- | ------------------------------------------------------------------------ | ------------------------- |
+| Typecheck | `npm run typecheck`                                                      | exit 0, no errors         |
+| Tests     | `npm test`                                                               | all pass                  |
+| One test  | `npm test -- src/renderer/src/ui/SegmentedControl.test.tsx`              | pass                      |
+| Settings  | `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx` | pass                      |
+| Grep      | `rg -n "settings-seg" src/`                                              | (used to confirm removal) |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/ui/SegmentedControl.tsx` — create.
 - `src/renderer/src/ui/SegmentedControl.test.tsx` — create.
 - `src/renderer/src/ui/index.ts` — add the barrel export.
@@ -140,7 +168,8 @@ The CSS backing them — `src/renderer/src/theme/global.css:419-425`:
 - `src/renderer/src/theme/global.css` — delete the `.settings-seg*` rules (lines ~419–425) once no references remain.
 
 **Out of scope** (do NOT touch):
-- `src/renderer/src/ui/ToggleGroup.tsx` — that wraps Radix ToggleGroup for the fork block; it is a *different* primitive (multi/keyboard-roving form control). `SegmentedControl` is a lighter radiogroup. Do not merge them.
+
+- `src/renderer/src/ui/ToggleGroup.tsx` — that wraps Radix ToggleGroup for the fork block; it is a _different_ primitive (multi/keyboard-roving form control). `SegmentedControl` is a lighter radiogroup. Do not merge them.
 - The "system theme" option (a future direction) — keep Light/Dark only for now.
 - Any other surface — Composer/WorkspaceHeader/VaultTree pickers are handled by Plan 063 (`SingleSelect`), not this plan.
 - Do not change any color value.
@@ -257,9 +286,7 @@ export const SegmentedControl = forwardRef<HTMLDivElement, SegmentedControlProps
               className={cn(
                 'cursor-pointer rounded-[7px] px-[15px] py-[7px] font-ui text-[12.5px] transition-colors',
                 'outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-0',
-                selected
-                  ? 'bg-accent-soft font-medium text-accent'
-                  : 'text-ink-soft hover:text-ink'
+                selected ? 'bg-accent-soft font-medium text-accent' : 'text-ink-soft hover:text-ink'
               )}
             >
               {o.label}
@@ -284,6 +311,7 @@ export * from './SegmentedControl'
 ```
 
 **Verify**:
+
 - `npm test -- src/renderer/src/ui/SegmentedControl.test.tsx` → PASSES.
 - `npm run typecheck` → exit 0.
 
@@ -294,7 +322,14 @@ In `src/renderer/src/components/settings/SettingsView.tsx`:
 1. Add `SegmentedControl` to the existing `@ui` import (line 7):
 
 ```tsx
-import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, SegmentedControl } from '@ui'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  SegmentedControl
+} from '@ui'
 ```
 
 2. Replace the theme `<div className="settings-seg" …>…</div>` block (lines ~154–167) with:
@@ -333,6 +368,7 @@ cast is safe; `as Effort` is acceptable here. Alternatively make
 it `string`-typed for this plan to avoid scope creep.)
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx` → PASS (the existing 5 settings tests). If a test queried `.settings-seg` by class string, update it to query `role="radiogroup"` instead; do not weaken the assertion.
 
@@ -341,6 +377,7 @@ it `string`-typed for this plan to avoid scope creep.)
 Confirm no references remain, then remove the block.
 
 **Verify**:
+
 - `rg -n "settings-seg" src/` → no matches (if any remain, stop and report — a
   reference was missed).
 - Delete the `.settings-seg`, `.settings-seg button`, `.settings-seg button:hover`,

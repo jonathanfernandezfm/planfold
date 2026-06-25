@@ -46,51 +46,144 @@ lines). The CSS: `src/renderer/src/theme/global.css:376-428` (the
 **Load-bearing excerpts (convert exactly these ways):**
 
 `.settings-nav-item` + states (`global.css:391-400`) — raw `<button>` with `all:unset`, an icon + label + optional `.badge`, full-width, `.on` and a `.disabled` class for stubs:
+
 ```css
-.settings-nav-item { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:12px; width:100%;
-  text-align:left; font-family:var(--ui); font-size:13px; color:var(--ink);
-  padding:12px 14px; border-radius:9px; transition:background .12s, color .12s; }
-.settings-nav-item + .settings-nav-item { margin-top:2px; }
-.settings-nav-item > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.settings-nav-item:hover { background:var(--hover-bg); }
-.settings-nav-item.on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
-.settings-nav-item svg { flex:0 0 auto; color:inherit; opacity:.85; }
-.settings-nav-item .badge { flex:0 0 auto; margin-left:auto; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); }
+.settings-nav-item {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+  padding: 12px 14px;
+  border-radius: 9px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-nav-item + .settings-nav-item {
+  margin-top: 2px;
+}
+.settings-nav-item > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-nav-item:hover {
+  background: var(--hover-bg);
+}
+.settings-nav-item.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.settings-nav-item svg {
+  flex: 0 0 auto;
+  color: inherit;
+  opacity: 0.85;
+}
+.settings-nav-item .badge {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
 ```
+
 Keep it a `<button>` (it carries `aria-current`); drop `all:unset` and express via utilities + `cn()`:
+
 ```
 cn('box-border flex w-full items-center gap-3 rounded-[9px] px-3.5 py-3 text-left font-ui text-[13px] text-ink transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent',
    'hover:bg-[var(--hover-bg)]',
    active && 'bg-accent-soft font-medium text-accent',
    item.stub && 'opacity-60')
 ```
+
 The `<span>` label child: `className="flex-1 min-w-0 truncate"`. The badge: `className="ml-auto text-[10px] uppercase tracking-[0.06em] text-ink-soft"`. The `+ svg` opacity rule: add `className="shrink-0 opacity-85"` on each icon (or wrap). The `+ .settings-nav-item { margin-top:2px }` adjacent rule becomes `mt-0.5` on every item except the first in its group — simplest is `mt-0.5` on all and a `-mt-0.5`-ish correction is fiddly; prefer adding `mt-0.5` to each item and dropping the first-item special-case (2px gap on the first item is visually negligible) — or keep a tiny residue rule. Choose `mt-0.5` on all items.
 
 `.settings-back` (`global.css:380-383`) — convert the raw `<button>` to `<Button variant="ghost" size="sm">`:
+
 ```css
-.settings-back { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px;
-  font-family:var(--ui); font-size:13px; color:var(--ink-soft); border-radius:8px;
-  padding:6px 10px; transition:background .12s, color .12s; }
-.settings-back:hover { background:var(--hover-bg); color:var(--ink); }
+.settings-back {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  padding: 6px 10px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-back:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
 ```
+
 Becomes:
+
 ```tsx
-<Button variant="ghost" size="sm" onClick={onBack} aria-label="Back to workspace" className="gap-[7px] rounded-lg px-2.5 py-1.5 text-[13px] text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink">
+<Button
+  variant="ghost"
+  size="sm"
+  onClick={onBack}
+  aria-label="Back to workspace"
+  className="gap-[7px] rounded-lg px-2.5 py-1.5 text-[13px] text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+>
   <ArrowLeft width={16} height={16} aria-hidden />
   Back
 </Button>
 ```
+
 (`Button` is already imported in `SettingsView.tsx:7`.) Plan 064's `.settings-back:focus-visible` rule becomes dead — remove it in the CSS cleanup.
 
 `.setting-row` two-column (`global.css:405-411`):
+
 ```css
-.setting-row { display:flex; align-items:flex-start; gap:28px; padding:24px 0; border-bottom:1px solid var(--line); }
-.setting-row:last-child { border-bottom:none; }
-.setting-row-info { flex:1; min-width:0; }
-.setting-row-label { font-size:14.5px; font-weight:500; color:var(--ink); }
-.setting-row-desc { font-size:12.5px; color:var(--ink-soft); margin-top:6px; line-height:1.55; }
-.setting-row-control { flex:0 0 auto; }
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-row-info {
+  flex: 1;
+  min-width: 0;
+}
+.setting-row-label {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.setting-row-desc {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+  line-height: 1.55;
+}
+.setting-row-control {
+  flex: 0 0 auto;
+}
 ```
+
 Becomes utility strings on each element; the `:last-child` no-border becomes `last:border-b-0` on `.setting-row`'s utility list.
 
 `ContextSection`'s `<div className="setting-row" style={{ alignItems: 'stretch' }}>` — replace the inline style with `items-stretch` in the className.
@@ -99,22 +192,24 @@ Becomes utility strings on each element; the `:last-child` no-border becomes `la
 
 ## Commands you will need
 
-| Purpose   | Command                                                          | Expected on success |
-|-----------|------------------------------------------------------------------|---------------------|
-| Typecheck | `npm run typecheck`                                              | exit 0              |
-| Tests     | `npm test`                                                       | all pass            |
-| Settings  | `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx` | pass (5) |
-| Build     | `npm run build`                                                  | exit 0              |
-| Grep      | `rg -n "settings-" src/renderer/src/components/settings/ src/renderer/src/theme/global.css` | (removal check) |
+| Purpose   | Command                                                                                     | Expected on success |
+| --------- | ------------------------------------------------------------------------------------------- | ------------------- |
+| Typecheck | `npm run typecheck`                                                                         | exit 0              |
+| Tests     | `npm test`                                                                                  | all pass            |
+| Settings  | `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx`                    | pass (5)            |
+| Build     | `npm run build`                                                                             | exit 0              |
+| Grep      | `rg -n "settings-" src/renderer/src/components/settings/ src/renderer/src/theme/global.css` | (removal check)     |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/components/settings/SettingsView.tsx` — port every `settings-*` classname to utilities (via `cn()`); convert `.settings-back` to `<Button>`; replace the one inline `style` with `items-stretch`.
 - `src/renderer/src/theme/global.css` — delete the Settings CSS block (lines ~376-428, everything from the Settings comment to end-of-file except any rule confirmed used elsewhere). Remove Plan 064's dead `.settings-back:focus-visible` / `.settings-nav-item:focus-visible` selectors from the focus rule.
 
 **Out of scope**:
-- The Models/Context section *behavior* and the `<SingleSelect>` (063) / `<SegmentedControl>` (062) — already migrated; leave their internals.
+
+- The Models/Context section _behavior_ and the `<SingleSelect>` (063) / `<SegmentedControl>` (062) — already migrated; leave their internals.
 - The stub sections' content. Any color value. Any behavior.
 - `src/renderer/src/ui/*`.
 

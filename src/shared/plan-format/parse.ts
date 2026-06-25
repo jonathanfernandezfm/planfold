@@ -77,7 +77,11 @@ export function parseBlocks(body: string): Block[] {
         if (opt) options.push(parseOption(opt[1], opt[2]))
         else if (w) why = w[1].trim()
       }
-      const block: Extract<Block, { kind: 'fork' }> = { kind: 'fork', question: attrs.q ?? '', options }
+      const block: Extract<Block, { kind: 'fork' }> = {
+        kind: 'fork',
+        question: attrs.q ?? '',
+        options
+      }
       if (why !== undefined) block.why = why
       blocks.push(block)
     } else if (diagram) {
@@ -86,7 +90,11 @@ export function parseBlocks(body: string): Block[] {
       const src: string[] = []
       i++
       for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) src.push(lines[i])
-      blocks.push({ kind: 'diagram', diagramKind: attrs.kind ?? 'flow', source: src.join('\n').trim() })
+      blocks.push({
+        kind: 'diagram',
+        diagramKind: attrs.kind ?? 'flow',
+        source: src.join('\n').trim()
+      })
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

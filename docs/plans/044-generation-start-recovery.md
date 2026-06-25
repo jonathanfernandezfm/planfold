@@ -45,17 +45,22 @@ const submitComposer = async (config: ComposerConfig): Promise<void> => {
   setStreamModel(config.model)
   if (selectedPath) {
     setReviseFallback(raw)
-    setGeneratingPath(selectedPath)          // <-- set before await
-    await gen.start({                        // <-- no try/catch; rejects propagate
-      task: config.task, mode: 'revise', currentPlan: raw,
-      model: config.model, effort: config.effort, contextDirs
+    setGeneratingPath(selectedPath) // <-- set before await
+    await gen.start({
+      // <-- no try/catch; rejects propagate
+      task: config.task,
+      mode: 'revise',
+      currentPlan: raw,
+      model: config.model,
+      effort: config.effort,
+      contextDirs
     })
   } else {
     const path = await window.planfold.createPlan(deriveTitle(config.task))
     await refresh()
     setSelectedPath(path)
     setReviseFallback('')
-    setGeneratingPath(path)                  // <-- set before await
+    setGeneratingPath(path) // <-- set before await
     await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
   }
 }
@@ -71,8 +76,8 @@ const start = useCallback(
     setRaw('')
     setThinking('')
     setActivities([])
-    setStatus('drafting')                    // <-- set before the await
-    const currentRunId = await window.planfold.startGeneration(req)  // <-- can reject
+    setStatus('drafting') // <-- set before the await
+    const currentRunId = await window.planfold.startGeneration(req) // <-- can reject
     runIdRef.current = currentRunId
     unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
       if (runId !== currentRunId) return
@@ -86,12 +91,14 @@ const start = useCallback(
 Note `unsubRef.current` is reassigned without invoking the prior value, and there is no `useEffect(() => () => unsubRef.current?.(), [])` unmount guard anywhere in the file.
 
 `src/renderer/src/streaming/useGeneration.ts:23-26` — a `cleanup` helper exists:
+
 ```ts
 const cleanup = useCallback((): void => {
   unsubRef.current?.()
   unsubRef.current = null
 }, [])
 ```
+
 but it is only invoked from `done`/`error`/`cancel`, never from `start` before re-subscribing, nor from an unmount effect.
 
 `App.tsx:245` — `isStreaming = selectedPath === generatingPath`, so a stuck `generatingPath` keeps the streaming view mounted. `App.tsx:360` shows the Composer as busy while `generatingPath !== null`.
@@ -100,20 +107,22 @@ Conventions: errors elsewhere in this renderer are logged with `console.error('[
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/streaming/useGeneration.ts` — `start` (error recovery + dispose previous subscription) and a new unmount effect.
 - `src/renderer/src/streaming/useGeneration.test.ts` — new cases.
 - `src/renderer/src/App.tsx` — wrap the three `await gen.start(...)` call sites (`submitComposer` revise + create branches, and `askAi`) so a rejection resets `generatingPath`/`reviseFallback`.
 
 **Out of scope**:
+
 - Do NOT add a toast/notification UI (log + state reset only).
 - Do NOT change `cancel`, `apply`, or the event-mapping logic.
 - Do NOT touch the main-process `startGeneration` handler (Plan 046 covers lifecycle).
@@ -137,7 +146,7 @@ In `src/renderer/src/streaming/useGeneration.ts`:
 ```ts
 const start = useCallback(
   async (req: GenerateRequest): Promise<void> => {
-    cleanup()                                  // dispose any prior subscription first
+    cleanup() // dispose any prior subscription first
     setRaw('')
     setThinking('')
     setActivities([])
@@ -149,7 +158,7 @@ const start = useCallback(
       setStatus('idle')
       // eslint-disable-next-line no-console
       console.error('[planfold] startGeneration failed', err)
-      throw err                                // let the caller reset its own flags
+      throw err // let the caller reset its own flags
     }
     runIdRef.current = currentRunId
     unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
@@ -164,10 +173,13 @@ const start = useCallback(
 Add an unmount guard near the top of the hook (after the refs):
 
 ```ts
-useEffect(() => () => {
-  unsubRef.current?.()
-  unsubRef.current = null
-}, [])
+useEffect(
+  () => () => {
+    unsubRef.current?.()
+    unsubRef.current = null
+  },
+  []
+)
 ```
 
 (You will need to add `useEffect` to the React import at `useGeneration.ts:1`.)
@@ -182,7 +194,9 @@ In `submitComposer` (revise branch, ~`App.tsx:128`) and create branch (~`App.tsx
 setReviseFallback(raw)
 setGeneratingPath(selectedPath)
 try {
-  await gen.start({ /* …unchanged… */ })
+  await gen.start({
+    /* …unchanged… */
+  })
 } catch {
   setGeneratingPath(null)
   setReviseFallback('')
@@ -216,6 +230,7 @@ In `App.test.tsx`, add a test where `startGeneration` rejects (e.g. `vi.fn().moc
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 

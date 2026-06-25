@@ -15,7 +15,18 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator
 } from '@ui'
-import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines, ClockRotateRight, ArrowUpRight, SunLight, HalfMoon } from 'iconoir-react'
+import {
+  Plus,
+  Settings,
+  HelpCircle,
+  ShortcutSquare,
+  Book,
+  ChatLines,
+  ClockRotateRight,
+  ArrowUpRight,
+  SunLight,
+  HalfMoon
+} from 'iconoir-react'
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
@@ -63,7 +74,10 @@ export default function App(): JSX.Element {
   const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(async (): Promise<void> => {
-    const [plans, fldrs] = await Promise.all([window.planfold.listPlans(), window.planfold.listFolders()])
+    const [plans, fldrs] = await Promise.all([
+      window.planfold.listPlans(),
+      window.planfold.listFolders()
+    ])
     setEntries(plans)
     setFolders(fldrs)
   }, [])
@@ -151,7 +165,12 @@ export default function App(): JSX.Element {
       setReviseFallback('')
       setGeneratingPath(path)
       try {
-        await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+        await gen.start({
+          task: config.task,
+          model: config.model,
+          effort: config.effort,
+          contextDirs
+        })
       } catch {
         setGeneratingPath(null)
       }
@@ -238,7 +257,8 @@ export default function App(): JSX.Element {
 
   const startResize = (e: React.MouseEvent): void => {
     e.preventDefault()
-    const onMoveDoc = (ev: MouseEvent): void => setRailWidth(Math.min(480, Math.max(180, ev.clientX)))
+    const onMoveDoc = (ev: MouseEvent): void =>
+      setRailWidth(Math.min(480, Math.max(180, ev.clientX)))
     const onUp = (): void => {
       document.removeEventListener('mousemove', onMoveDoc)
       document.removeEventListener('mouseup', onUp)
@@ -263,7 +283,7 @@ export default function App(): JSX.Element {
 
   const isStreaming = selectedPath !== null && selectedPath === generatingPath
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
-  const selectedEntry = selectedPath ? entries.find((e) => e.path === selectedPath) ?? null : null
+  const selectedEntry = selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null
 
   if (view === 'settings') {
     return (
@@ -287,10 +307,20 @@ export default function App(): JSX.Element {
               aria-label="Toggle theme"
               type="button"
             >
-              {theme === 'dark' ? <HalfMoon width={16} height={16} aria-hidden /> : <SunLight width={16} height={16} aria-hidden />}
+              {theme === 'dark' ? (
+                <HalfMoon width={16} height={16} aria-hidden />
+              ) : (
+                <SunLight width={16} height={16} aria-hidden />
+              )}
             </button>
           </div>
-          <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="newplan"
+            aria-label="New plan"
+            onClick={newPlan}
+          >
             <Plus width={14} height={14} aria-hidden />
             New plan
           </Button>
@@ -360,7 +390,12 @@ export default function App(): JSX.Element {
           </DropdownMenu>
         </div>
       </aside>
-      <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
+      <div
+        className="rail-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        onMouseDown={startResize}
+      />
       <main className="stage">
         {selectedEntry && (
           <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />

@@ -3,7 +3,16 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
-import { createPlan, movePlan, renamePlan, deletePlan, createFolder, listFolders, renameFolder, deleteFolder } from './vault'
+import {
+  createPlan,
+  movePlan,
+  renamePlan,
+  deletePlan,
+  createFolder,
+  listFolders,
+  renameFolder,
+  deleteFolder
+} from './vault'
 
 let dir: string
 

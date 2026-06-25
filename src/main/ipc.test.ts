@@ -61,7 +61,9 @@ class FakeBrowserWindow {
     for (const h of this._handlers.get(event) ?? []) h()
   }
 
-  isDestroyed(): boolean { return this._destroyed }
+  isDestroyed(): boolean {
+    return this._destroyed
+  }
 
   static getAllWindows = (): FakeBrowserWindow[] => []
 }
@@ -238,7 +240,9 @@ describe('IPC.readPlan / IPC.writePlan round-trip', () => {
 
 describe('IPC.savePlan', () => {
   it('throws when no vault is configured', async () => {
-    await expect(invoke('vault:savePlan', 'My Plan', '# My Plan\n')).rejects.toThrow('No vault selected')
+    await expect(invoke('vault:savePlan', 'My Plan', '# My Plan\n')).rejects.toThrow(
+      'No vault selected'
+    )
   })
 
   it('creates a unique file and returns its path', async () => {
@@ -267,7 +271,9 @@ describe('IPC.createPlan', () => {
 
 describe('IPC.movePlan', () => {
   it('throws when no vault is configured', async () => {
-    await expect(invoke('vault:movePlan', '/any/path.md', 'Folder')).rejects.toThrow('No vault selected')
+    await expect(invoke('vault:movePlan', '/any/path.md', 'Folder')).rejects.toThrow(
+      'No vault selected'
+    )
   })
 
   it('moves a plan into a folder', async () => {
@@ -282,7 +288,9 @@ describe('IPC.movePlan', () => {
 
 describe('IPC.renamePlan', () => {
   it('throws when no vault is configured', async () => {
-    await expect(invoke('vault:renamePlan', '/any/path.md', 'New')).rejects.toThrow('No vault selected')
+    await expect(invoke('vault:renamePlan', '/any/path.md', 'New')).rejects.toThrow(
+      'No vault selected'
+    )
   })
 
   it('renames a plan file and updates its H1', async () => {

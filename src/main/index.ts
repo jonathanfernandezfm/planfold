@@ -40,7 +40,9 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
-  mainWindow.on('closed', () => { mainWindow = null })
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
   if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -120,15 +122,21 @@ export function registerIpc(): void {
     return dir
   }
 
-  ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await requireVault(), title))
+  ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
+    createPlan(await requireVault(), title)
+  )
   ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
     movePlan(await requireVault(), path, folder)
   )
   ipcMain.handle(IPC.renamePlan, async (_event, path: string, title: string) =>
     renamePlan(await requireVault(), path, title)
   )
-  ipcMain.handle(IPC.deletePlan, async (_event, path: string) => deletePlan(await requireVault(), path))
-  ipcMain.handle(IPC.createFolder, async (_event, folder: string) => createFolder(await requireVault(), folder))
+  ipcMain.handle(IPC.deletePlan, async (_event, path: string) =>
+    deletePlan(await requireVault(), path)
+  )
+  ipcMain.handle(IPC.createFolder, async (_event, folder: string) =>
+    createFolder(await requireVault(), folder)
+  )
   ipcMain.handle(IPC.listFolders, async () => {
     const dir = await readVaultDir(configPath())
     return dir ? listFolders(dir) : []
@@ -136,7 +144,9 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.renameFolder, async (_event, folder: string, newName: string) =>
     renameFolder(await requireVault(), folder, newName)
   )
-  ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) => deleteFolder(await requireVault(), folder))
+  ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) =>
+    deleteFolder(await requireVault(), folder)
+  )
 }
 
 app.whenReady().then(() => {

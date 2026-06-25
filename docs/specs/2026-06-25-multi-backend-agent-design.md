@@ -14,29 +14,29 @@ branch, all paths relative to repo root).
 
 ### 1a. Argv construction — `src/main/agent/runner.ts`
 
-| Concern | Location | Detail |
-|---------|----------|--------|
-| Hard-coded binary name | `runner.ts:77` | `spawn('claude', …)` |
-| Output format flag | `runner.ts:54` | `--output-format stream-json` — claude-specific flag |
-| Verbose streaming flag | `runner.ts:55` | `--verbose` — claude CLI flag |
-| Partial messages flag | `runner.ts:56` | `--include-partial-messages` — claude CLI flag |
-| Permission mode | `runner.ts:57` | `--permission-mode dontAsk` — claude CLI flag |
-| Tool allowlist | `runner.ts:58` | `--allowedTools Read,Grep,Glob` — claude CLI flag |
-| System prompt injection | `runner.ts:59` | `--append-system-prompt` — claude CLI flag |
-| Model flag | `runner.ts:61` | `--model` flag name is claude-specific (though the value comes from `GenerateRequest`) |
-| Effort flag | `runner.ts:62` | `--effort` — claude-specific flag name |
-| Multi-dir support | `runner.ts:63-64` | First dir → `cwd`, additional dirs → `--add-dir` (claude CLI flag) |
-| Agent contract content | `runner.ts:23-32` | The system prompt embeds `Read`, `Grep`, `Glob` tool names — claude CLI tool names |
+| Concern                 | Location          | Detail                                                                                 |
+| ----------------------- | ----------------- | -------------------------------------------------------------------------------------- |
+| Hard-coded binary name  | `runner.ts:77`    | `spawn('claude', …)`                                                                   |
+| Output format flag      | `runner.ts:54`    | `--output-format stream-json` — claude-specific flag                                   |
+| Verbose streaming flag  | `runner.ts:55`    | `--verbose` — claude CLI flag                                                          |
+| Partial messages flag   | `runner.ts:56`    | `--include-partial-messages` — claude CLI flag                                         |
+| Permission mode         | `runner.ts:57`    | `--permission-mode dontAsk` — claude CLI flag                                          |
+| Tool allowlist          | `runner.ts:58`    | `--allowedTools Read,Grep,Glob` — claude CLI flag                                      |
+| System prompt injection | `runner.ts:59`    | `--append-system-prompt` — claude CLI flag                                             |
+| Model flag              | `runner.ts:61`    | `--model` flag name is claude-specific (though the value comes from `GenerateRequest`) |
+| Effort flag             | `runner.ts:62`    | `--effort` — claude-specific flag name                                                 |
+| Multi-dir support       | `runner.ts:63-64` | First dir → `cwd`, additional dirs → `--add-dir` (claude CLI flag)                     |
+| Agent contract content  | `runner.ts:23-32` | The system prompt embeds `Read`, `Grep`, `Glob` tool names — claude CLI tool names     |
 
 ### 1b. Stream envelope shape — `src/main/agent/map.ts`
 
 The `mapClaudeEvent` function normalizes the `claude` CLI's `--output-format stream-json` envelope to `AgentEvent`. The envelope shape is `claude`-specific:
 
-| Envelope field | What it means |
-|---|---|
-| `{ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } }` | Streaming text token |
-| `{ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking } } }` | Streaming thinking token |
-| `{ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } }` | Tool call (mapped to `activity` event) |
+| Envelope field                                                                                                  | What it means                          |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `{ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text } } }`         | Streaming text token                   |
+| `{ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking } } }` | Streaming thinking token               |
+| `{ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } }`                              | Tool call (mapped to `activity` event) |
 
 The `line as Record<string, any>` cast at `map.ts:38` is a known typing gap
 (noted in the plan's maintenance notes). It should be replaced with a typed
@@ -121,10 +121,7 @@ export interface AgentBackend {
    * Start a generation run. Returns a handle immediately (non-blocking).
    * Events are pushed via onEvent; the caller owns the runId → handle map.
    */
-  start(
-    req: GenerateRequest,
-    onEvent: (event: AgentEvent) => void
-  ): AgentHandle
+  start(req: GenerateRequest, onEvent: (event: AgentEvent) => void): AgentHandle
 }
 ```
 
@@ -196,8 +193,8 @@ remain green because `runAgent` is not modified.
 ```ts
 // src/main/index.ts — revised startGeneration handler (sketch)
 ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
-  const backendId = req.provider ?? 'claude-cli'       // 'provider' from Plan 023
-  const backend = getBackend(backendId)                // throws if unknown
+  const backendId = req.provider ?? 'claude-cli' // 'provider' from Plan 023
+  const backend = getBackend(backendId) // throws if unknown
   const runId = `run-${++runCounter}`
   const handle = backend.start(req, (event) => {
     mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
@@ -214,9 +211,9 @@ because `AgentHandle.cancel()` is the same contract.
 
 ### 2e. `contextDirs` mapping per backend kind
 
-| Backend kind | How contextDirs maps |
-|---|---|
-| **CLI (claude, codex)** | `contextDirs[0]` → process `cwd`; `contextDirs[1..]` → `--add-dir` flags (or codex equivalent) |
+| Backend kind                | How contextDirs maps                                                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **CLI (claude, codex)**     | `contextDirs[0]` → process `cwd`; `contextDirs[1..]` → `--add-dir` flags (or codex equivalent)                                                                                                                           |
 | **API (Anthropic, OpenAI)** | The backend's own tool loop runs `read_file`/`grep`/`list_dir` tools bounded to `contextDirs`. The first dir is the "root" context; all tool calls validate the path is inside one of the allowed dirs before executing. |
 
 The vault-boundary validation from Plan 042 (`assertInsideVault`) is
@@ -260,12 +257,14 @@ differs between CLI output and raw API SSE events.
 **Decision: extraction LANDS in this spike (behavior-preserving; all tests green).**
 
 The extraction is mechanically clean:
+
 - `runAgent(req, onEvent, deps)` maps directly onto `AgentBackend.start(req, onEvent)`.
 - The `deps` injection stays internal to `ClaudeCliBackend` (test-seam concern).
 - `AgentHandle` already exists in `runner.ts`; it moves to `backend.ts`.
 - The `runs` Map lifecycle in `index.ts` is unchanged.
 
 Guards confirmed present and green:
+
 - `src/main/agent/runner.test.ts` — 6 tests, all pass.
 - `src/main/ipc.test.ts` (Plan 041 characterization tests) — 33 tests, all pass.
 - `npm run typecheck` — exit 0.
@@ -277,6 +276,7 @@ compatible: Plan 023 can add `ProviderId` to `src/shared` and `AgentBackend.id`
 can be typed against it. No reconciliation is needed before this extraction lands.
 
 **Files created by the extraction:**
+
 - `src/main/agent/backend.ts` — `AgentBackend` interface + `AgentHandle` (moved from `runner.ts`)
 - `src/main/agent/claude-cli-backend.ts` — `ClaudeCliBackend implements AgentBackend`
 - `src/main/agent/runner.ts` — re-exports `AgentHandle` from `backend.ts` for backward compat
@@ -319,13 +319,13 @@ Anthropic Messages API would emit for a streaming request):
 The prototype's event normalizer produced this sequence from the canned stream:
 
 ```ts
-[
+;[
   { type: 'thinking', text: 'considering options…' },
   { type: 'text', text: '# Plan\n' },
   { type: 'text', text: '## Approach\n' },
   { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'src/auth.ts' } },
   // (after tool execution and follow-up turn)
-  { type: 'done', ok: true },
+  { type: 'done', ok: true }
 ]
 ```
 
@@ -342,11 +342,13 @@ The Anthropic API's SSE stream emits bare `content_block_delta` events
 Two options for the API adapter:
 
 **Option A — wrap and reuse `mapClaudeEvent`:**
+
 ```ts
 // In the API adapter's stream handler:
 const wrapped = { type: 'stream_event', event: apiSseEvent }
 for (const e of mapClaudeEvent(wrapped)) onEvent(e)
 ```
+
 This works and reuses the existing mapper. Cost: a wrapper allocation per event.
 
 **Option B — write a dedicated `mapAnthropicApiEvent`:**
@@ -367,22 +369,35 @@ const TOOLS = [
   {
     name: 'Read',
     description: 'Read a file from disk',
-    input_schema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] }
+    input_schema: {
+      type: 'object',
+      properties: { file_path: { type: 'string' } },
+      required: ['file_path']
+    }
   },
   {
     name: 'Grep',
     description: 'Search file contents by regex pattern',
-    input_schema: { type: 'object', properties: { pattern: { type: 'string' }, path: { type: 'string' } }, required: ['pattern'] }
+    input_schema: {
+      type: 'object',
+      properties: { pattern: { type: 'string' }, path: { type: 'string' } },
+      required: ['pattern']
+    }
   },
   {
     name: 'Glob',
     description: 'Find files matching a glob pattern',
-    input_schema: { type: 'object', properties: { pattern: { type: 'string' } }, required: ['pattern'] }
+    input_schema: {
+      type: 'object',
+      properties: { pattern: { type: 'string' } },
+      required: ['pattern']
+    }
   }
 ]
 ```
 
 Using the same tool names (`Read`, `Grep`, `Glob`) as the `claude` CLI means:
+
 - `mapClaudeEvent`'s `KIND` map and `describeTool` in `map.ts` work unchanged.
 - The existing agent contract system prompts reference these names and remain valid.
 
@@ -401,6 +416,7 @@ does not decide them unilaterally.
 **Recommendation: Anthropic API.**
 
 Rationale:
+
 - Same model family as the existing `claude` default — same quality/behavior.
 - `mapClaudeEvent` can be reused (see §4c) — near-zero new mapper code.
 - Tool names match exactly — agent contracts and `map.ts` require no changes.
@@ -433,12 +449,14 @@ need. The allowlist can be promoted to per-backend config in a later plan.
 ### Q4: How is backend selection exposed in Settings?
 
 The Settings UI already has:
+
 - A `Developer` section stub (`SettingsView.tsx:42`) with "Advanced agent
   configuration" listed under "Coming soon".
 - A `Models & generation` section (`SettingsView.tsx:174-230`) that currently
   sets `defaultModel` and `defaultEffort`.
 
 Recommended approach for the follow-on plan:
+
 - Add a `Backend` row to the `Models & generation` section (backend + model
   are related choices).
 - The `Developer` section can expose the raw backend id and advanced config
@@ -454,7 +472,7 @@ API backends return token usage in `message_delta` events
 
 **Options:**
 a. Add `{ type: 'usage'; inputTokens: number; outputTokens: number }` to
-   `AgentEvent` — renderer can display cost estimates.
+`AgentEvent` — renderer can display cost estimates.
 b. Log usage in main process only, surface in a separate IPC channel.
 c. Defer entirely until there is a UI for it.
 

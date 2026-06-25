@@ -60,8 +60,11 @@ const requireVault = async (): Promise<string> => {
 ```
 
 and its use, e.g. `src/main/index.ts:120`:
+
 ```ts
-ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await requireVault(), title))
+ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
+  createPlan(await requireVault(), title)
+)
 ```
 
 `src/main/vault.ts:44-50` — `assertInsideVault` is purely lexical (`resolve(filePath).startsWith(base + sep)`); it does not resolve symlinks. This plan adds a `fs.realpath` canonicalization as a defensive hardening step (SEC-03) — see Step 3.
@@ -72,11 +75,11 @@ ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Suggested executor toolkit
 
@@ -85,11 +88,13 @@ ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await
 ## Scope
 
 **In scope**:
+
 - `src/main/index.ts` — the `readPlan` and `writePlan` handlers, plus a small shared argument validator.
 - `src/main/vault.ts` — harden `assertInsideVault` with `fs.realpath` (Step 3).
 - `src/main/ipc.test.ts` (from Plan 041) — UPDATE the `// SEE Plan 042` characterization assertions to the new guarded behavior, and add new regression cases.
 
 **Out of scope**:
+
 - Schema-validating EVERY handler with a library (zod, etc.) — this plan validates the specific high-risk handlers (path-bearing + agent args). General schema validation across all 17 handlers is a larger follow-up; do not introduce a new dependency here.
 - `contextDirs` allow-listing / UX for approving external directories (SEC-05) — keep the lightweight existence + absolute-path check from Step 4 only; do not build an approval UI.
 - Changing the `claude` permission model or tool allowlist.
@@ -197,6 +202,7 @@ ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass (existing + updated/new security tests).
 - `grep -rn "if (dir) assertInsideVault" src/main/` → no matches (the conditional guard is gone). Use `Select-String -Path src/main/index.ts -Pattern 'if \(dir\) assertInsideVault'` → no matches.

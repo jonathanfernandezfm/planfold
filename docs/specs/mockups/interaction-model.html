@@ -1,22 +1,82 @@
 <h2>How do you want to "shape" the plan?</h2>
-<p class="subtitle">Three mental models for the core interaction. Each one attacks a different pain you mentioned. Pick the one that matches how you think — or tell me it's a mix.</p>
+<p class="subtitle">
+  Three mental models for the core interaction. Each one attacks a different pain you mentioned.
+  Pick the one that matches how you think — or tell me it's a mix.
+</p>
 
 <style>
-  .wire { border:1px solid rgba(127,127,127,.30); border-radius:10px; padding:14px; background:rgba(127,127,127,.05); margin-bottom:12px; }
-  .bar { height:10px; border-radius:5px; background:rgba(127,127,127,.22); margin:7px 0; }
-  .bar.sm { width:60%; } .bar.md { width:80%; }
-  .chip { display:inline-block; padding:6px 10px; border-radius:8px; border:1px solid rgba(127,127,127,.35); font-size:12px; margin:3px; background:rgba(127,127,127,.06); }
-  .chip.on { border-color:#7c8cff; background:rgba(124,140,255,.18); color:#9aa6ff; font-weight:600; }
-  .node { display:inline-block; padding:8px 12px; border-radius:8px; border:1px solid rgba(127,127,127,.35); font-size:12px; background:rgba(127,127,127,.06); }
-  .node.on { border-color:#7c8cff; background:rgba(124,140,255,.16); }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .dots span{ width:7px;height:7px;border-radius:50%;background:rgba(127,127,127,.3);display:inline-block;margin-right:5px;}
-  .dots span.on{background:#7c8cff;}
-  .tag{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.6;}
+  .wire {
+    border: 1px solid rgba(127, 127, 127, 0.3);
+    border-radius: 10px;
+    padding: 14px;
+    background: rgba(127, 127, 127, 0.05);
+    margin-bottom: 12px;
+  }
+  .bar {
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(127, 127, 127, 0.22);
+    margin: 7px 0;
+  }
+  .bar.sm {
+    width: 60%;
+  }
+  .bar.md {
+    width: 80%;
+  }
+  .chip {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    font-size: 12px;
+    margin: 3px;
+    background: rgba(127, 127, 127, 0.06);
+  }
+  .chip.on {
+    border-color: #7c8cff;
+    background: rgba(124, 140, 255, 0.18);
+    color: #9aa6ff;
+    font-weight: 600;
+  }
+  .node {
+    display: inline-block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    font-size: 12px;
+    background: rgba(127, 127, 127, 0.06);
+  }
+  .node.on {
+    border-color: #7c8cff;
+    background: rgba(124, 140, 255, 0.16);
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(127, 127, 127, 0.3);
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .dots span.on {
+    background: #7c8cff;
+  }
+  .tag {
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.6;
+  }
 </style>
 
 <div class="options">
-
   <div class="option" data-choice="a" onclick="toggleSelect(this)">
     <div class="letter">A</div>
     <div class="content">
@@ -25,15 +85,19 @@
       <div class="wire">
         <div class="bar md"></div>
         <div class="bar sm"></div>
-        <div class="tag" style="margin:6px 0 4px">Step 3 · choose approach</div>
+        <div class="tag" style="margin: 6px 0 4px">Step 3 · choose approach</div>
         <div class="row">
           <span class="chip">Option 1</span>
           <span class="chip on">Option 2 ✓</span>
           <span class="chip">Option 3</span>
         </div>
-        <div class="bar md" style="margin-top:8px"></div>
+        <div class="bar md" style="margin-top: 8px"></div>
       </div>
-      <p>A linear plan you read top-to-bottom. At each real decision, the AI surfaces 2–3 approaches <b>inline as cards</b>. Click to lock one in; downstream steps adapt. You're sculpting, not re-typing.</p>
+      <p>
+        A linear plan you read top-to-bottom. At each real decision, the AI surfaces 2–3 approaches
+        <b>inline as cards</b>. Click to lock one in; downstream steps adapt. You're sculpting, not
+        re-typing.
+      </p>
     </div>
   </div>
 
@@ -43,18 +107,24 @@
       <h3>Guided interview → plan</h3>
       <p class="tag">attacks: "planning always comes with the same questions"</p>
       <div class="wire">
-        <div class="dots" style="margin-bottom:8px"><span class="on"></span><span class="on"></span><span></span><span></span></div>
+        <div class="dots" style="margin-bottom: 8px">
+          <span class="on"></span><span class="on"></span><span></span><span></span>
+        </div>
         <div class="tag">Q: Where should auth state live?</div>
-        <div class="row" style="margin-top:6px">
+        <div class="row" style="margin-top: 6px">
           <span class="chip on">Context ✓</span>
           <span class="chip">Store</span>
           <span class="chip">URL</span>
         </div>
-        <div class="row" style="margin-top:10px; gap:6px;">
-          <span class="tag">building →</span><div class="bar sm" style="flex:1;margin:0"></div>
+        <div class="row" style="margin-top: 10px; gap: 6px">
+          <span class="tag">building →</span>
+          <div class="bar sm" style="flex: 1; margin: 0"></div>
         </div>
       </div>
-      <p>The AI asks the ambiguous questions <b>up front as clickable choices</b> instead of prose. Your answers assemble the plan. The interview itself is reusable next time.</p>
+      <p>
+        The AI asks the ambiguous questions <b>up front as clickable choices</b> instead of prose.
+        Your answers assemble the plan. The interview itself is reusable next time.
+      </p>
     </div>
   </div>
 
@@ -63,18 +133,27 @@
     <div class="content">
       <h3>Task graph canvas</h3>
       <p class="tag">attacks: "multiple things at once, jumping between chats"</p>
-      <div class="wire" style="text-align:center">
+      <div class="wire" style="text-align: center">
         <span class="node on">Plan</span>
-        <div style="height:14px;border-left:1px solid rgba(127,127,127,.3);margin:0 auto;width:0"></div>
-        <div class="row" style="justify-content:center">
+        <div
+          style="
+            height: 14px;
+            border-left: 1px solid rgba(127, 127, 127, 0.3);
+            margin: 0 auto;
+            width: 0;
+          "
+        ></div>
+        <div class="row" style="justify-content: center">
           <span class="node">Task A</span>
           <span class="node on">Task B</span>
           <span class="node">Task C</span>
         </div>
-        <div class="tag" style="margin-top:8px">swap alt · reorder · run in parallel</div>
+        <div class="tag" style="margin-top: 8px">swap alt · reorder · run in parallel</div>
       </div>
-      <p>Your work as a <b>graph of task nodes</b>. Each node holds its own options you can swap; run several in parallel and track them in one view — no hopping between conversations.</p>
+      <p>
+        Your work as a <b>graph of task nodes</b>. Each node holds its own options you can swap; run
+        several in parallel and track them in one view — no hopping between conversations.
+      </p>
     </div>
   </div>
-
 </div>

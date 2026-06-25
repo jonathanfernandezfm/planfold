@@ -44,9 +44,13 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     pickVault: vi.fn().mockResolvedValue('/v'),
     listPlans: vi.fn().mockResolvedValue(entries),
     listFolders: vi.fn().mockResolvedValue([]),
-    readPlan: vi.fn().mockImplementation((p: string) =>
-      Promise.resolve(p === '/v/a.md' ? '---\nstatus: todo\n---\n\n# Plan A\n\nbody A' : '# Plan B')
-    ),
+    readPlan: vi
+      .fn()
+      .mockImplementation((p: string) =>
+        Promise.resolve(
+          p === '/v/a.md' ? '---\nstatus: todo\n---\n\n# Plan A\n\nbody A' : '# Plan B'
+        )
+      ),
     writePlan: vi.fn().mockResolvedValue(undefined),
     startGeneration: vi.fn().mockResolvedValue('run-1'),
     cancelGeneration: vi.fn().mockResolvedValue(undefined),
@@ -78,13 +82,19 @@ describe('App', () => {
   it('creates a plan at start, streams, and saves to the created path', async () => {
     const api = installApi()
     render(<App />)
-    fireEvent.change(await screen.findByPlaceholderText(/Describe the task/), { target: { value: 'migrate auth' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Describe the task/), {
+      target: { value: 'migrate auth' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
     await waitFor(() => expect(api.createPlan).toHaveBeenCalledWith('migrate auth'))
     act(() => emit({ runId: 'run-1', event: { type: 'text', text: '# Migrate auth\n' } }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })
+    ).toBeInTheDocument()
     act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
-    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n'))
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n')
+    )
   })
 
   it('revises without blanking — keeps the current plan visible', async () => {
@@ -92,7 +102,9 @@ describe('App', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
-    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), { target: { value: 'shorten it' } })
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'shorten it' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
@@ -105,7 +117,9 @@ describe('App', () => {
     const api = installApi()
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
-    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'tweak' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     await act(async () => {
@@ -118,9 +132,7 @@ describe('App', () => {
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
     })
     // the save must target plan A's path, not plan B's
-    await waitFor(() =>
-      expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# Revised A\n')
-    )
+    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# Revised A\n'))
   })
 
   it('done-save does not clobber the navigated-to plan (cross-plan corruption regression)', async () => {
@@ -138,7 +150,9 @@ describe('App', () => {
     // open plan A and start a revision
     fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
     await screen.findByRole('heading', { level: 1, name: 'Plan A' })
-    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'revise A' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'revise A' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     // drive the generation to done — this triggers writePlan(A, ...) which is now pending
@@ -146,9 +160,7 @@ describe('App', () => {
       emit({ runId: 'run-1', event: { type: 'text', text: '# A output\n' } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
     })
-    await waitFor(() =>
-      expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# A output\n')
-    )
+    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# A output\n'))
     // while writePlan(A) is still pending, user navigates to plan B
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
@@ -199,16 +211,16 @@ describe('App', () => {
     await screen.findByRole('heading', { level: 1, name: 'Plan A' })
 
     // Submit a revision — startGeneration will reject
-    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), { target: { value: 'make it shorter' } })
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'make it shorter' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
 
     // After rejection, the Composer should not be busy and the plan view
     // should be visible again (not stuck in streaming / "Drafting…" state).
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled()
-    )
+    await waitFor(() => expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled())
 
     // The plan content is still visible (not a blank streaming view)
     expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()

@@ -20,10 +20,13 @@ export function useGeneration(): GenerationState {
   const runIdRef = useRef<string | null>(null)
   const unsubRef = useRef<(() => void) | null>(null)
 
-  useEffect(() => () => {
-    unsubRef.current?.()
-    unsubRef.current = null
-  }, [])
+  useEffect(
+    () => () => {
+      unsubRef.current?.()
+      unsubRef.current = null
+    },
+    []
+  )
 
   const cleanup = useCallback((): void => {
     unsubRef.current?.()
@@ -48,7 +51,7 @@ export function useGeneration(): GenerationState {
 
   const start = useCallback(
     async (req: GenerateRequest): Promise<void> => {
-      cleanup()                                  // dispose any prior subscription first
+      cleanup() // dispose any prior subscription first
       setRaw('')
       setThinking('')
       setActivities([])
@@ -60,7 +63,7 @@ export function useGeneration(): GenerationState {
         setStatus('idle')
         // eslint-disable-next-line no-console
         console.error('[planfold] startGeneration failed', err)
-        throw err                                // let the caller reset its own flags
+        throw err // let the caller reset its own flags
       }
       runIdRef.current = currentRunId
       unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {

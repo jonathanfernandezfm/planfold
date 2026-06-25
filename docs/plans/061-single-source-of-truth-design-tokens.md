@@ -49,10 +49,19 @@ truth — e.g.:
 
 ```css
 :root {
-  --paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE;
-  --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
-  --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
-  --ui:'Hanken Grotesk',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  --paper: #fcfbf9;
+  --ink: #1e1b17;
+  --ink-soft: #6b655c;
+  --line: #eae6de;
+  --card: #ffffff;
+  --accent: #5b53e0;
+  --accent-soft: #eeedfb;
+  --doing: #e9a23b;
+  --done: #4ca06a;
+  --todo: #9a948a;
+  --ui: 'Hanken Grotesk', system-ui, sans-serif;
+  --read: 'Newsreader', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
   /* …secondary surface tokens, shadows, danger, etc.… */
 }
 ```
@@ -95,22 +104,31 @@ duplicates a `--color-*` mirror specifically to keep Tailwind utilities working
 in dark mode (lines 324–329):
 
 ```css
-html[data-theme="dark"] {
-  --paper:#1A1714; --ink:#EAE5DC; /* …the real dark overrides… */
+html[data-theme='dark'] {
+  --paper: #1a1714;
+  --ink: #eae5dc; /* …the real dark overrides… */
 
   /* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
-  --color-paper:#1A1714; --color-ink:#EAE5DC; --color-ink-soft:#9B9389;
-  --color-line:#302C27; --color-card:#211E1A; --color-accent:#7B74EE;
-  --color-accent-soft:#201C38; --color-background:#1A1714;
-  --color-foreground:#EAE5DC; --color-border:#302C27;
-  --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
+  --color-paper: #1a1714;
+  --color-ink: #eae5dc;
+  --color-ink-soft: #9b9389;
+  --color-line: #302c27;
+  --color-card: #211e1a;
+  --color-accent: #7b74ee;
+  --color-accent-soft: #201c38;
+  --color-background: #1a1714;
+  --color-foreground: #eae5dc;
+  --color-border: #302c27;
+  --color-primary: #7b74ee;
+  --color-muted-foreground: #9b9389;
 }
 ```
 
 **Conventions to honor:**
+
 - The paper/ink aesthetic and all existing hex values are a decision — DO NOT
-  change any color value. This plan only changes *where values are declared*,
-  not *what they are*. Light must look identical; dark must look identical.
+  change any color value. This plan only changes _where values are declared_,
+  not _what they are_. Light must look identical; dark must look identical.
 - Tailwind is imported **without Preflight** (see the comment at the top of
   `tailwind.css`) so it does not reset `global.css`. Keep that.
 - `global.css` stays the visual source of truth (the approved design spec,
@@ -118,21 +136,23 @@ html[data-theme="dark"] {
 
 ## Commands you will need
 
-| Purpose   | Command              | Expected on success |
-|-----------|----------------------|---------------------|
-| Typecheck | `npm run typecheck`  | exit 0, no errors   |
-| Tests     | `npm test`           | all pass (baseline 155) |
-| Build     | `npm run build`      | exit 0, produces `out/` |
-| Grep      | `rg -n "..." src/`   | (used per step)     |
+| Purpose   | Command             | Expected on success     |
+| --------- | ------------------- | ----------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors       |
+| Tests     | `npm test`          | all pass (baseline 155) |
+| Build     | `npm run build`     | exit 0, produces `out/` |
+| Grep      | `rg -n "..." src/`  | (used per step)         |
 
 ## Scope
 
 **In scope** (the only files you should modify):
+
 - `src/renderer/src/theme/tailwind.css` — rewrite the `@theme` block to `@theme inline` referencing `var(--*)`.
 - `src/renderer/src/theme/global.css` — remove the `--color-*` mirror block from the dark section ONLY (lines ~324–329). Leave every other rule untouched.
 
 **Out of scope** (do NOT touch):
-- Do NOT change any color/font *value* anywhere. No hex edits, no new tokens.
+
+- Do NOT change any color/font _value_ anywhere. No hex edits, no new tokens.
 - Do NOT add, rename, or remove any global classname.
 - Do NOT touch any component file (`App.tsx`, `Composer.tsx`, …). The whole point
   is that nothing else changes.
@@ -209,12 +229,19 @@ In `src/renderer/src/theme/global.css`, inside the
 around lines 324–329):
 
 ```css
-  /* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
-  --color-paper:#1A1714; --color-ink:#EAE5DC; --color-ink-soft:#9B9389;
-  --color-line:#302C27; --color-card:#211E1A; --color-accent:#7B74EE;
-  --color-accent-soft:#201C38; --color-background:#1A1714;
-  --color-foreground:#EAE5DC; --color-border:#302C27;
-  --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
+/* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
+--color-paper: #1a1714;
+--color-ink: #eae5dc;
+--color-ink-soft: #9b9389;
+--color-line: #302c27;
+--color-card: #211e1a;
+--color-accent: #7b74ee;
+--color-accent-soft: #201c38;
+--color-background: #1a1714;
+--color-foreground: #eae5dc;
+--color-border: #302c27;
+--color-primary: #7b74ee;
+--color-muted-foreground: #9b9389;
 ```
 
 Leave every other line in the dark block (the `--paper:#1A1714; --ink:#EAE5DC; …`
@@ -222,7 +249,8 @@ overrides of the base tokens) exactly as-is. Those overrides are now the single
 place dark colors are defined, and they cascade into Tailwind via Step 1.
 
 **Verify**:
-- `rg -n "color-paper|#fcfbf9|#FCFBF9" src/renderer/src/theme/` → `global.css:3` (the `:root` `--paper` source) is the only remaining *value*; `tailwind.css` should contain only `var(--paper)` for paper. (Run the broader grep in Done criteria.)
+
+- `rg -n "color-paper|#fcfbf9|#FCFBF9" src/renderer/src/theme/` → `global.css:3` (the `:root` `--paper` source) is the only remaining _value_; `tailwind.css` should contain only `var(--paper)` for paper. (Run the broader grep in Done criteria.)
 - `npm run typecheck` → exit 0. `npm test` → all pass.
 
 ### Step 3: Prove light + dark still render the same (no-value-changed guarantee)

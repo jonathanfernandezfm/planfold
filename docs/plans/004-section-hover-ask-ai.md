@@ -28,6 +28,7 @@
 When the user hovers over any section (block) of an open plan, a small "✦ Ask AI" button should fade in at the **top-right corner of that block**. Clicking it opens the same popup as the selection feature; submitting routes through the existing whole-plan revise pipeline, scoped to that block's content. This gives a discoverable, per-section entry point to AI edits that complements the selection-driven one from Plan 003.
 
 **DEPENDENCY — this plan requires `003-select-to-improve-ai-popup.md` to be implemented first.** It reuses three things that plan creates:
+
 1. **`src/renderer/src/components/AskAiPopover.tsx`** — exporting `AskAiPopover({ trigger, onAsk, side, align, open?, onOpenChange? })`, where `onAsk: (instruction: string) => void`.
 2. **`PlanDocument`'s `onAskAi?: (instruction: string, focus: string) => void` prop**, already wired in `App.tsx` to the App-level `askAi` handler that runs a scoped revise.
 3. The CSS class **`.block-ask-btn`** (already added to `global.css` by the foundational plan).
@@ -51,7 +52,7 @@ The block's content for the AI is its serialized markdown, available via `serial
 ## Commands you will need
 
 | Purpose   | Command          | Expected on success |
-|-----------|------------------|---------------------|
+| --------- | ---------------- | ------------------- |
 | Typecheck | `pnpm typecheck` | exit 0, no errors   |
 | Tests     | `pnpm test`      | all pass (Vitest)   |
 | Build     | `pnpm build`     | completes           |
@@ -60,12 +61,14 @@ The block's content for the AI is its serialized markdown, available via `serial
 ## Scope
 
 **In scope:**
+
 - **New:** `src/renderer/src/components/BlockShell.tsx`
 - **New:** `src/renderer/src/components/BlockShell.test.tsx`
 - **Edit:** `src/renderer/src/components/PlanDocument.tsx` (wrap each block; pass per-block `onAsk`)
 - **Edit:** `src/renderer/src/theme/global.css` (shell + hover-button positioning + spacing reset)
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `AskAiPopover.tsx`, `SelectionAsk.tsx`, `App.tsx` — already done by Plan 003; reuse, don't edit. (You will **not** need to change `App.tsx`: `onAskAi` is already passed to the editable `PlanDocument`.)
 - `src/main/**`, `src/preload/**`, `src/shared/**` — no AI/IPC/format changes.
 - The individual block components (`Prose.tsx`, `ProseEditable.tsx`, `ForkBlock.tsx`, `TaskList.tsx`, `DiagramBlock.tsx`) — they render unchanged inside the shell.
@@ -106,7 +109,11 @@ export function BlockShell({
             align="end"
             onAsk={onAsk}
             trigger={
-              <button type="button" className="block-ask-btn" aria-label="Ask AI to change this section">
+              <button
+                type="button"
+                className="block-ask-btn"
+                aria-label="Ask AI to change this section"
+              >
                 ✦ Ask AI
               </button>
             }
@@ -119,6 +126,7 @@ export function BlockShell({
 ```
 
 Notes:
+
 - Uncontrolled `AskAiPopover` (no `open`/`onOpenChange`) — Radix manages open/close itself. Once open, the button stays visible because the popover keeps the trigger mounted regardless of hover (Radix renders the content in a portal; the trigger stays in the DOM).
 - `.block-ask-btn` styling is already defined by Plan 003; Step 3 only adds the positioning wrapper (`.block-shell`, `.block-ask`) and the spacing reset.
 
@@ -133,6 +141,7 @@ Notes:
 #### 2.1 — Imports
 
 Add `serializeBlock` to the existing `@shared/plan-format` import (currently `PlanDocument.tsx:2-8`):
+
 ```tsx
 import {
   parsePlan,
@@ -143,7 +152,9 @@ import {
   withProseEdit
 } from '@shared/plan-format'
 ```
+
 Add:
+
 ```tsx
 import { BlockShell } from './BlockShell'
 ```
@@ -155,42 +166,45 @@ The current map renders the block element directly with `key={i}` on the block e
 Replace the `{doc.blocks.map((block, i) => { switch … })}` body with:
 
 ```tsx
-{doc.blocks.map((block, i) => {
-  const inner = ((): JSX.Element => {
-    switch (block.kind) {
-      case 'prose':
-        return editable ? (
-          <ProseEditable markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
-        ) : (
-          <Prose markdown={block.markdown} />
-        )
-      case 'fork':
-        return (
-          <ForkBlock
-            question={block.question}
-            options={block.options}
-            why={block.why}
-            onSelect={(id) => selectFork(i, id)}
-          />
-        )
-      case 'tasks':
-        return <TaskList items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
-      case 'diagram':
-        return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
-    }
-  })()
-  return (
-    <BlockShell
-      key={i}
-      onAsk={onAskAi ? (instruction) => onAskAi(instruction, serializeBlock(block)) : undefined}
-    >
-      {inner}
-    </BlockShell>
-  )
-})}
+{
+  doc.blocks.map((block, i) => {
+    const inner = ((): JSX.Element => {
+      switch (block.kind) {
+        case 'prose':
+          return editable ? (
+            <ProseEditable markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
+          ) : (
+            <Prose markdown={block.markdown} />
+          )
+        case 'fork':
+          return (
+            <ForkBlock
+              question={block.question}
+              options={block.options}
+              why={block.why}
+              onSelect={(id) => selectFork(i, id)}
+            />
+          )
+        case 'tasks':
+          return <TaskList items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
+        case 'diagram':
+          return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
+      }
+    })()
+    return (
+      <BlockShell
+        key={i}
+        onAsk={onAskAi ? (instruction) => onAskAi(instruction, serializeBlock(block)) : undefined}
+      >
+        {inner}
+      </BlockShell>
+    )
+  })
+}
 ```
 
 Notes:
+
 - The inner elements no longer need `key` (the `BlockShell` carries it). Remove the `key={i}` props from the inner elements as shown.
 - `onAsk` is `undefined` when `onAskAi` is not provided (i.e. the read-only / streaming `PlanDocument`), so no button renders there — correct, since hovering should not offer AI edits mid-stream.
 - `serializeBlock(block)` is computed lazily inside the callback (only when the user actually asks), so it costs nothing on render.
@@ -207,33 +221,54 @@ Append after the `.askai-*` rules added by Plan 003. **The spacing reset is mand
 
 ```css
 /* per-block hover "Ask AI" button */
-.block-shell { position: relative; margin: 22px 0; }
-.block-shell:first-child { margin-top: 0; }
-.block-shell:last-child { margin-bottom: 0; }
+.block-shell {
+  position: relative;
+  margin: 22px 0;
+}
+.block-shell:first-child {
+  margin-top: 0;
+}
+.block-shell:last-child {
+  margin-bottom: 0;
+}
 
 /* the block already owns its margins; the shell now owns inter-block rhythm */
 .block-shell > .fork,
 .block-shell > .tasks,
-.block-shell > .vblock { margin: 0; }
-.block-shell > .prose > :first-child { margin-top: 0; }
-.block-shell > .prose > :last-child { margin-bottom: 0; }
+.block-shell > .vblock {
+  margin: 0;
+}
+.block-shell > .prose > :first-child {
+  margin-top: 0;
+}
+.block-shell > .prose > :last-child {
+  margin-bottom: 0;
+}
 
 .block-ask {
-  position: absolute; top: 4px; right: 0;
-  opacity: 0; pointer-events: none;
-  transition: opacity .12s ease;
+  position: absolute;
+  top: 4px;
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
 }
 .block-shell:hover .block-ask,
-.block-shell:focus-within .block-ask { opacity: 1; pointer-events: auto; }
+.block-shell:focus-within .block-ask {
+  opacity: 1;
+  pointer-events: auto;
+}
 ```
 
 Why each part:
+
 - `.block-shell { margin: 22px 0 }` + zeroing the inner block margins re-establishes a single, predictable vertical rhythm now that margins can't collapse across wrappers. `22px` approximates the previous fork/diagram (`24px`) and tasks (`18px`) spacing; adjust within `18–24px` if the visual check shows it reads too tight/loose.
 - The `.prose > :first-child/:last-child` resets only the prose's inner edges; they leave `.editable-inline`'s own `margin: 0 -12px` / hover highlight (`global.css:200-201`) intact, so the editable bleed-out and hover background still work.
 - `.block-ask` is hidden (`opacity:0; pointer-events:none`) until the shell is hovered **or** contains focus (`:focus-within` keeps the button reachable by keyboard and stays visible while the popover input is focused).
 - `top: 4px; right: 0` places the button at the block's top-right, inside the document's content column.
 
 **Verify**:
+
 - `pnpm typecheck` → exit 0; `pnpm build` → completes.
 - Manual (`pnpm dev`, open a plan with a mix of prose, a fork, a task list, and ideally a diagram):
   - Hover any block → "✦ Ask AI" fades in at its top-right; moving the cursor away fades it out.
@@ -254,6 +289,7 @@ Add **`src/renderer/src/components/BlockShell.test.tsx`** (Vitest + RTL + user-e
 3. When `onAsk` is omitted, no trigger button renders.
 
 Example skeleton:
+
 ```tsx
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -262,7 +298,11 @@ import { BlockShell } from './BlockShell'
 
 describe('BlockShell', () => {
   it('renders children and no button without onAsk', () => {
-    render(<BlockShell><p>hello</p></BlockShell>)
+    render(
+      <BlockShell>
+        <p>hello</p>
+      </BlockShell>
+    )
     expect(screen.getByText('hello')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Ask AI/ })).toBeNull()
   })
@@ -270,7 +310,11 @@ describe('BlockShell', () => {
   it('asks AI via the popup', async () => {
     const user = userEvent.setup()
     const onAsk = vi.fn()
-    render(<BlockShell onAsk={onAsk}><p>hi</p></BlockShell>)
+    render(
+      <BlockShell onAsk={onAsk}>
+        <p>hi</p>
+      </BlockShell>
+    )
     await user.click(screen.getByRole('button', { name: /Ask AI to change this section/ }))
     const input = await screen.findByPlaceholderText(/Ask AI to change this/)
     await user.type(input, 'tighten this')

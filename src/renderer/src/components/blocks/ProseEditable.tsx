@@ -4,7 +4,11 @@ import remarkGfm from 'remark-gfm'
 import TurndownService from 'turndown'
 import { Primitive } from '@ui'
 
-const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
+const turndown = new TurndownService({
+  headingStyle: 'atx',
+  bulletListMarker: '-',
+  codeBlockStyle: 'fenced'
+})
 
 export function ProseEditable({
   markdown,

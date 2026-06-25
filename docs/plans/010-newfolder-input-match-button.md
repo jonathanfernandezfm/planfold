@@ -51,12 +51,12 @@ field looks like the button transformed in place.
 
 ### File roles
 
-| File | Role |
-|------|------|
+| File                                        | Role                                                                                                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/renderer/src/components/VaultTree.tsx` | Renders the **New folder** button and its inline `<TextField>` (lines 388–406). **In scope** — one `className` swap + one `size` prop on the new-folder field only. |
-| `src/renderer/src/theme/global.css` | Hand-written, **unlayered** CSS (the visual source of truth). **In scope** — add one new rule. |
-| `src/renderer/src/ui/TextField.tsx` | Shared `<TextField>`; forwards `className` via `cn` (tailwind-merge) onto a base Tailwind class string. Out of scope — do not touch. |
-| `src/renderer/src/theme/tailwind.css` | Puts Tailwind utilities in `layer(utilities)`. Out of scope — leave the cascade-layer setup as-is. |
+| `src/renderer/src/theme/global.css`         | Hand-written, **unlayered** CSS (the visual source of truth). **In scope** — add one new rule.                                                                      |
+| `src/renderer/src/ui/TextField.tsx`         | Shared `<TextField>`; forwards `className` via `cn` (tailwind-merge) onto a base Tailwind class string. Out of scope — do not touch.                                |
+| `src/renderer/src/theme/tailwind.css`       | Puts Tailwind utilities in `layer(utilities)`. Out of scope — leave the cascade-layer setup as-is.                                                                  |
 
 ### Why `.rename-input` is wrong for this field (read before editing)
 
@@ -64,43 +64,77 @@ The new-folder field currently shares the inline-rename class —
 `src/renderer/src/components/VaultTree.tsx:388-400`:
 
 ```tsx
-      {newFolder ? (
-        <TextField
-          className="rename-input"
-          autoFocus
-          placeholder="Folder name"
-          value={newFolderText}
-          onChange={(e) => setNewFolderText(e.target.value)}
-          onBlur={commitNewFolder}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commitNewFolder()
-            if (e.key === 'Escape') setNewFolder(false)
-          }}
-        />
-      ) : (
-        <Button type="button" variant="ghost" className="newfolder" aria-label="New folder" onClick={() => setNewFolder(true)}>
-          <Plus width={14} height={14} aria-hidden />
-          New folder
-        </Button>
-      )}
+{
+  newFolder ? (
+    <TextField
+      className="rename-input"
+      autoFocus
+      placeholder="Folder name"
+      value={newFolderText}
+      onChange={(e) => setNewFolderText(e.target.value)}
+      onBlur={commitNewFolder}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commitNewFolder()
+        if (e.key === 'Escape') setNewFolder(false)
+      }}
+    />
+  ) : (
+    <Button
+      type="button"
+      variant="ghost"
+      className="newfolder"
+      aria-label="New folder"
+      onClick={() => setNewFolder(true)}
+    >
+      <Plus width={14} height={14} aria-hidden />
+      New folder
+    </Button>
+  )
+}
 ```
 
 The `.rename-input` rule (`src/renderer/src/theme/global.css:194-195`) is built
 for full-width row renames:
 
 ```css
-.rename-input { width:100%; font-family:var(--ui); font-size:13px; padding:5px 8px; border:1px solid var(--accent);
-  border-radius:7px; background:var(--card); }
+.rename-input {
+  width: 100%;
+  font-family: var(--ui);
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: var(--card);
+}
 ```
 
 The button it replaces has a completely different box —
 `src/renderer/src/theme/global.css:196-199`:
 
 ```css
-.newfolder { display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:10px 8px 0; padding:5px 8px;
-  font-size:12px; color:var(--ink-soft); background:none; border:none; border-radius:7px; transition:background .12s, color .12s; }
-.newfolder:hover { background:var(--hover-bg); color:var(--ink); }
-.newfolder svg { color:var(--ink-soft); }
+.newfolder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin: 10px 8px 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: 7px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.newfolder:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+.newfolder svg {
+  color: var(--ink-soft);
+}
 ```
 
 So the field must inherit the **button's** margin/indent (`10px 8px 0`), height
@@ -145,7 +179,7 @@ references in earlier plans are wrong — see `docs/plans/README.md` "Tooling").
 Run from the repo root `E:\development\projects\planfold`:
 
 | Purpose   | Command             | Expected on success       |
-|-----------|---------------------|---------------------------|
+| --------- | ------------------- | ------------------------- |
 | Typecheck | `npm run typecheck` | exit 0, no errors         |
 | Tests     | `npm test`          | all pass                  |
 | Dev       | `npm run dev`       | app opens, no console err |
@@ -153,10 +187,12 @@ Run from the repo root `E:\development\projects\planfold`:
 ## Scope
 
 **In scope** (the only files you should modify):
+
 - `src/renderer/src/components/VaultTree.tsx` — the single `<TextField>` at lines 388–400 (the `newFolder` branch): change its `className` and add a `size` prop.
 - `src/renderer/src/theme/global.css` — add one new `.newfolder-input` rule.
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - The three other `.rename-input` fields (`VaultTree.tsx:151`, `:298`, `:334`) — they are full-width row renames by design.
 - `src/renderer/src/ui/TextField.tsx` — do not change the base class string or props.
 - `tailwind.css` / the cascade-layer architecture.
@@ -178,9 +214,18 @@ In `src/renderer/src/theme/global.css`, immediately **after** the existing
 `.newfolder svg { ... }` line (currently line 199), add:
 
 ```css
-.newfolder-input { width:fit-content; max-width:calc(100% - 16px); margin:10px 8px 0;
-  padding:5px 8px; font-family:var(--ui); font-size:12px; color:var(--ink);
-  border:1px solid var(--accent); border-radius:7px; background:var(--card); }
+.newfolder-input {
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin: 10px 8px 0;
+  padding: 5px 8px;
+  font-family: var(--ui);
+  font-size: 12px;
+  color: var(--ink);
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: var(--card);
+}
 ```
 
 Why each property maps to the button / the complaint:
@@ -196,9 +241,9 @@ Why each property maps to the button / the complaint:
 - `max-width:calc(100% - 16px)` — clamps growth so a long folder name can never
   overflow the tree (the `16px` accounts for the `8px` side margins).
 - `border:1px solid var(--accent)` + `background:var(--card)` + `color:var(--ink)`
-  + `font-family:var(--ui)` + `border-radius:7px` — mirror `.rename-input` so it
-  still reads as an editable field (accent border, card fill) while sharing the
-  button's 7 px corner radius.
+  - `font-family:var(--ui)` + `border-radius:7px` — mirror `.rename-input` so it
+    still reads as an editable field (accent border, card fill) while sharing the
+    button's 7 px corner radius.
 
 **Verify**: `npm run typecheck` → exit 0 (CSS-only so far; confirms the build
 chain is healthy).
@@ -278,15 +323,15 @@ Changing `className` and adding `size` does not affect either query.
 Machine-checkable. ALL must hold:
 
 - [ ] `.newfolder-input` rule exists in `src/renderer/src/theme/global.css` with
-  `margin:10px 8px 0`, `padding:5px 8px`, `font-size:12px`, `width:fit-content`.
+      `margin:10px 8px 0`, `padding:5px 8px`, `font-size:12px`, `width:fit-content`.
 - [ ] The new-folder `<TextField>` (`VaultTree.tsx` ~line 388) uses
-  `className="newfolder-input"` and `size={14}`; its other props are unchanged.
+      `className="newfolder-input"` and `size={14}`; its other props are unchanged.
 - [ ] The three other `.rename-input` usages (`VaultTree.tsx:151`, `:298`,
-  `:334`) are untouched and still read `className="rename-input…"`.
+      `:334`) are untouched and still read `className="rename-input…"`.
 - [ ] `npm run typecheck` exits 0.
 - [ ] `npm test` passes with the same test count as before.
 - [ ] Manual check confirms the field sits at the button's position with a
-  button-sized width (not full-width, not flush to the edges).
+      button-sized width (not full-width, not flush to the edges).
 - [ ] `docs/plans/README.md` status row updated.
 
 ## STOP conditions

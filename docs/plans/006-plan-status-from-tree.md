@@ -55,9 +55,24 @@ Relevant files (all in the renderer; no main-process / IPC changes needed):
 From `src/renderer/src/theme/global.css:24-26`:
 
 ```css
-.rstat.todo { color:#8f8a80; } .rstat.todo::before { background:var(--todo); }
-.rstat.doing { color:#9a6a12; } .rstat.doing::before { background:var(--doing); }
-.rstat.done { color:#3f7a57; } .rstat.done::before { background:var(--done); }
+.rstat.todo {
+  color: #8f8a80;
+}
+.rstat.todo::before {
+  background: var(--todo);
+}
+.rstat.doing {
+  color: #9a6a12;
+}
+.rstat.doing::before {
+  background: var(--doing);
+}
+.rstat.done {
+  color: #3f7a57;
+}
+.rstat.done::before {
+  background: var(--done);
+}
 ```
 
 These three — `todo`, `doing`, `done` — are the only statuses the app styles.
@@ -108,7 +123,9 @@ const movePlan = (folder: string): void => {
   if (moveHandled) return
   moveHandled = true
   onMove(e.path, folder)
-  window.setTimeout(() => { moveHandled = false }, 0)
+  window.setTimeout(() => {
+    moveHandled = false
+  }, 0)
 }
 ```
 
@@ -127,21 +144,23 @@ This repo uses **npm** (lockfile is `package-lock.json`; ignore any "pnpm"
 mention in `docs/plans/README.md`, which is stale). Run from the repo root
 `E:\development\projects\planfold`.
 
-| Purpose   | Command                  | Expected on success      |
-|-----------|--------------------------|--------------------------|
-| Typecheck | `npm run typecheck`      | exit 0, no errors        |
+| Purpose          | Command                 | Expected on success      |
+| ---------------- | ----------------------- | ------------------------ |
+| Typecheck        | `npm run typecheck`     | exit 0, no errors        |
 | Tests (filtered) | `npm test -- VaultTree` | all pass, incl. new test |
-| Tests (full) | `npm test`            | all pass                 |
-| Build     | `npm run build`          | exit 0                   |
+| Tests (full)     | `npm test`              | all pass                 |
+| Build            | `npm run build`         | exit 0                   |
 
 ## Scope
 
 **In scope** (the only files you should modify):
+
 - `src/renderer/src/components/VaultTree.tsx`
 - `src/renderer/src/components/VaultTree.test.tsx`
 - `src/renderer/src/App.tsx`
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/index.ts`,
   `src/main/vault.ts` — no new IPC or main-process code is needed. If you find
   yourself adding an IPC channel, STOP (see STOP conditions).
@@ -198,7 +217,9 @@ const setStatusAction = (status: string): void => {
   if (statusHandled) return
   statusHandled = true
   onSetStatus(e.path, status)
-  window.setTimeout(() => { statusHandled = false }, 0)
+  window.setTimeout(() => {
+    statusHandled = false
+  }, 0)
 }
 ```
 
@@ -220,7 +241,9 @@ submenu **between the "Move to" `<ContextMenuSub>` and the `<ContextMenuSeparato
           <span className={'rstat ' + s.value} aria-hidden />
           {s.label}
           {e.status === s.value && (
-            <span aria-hidden style={{ opacity: 0.6 }}>✓</span>
+            <span aria-hidden style={{ opacity: 0.6 }}>
+              ✓
+            </span>
           )}
         </span>
       </ContextMenuItem>
@@ -230,6 +253,7 @@ submenu **between the "Move to" `<ContextMenuSub>` and the `<ContextMenuSeparato
 ```
 
 Notes:
+
 - The empty `<span className={'rstat ' + s.value} aria-hidden />` shows the
   status's colored dot (from the existing `.rstat::before` CSS).
 - `aria-hidden` on the dot and the `✓` keeps each item's accessible name equal to
@@ -301,6 +325,7 @@ In `src/renderer/src/components/VaultTree.test.tsx`:
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0
 - `npm test` → all pass (no existing test regressed)
 - `npm run build` → exit 0

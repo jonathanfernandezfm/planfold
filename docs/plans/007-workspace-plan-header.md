@@ -36,7 +36,7 @@ frontmatter and render a header bar pinned above the scrolling document. No
 Electron/IPC/main-process changes are required.
 
 Note up front (so it isn't mistaken for a bug): nothing in the app currently
-*writes* `repo`, `branch`, `version`, or `sources` into a plan's frontmatter, so
+_writes_ `repo`, `branch`, `version`, or `sources` into a plan's frontmatter, so
 for today's plans the header will show only the breadcrumb and the status pill.
 The optional chips render **only when their field is present**. Populating those
 fields (e.g. a git-detection step, or having the agent emit them) is explicitly
@@ -47,17 +47,18 @@ consumer; a test plan with full frontmatter proves all chips work.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/App.tsx` | Root component. Renders the `.stage` (lines 215–234): a `.stage-scroll` scroll area holding `PlanDocument` / `StreamingPlanView` / welcome, plus a pinned `Composer`. The header will be added as a sibling **above** `.stage-scroll`. |
-| `src/renderer/src/theme/global.css` | All design tokens (`:root`, lines 3–8) and every CSS class. The header's CSS rules get appended here. |
-| `src/shared/plan-format/types.ts` | `PlanMeta` interface — already declares `status`, `version?`, `repo?`, `branch?`, `sources?`. |
-| `src/shared/plan-format/parse.ts` | `parsePlan(raw)` → `{ meta, blocks }`. Frontmatter is parsed **line-by-line as scalars** (see note below). |
-| `src/shared/ipc.ts` | `VaultEntry { path; relPath; folder; title; status }` — the per-plan list entry the rail already has; supplies the breadcrumb's folder + title. |
+| File                                | Role                                                                                                                                                                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/App.tsx`          | Root component. Renders the `.stage` (lines 215–234): a `.stage-scroll` scroll area holding `PlanDocument` / `StreamingPlanView` / welcome, plus a pinned `Composer`. The header will be added as a sibling **above** `.stage-scroll`. |
+| `src/renderer/src/theme/global.css` | All design tokens (`:root`, lines 3–8) and every CSS class. The header's CSS rules get appended here.                                                                                                                                  |
+| `src/shared/plan-format/types.ts`   | `PlanMeta` interface — already declares `status`, `version?`, `repo?`, `branch?`, `sources?`.                                                                                                                                          |
+| `src/shared/plan-format/parse.ts`   | `parsePlan(raw)` → `{ meta, blocks }`. Frontmatter is parsed **line-by-line as scalars** (see note below).                                                                                                                             |
+| `src/shared/ipc.ts`                 | `VaultEntry { path; relPath; folder; title; status }` — the per-plan list entry the rail already has; supplies the breadcrumb's folder + title.                                                                                        |
 
 ### Key excerpts (verify these match the live code before proceeding)
 
 **`PlanMeta` (`src/shared/plan-format/types.ts:1-8`):**
+
 ```ts
 export interface PlanMeta {
   status: string
@@ -70,6 +71,7 @@ export interface PlanMeta {
 ```
 
 **`VaultEntry` (`src/shared/ipc.ts:4-10`):**
+
 ```ts
 export interface VaultEntry {
   path: string
@@ -82,6 +84,7 @@ export interface VaultEntry {
 
 **App `.stage` render block (`src/renderer/src/App.tsx:188-234`)** — note the
 already-computed `isStreaming` flag and the structure to insert into:
+
 ```tsx
   const isStreaming = selectedPath !== null && selectedPath === generatingPath
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
@@ -111,6 +114,7 @@ already-computed `isStreaming` flag and the structure to insert into:
 **Reference: the design mockup header (`docs/specs/mockups/plan-surface-v2.html:199-207`)** —
 this is the visual target. Reproduce its structure with the app's existing
 tokens (do NOT copy its hardcoded hex; use `var(--…)`):
+
 ```html
 <div class="topbar">
   <span class="crumb">Portal / <b>Auth → Context</b></span>
@@ -158,11 +162,11 @@ that is out of scope and would risk the existing parser tests.
 
 ## Commands you will need
 
-| Purpose     | Command          | Expected on success         |
-|-------------|------------------|-----------------------------|
-| Typecheck   | `pnpm typecheck` | exit 0, no errors           |
-| Tests       | `pnpm test`      | all pass                    |
-| Dev (manual)| `pnpm dev`       | app opens, no console error |
+| Purpose      | Command          | Expected on success         |
+| ------------ | ---------------- | --------------------------- |
+| Typecheck    | `pnpm typecheck` | exit 0, no errors           |
+| Tests        | `pnpm test`      | all pass                    |
+| Dev (manual) | `pnpm dev`       | app opens, no console error |
 
 (`pnpm typecheck` runs `tsc --noEmit` over both tsconfigs; `pnpm test` runs
 `vitest run`. Both are defined in `package.json`.)
@@ -170,19 +174,21 @@ that is out of scope and would risk the existing parser tests.
 ## Scope
 
 **In scope** (the only files you should modify or create):
+
 - `src/renderer/src/components/WorkspaceHeader.tsx` (create)
 - `src/renderer/src/components/WorkspaceHeader.test.tsx` (create)
 - `src/renderer/src/App.tsx` (wire the header in)
 - `src/renderer/src/theme/global.css` (append header CSS)
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/shared/plan-format/parse.ts` and `types.ts` — the data model already has
   every field. Do not add YAML-array parsing or new meta fields.
 - `src/main/**`, `src/preload/**`, `src/shared/ipc.ts` — no IPC/main changes.
   The header reads data already available in the renderer.
-- `PlanDocument.tsx` / `StreamingPlanView.tsx` — the header sits *outside* these,
+- `PlanDocument.tsx` / `StreamingPlanView.tsx` — the header sits _outside_ these,
   above the scroll area. Do not move the H1 or status out of them.
-- Anything that *writes* `repo`/`branch`/`version`/`sources` into frontmatter —
+- Anything that _writes_ `repo`/`branch`/`version`/`sources` into frontmatter —
   a separate feature (see Maintenance notes).
 - Making the status pill editable / clickable — read-only display only.
 
@@ -236,13 +242,7 @@ function titleFromRaw(raw: string): string {
   return m ? m[1].trim() : 'Untitled plan'
 }
 
-export function WorkspaceHeader({
-  entry,
-  raw
-}: {
-  entry?: VaultEntry
-  raw: string
-}): JSX.Element {
+export function WorkspaceHeader({ entry, raw }: { entry?: VaultEntry; raw: string }): JSX.Element {
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
   const title = entry?.title?.trim() || titleFromRaw(raw)
@@ -298,23 +298,67 @@ The header is a flex sibling **above** `.stage-scroll`, so it is naturally
 pinned (it lives outside the scroll container) — no `position:sticky` needed.
 
 ```css
-
 /* ===== Workspace header (plan topbar) ===== */
-.wsheader { display:flex; align-items:center; gap:10px; flex:0 0 auto;
-  padding:11px 24px; border-bottom:1px solid var(--line);
-  font-size:12.5px; color:var(--ink-soft); background:var(--paper); }
-.ws-crumb { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ws-crumb b { color:var(--ink); font-weight:500; }
-.ws-crumb-folder { color:var(--ink-soft); }
-.ws-pill { display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
-  font-size:11.5px; font-weight:500; padding:3px 9px; border-radius:20px;
-  border:1px solid var(--line); text-transform:capitalize; }
-.ws-dot { width:7px; height:7px; border-radius:50%; flex:0 0 auto; }
-.ws-chip { display:inline-flex; align-items:center; gap:5px; flex:0 0 auto;
-  font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
-  border:1px solid var(--line); border-radius:7px; padding:3px 8px; }
-.ws-chip-branch svg { flex:0 0 auto; }
-.ws-spacer { flex:1; }
+.wsheader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  padding: 11px 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+.ws-crumb {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-crumb b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.ws-crumb-folder {
+  color: var(--ink-soft);
+}
+.ws-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  text-transform: capitalize;
+}
+.ws-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+.ws-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.ws-chip-branch svg {
+  flex: 0 0 auto;
+}
+.ws-spacer {
+  flex: 1;
+}
 ```
 
 **Verify**: `pnpm typecheck` → exit 0 (CSS-only change; this confirms the build
@@ -338,15 +382,15 @@ import { WorkspaceHeader } from './components/WorkspaceHeader'
 Find these two lines (currently `App.tsx:188-189`):
 
 ```tsx
-  const isStreaming = selectedPath !== null && selectedPath === generatingPath
-  const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
+const isStreaming = selectedPath !== null && selectedPath === generatingPath
+const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
 ```
 
 Immediately **after** them, add:
 
 ```tsx
-  const currentEntry = entries.find((e) => e.path === selectedPath)
-  const headerRaw = isStreaming ? (gen.raw.trim() ? gen.raw : reviseFallback) : raw
+const currentEntry = entries.find((e) => e.path === selectedPath)
+const headerRaw = isStreaming ? (gen.raw.trim() ? gen.raw : reviseFallback) : raw
 ```
 
 `currentEntry` is `VaultEntry | undefined` (matches the component's optional
@@ -465,6 +509,7 @@ describe('WorkspaceHeader', () => {
 - **Verification**: `pnpm test` → all pass (new + existing).
 
 **Manual check** (recommended before marking DONE):
+
 1. `pnpm dev`.
 2. Open an existing plan → a header bar appears above the document with the
    breadcrumb (folder / title) and a status pill. Optional chips appear only if
@@ -524,7 +569,7 @@ For whoever owns this after it lands:
   comma-separated string and a real array because `parse.ts` yields a string
   today. If `parse.ts` is ever upgraded to parse YAML arrays, `sourceCount`
   still works — but revisit the `[`/`]`/quote stripping then.
-- **Reviewer focus**: confirm the header sits *outside* `.stage-scroll` (so it
+- **Reviewer focus**: confirm the header sits _outside_ `.stage-scroll` (so it
   stays pinned and doesn't scroll with the document), that it's hidden on the
   welcome/no-plan state, and that the breadcrumb title is not a second `<h1>`
   (it must remain a `<b>` to avoid duplicate-heading a11y issues with the

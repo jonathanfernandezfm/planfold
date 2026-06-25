@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
-import {
-  Button,
-  SingleSelect,
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  Textarea
-} from '@ui'
+import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea } from '@ui'
 import { useSettings } from '../settings/useSettings'
 import { MODELS, EFFORTS, DEFAULT_MODEL } from '../models'
 
@@ -63,7 +56,8 @@ export function Composer({
     setTask('')
   }
 
-  const placeholder = mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
+  const placeholder =
+    mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
   const submitLabel = busy ? 'Working…' : mode === 'create' ? 'Generate' : 'Send'
 
   return (
@@ -116,7 +110,13 @@ export function Composer({
                     </Button>
                   </div>
                 ))}
-                <Button type="button" variant="ghost" size="sm" className="popover-add" onClick={addDir}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="popover-add"
+                  onClick={addDir}
+                >
                   Add folder…
                 </Button>
               </PopoverContent>

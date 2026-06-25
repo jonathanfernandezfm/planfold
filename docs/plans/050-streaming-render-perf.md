@@ -54,21 +54,23 @@ Conventions: React 18.3 (so `useMemo`, `useCallback`, `React.memo`, `useDeferred
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
-| Lint      | `npm run lint`           | exit 0 (if Plan 049 landed) |
+| Purpose   | Command             | Expected on success         |
+| --------- | ------------------- | --------------------------- |
+| Install   | `npm install`       | exit 0                      |
+| Typecheck | `npm run typecheck` | exit 0                      |
+| Tests     | `npm test`          | all pass                    |
+| Lint      | `npm run lint`      | exit 0 (if Plan 049 landed) |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/App.tsx` — memoize `selectedEntry`; stabilize `VaultTree` props via `useCallback`; debounce `onChange` writes and coalesce `refresh()`.
 - `src/renderer/src/components/VaultTree.tsx` — memoize the tree + counts; wrap the component (or row components) in `React.memo`.
 - `src/renderer/src/streaming/useGeneration.ts` — optionally split token state so `App` doesn't re-render per token (see Step 1; choose the lighter option).
 
 **Out of scope**:
+
 - Do NOT add a virtualization library (`@tanstack/react-virtual`, etc.) in this plan unless Step 3's measurement shows the rail is the bottleneck at realistic vault sizes — and even then prefer the memoization wins first. Note virtualization as a deferred option.
 - Do NOT refactor `App.tsx` into multiple hooks beyond what these perf changes require (the larger god-component refactor is deferred — see index).
 - Do NOT change the IPC contract or main process.
@@ -148,6 +150,7 @@ Without a profiler in CI, prove the win structurally:
 ### Step 6: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 - `npm run lint` → exit 0 (if Plan 049 has landed; otherwise skip).

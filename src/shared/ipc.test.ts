@@ -91,10 +91,9 @@ describe('IPC channel contract', () => {
     // onAgentEvent uses ipcRenderer.on (push, not invoke) — it maps to agentEvent channel
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     for (const method of invokeableMethods) {
-      expect(
-        IPC,
-        `IPC should have a key matching PlanfoldApi method "${method}"`
-      ).toHaveProperty(method)
+      expect(IPC, `IPC should have a key matching PlanfoldApi method "${method}"`).toHaveProperty(
+        method
+      )
     }
   })
 

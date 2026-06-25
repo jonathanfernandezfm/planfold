@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
-import { ArrowLeft, Settings, SunLight, Cpu, Folder, Code, Puzzle, User, Flask } from 'iconoir-react'
+import {
+  ArrowLeft,
+  Settings,
+  SunLight,
+  Cpu,
+  Folder,
+  Code,
+  Puzzle,
+  User,
+  Flask
+} from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, EFFORTS } from '../../models'
@@ -27,23 +37,57 @@ interface NavItem {
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'General',
-    items: [{ id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }]
+    items: [
+      { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }
+    ]
   },
   {
     group: 'Preferences',
     items: [
-      { id: 'appearance', label: 'Appearance', icon: <SunLight width={16} height={16} aria-hidden /> },
-      { id: 'models', label: 'Models & generation', icon: <Cpu width={16} height={16} aria-hidden /> },
-      { id: 'context', label: 'Default context', icon: <Folder width={16} height={16} aria-hidden /> }
+      {
+        id: 'appearance',
+        label: 'Appearance',
+        icon: <SunLight width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'models',
+        label: 'Models & generation',
+        icon: <Cpu width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'context',
+        label: 'Default context',
+        icon: <Folder width={16} height={16} aria-hidden />
+      }
     ]
   },
   {
     group: 'Advanced',
     items: [
-      { id: 'developer', label: 'Developer', icon: <Code width={16} height={16} aria-hidden />, stub: true },
-      { id: 'integrations', label: 'Integrations', icon: <Puzzle width={16} height={16} aria-hidden />, stub: true },
-      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden />, stub: true },
-      { id: 'experimentals', label: 'Experimentals', icon: <Flask width={16} height={16} aria-hidden />, stub: true }
+      {
+        id: 'developer',
+        label: 'Developer',
+        icon: <Code width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'integrations',
+        label: 'Integrations',
+        icon: <Puzzle width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'account',
+        label: 'Account',
+        icon: <User width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'experimentals',
+        label: 'Experimentals',
+        icon: <Flask width={16} height={16} aria-hidden />,
+        stub: true
+      }
     ]
   }
 ]
@@ -68,7 +112,12 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
   return (
     <div className="settings-root">
       <header className="settings-header">
-        <button type="button" className="settings-back" onClick={onBack} aria-label="Back to workspace">
+        <button
+          type="button"
+          className="settings-back"
+          onClick={onBack}
+          aria-label="Back to workspace"
+        >
           <ArrowLeft width={16} height={16} aria-hidden />
           Back
         </button>
@@ -83,7 +132,11 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
                 <button
                   key={item.id}
                   type="button"
-                  className={'settings-nav-item' + (section === item.id ? ' on' : '') + (item.stub ? ' disabled' : '')}
+                  className={
+                    'settings-nav-item' +
+                    (section === item.id ? ' on' : '') +
+                    (item.stub ? ' disabled' : '')
+                  }
                   aria-current={section === item.id ? 'true' : undefined}
                   onClick={() => setSection(item.id)}
                 >
@@ -97,7 +150,9 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
         </nav>
         <main className="settings-content">
           <div className="settings-panel">
-            {section === 'general' && <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />}
+            {section === 'general' && (
+              <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
+            )}
             {section === 'appearance' && <AppearanceSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
@@ -113,7 +168,13 @@ function isStub(id: SectionId): boolean {
   return id === 'developer' || id === 'integrations' || id === 'account' || id === 'experimentals'
 }
 
-function GeneralSection({ vaultDir, onChangeVault }: { vaultDir: string | null; onChangeVault: () => void }): JSX.Element {
+function GeneralSection({
+  vaultDir,
+  onChangeVault
+}: {
+  vaultDir: string | null
+  onChangeVault: () => void
+}): JSX.Element {
   return (
     <>
       <h2 className="settings-panel-h">General</h2>
@@ -123,13 +184,19 @@ function GeneralSection({ vaultDir, onChangeVault }: { vaultDir: string | null; 
           <div className="setting-row-label">Vault folder</div>
           <div className="setting-row-desc">Plans are stored as .md files in this folder.</div>
           {vaultDir ? (
-            <div className="settings-path" style={{ marginTop: 14 }}>{vaultDir}</div>
+            <div className="settings-path" style={{ marginTop: 14 }}>
+              {vaultDir}
+            </div>
           ) : (
-            <div className="setting-row-desc" style={{ marginTop: 14 }}>No vault selected.</div>
+            <div className="setting-row-desc" style={{ marginTop: 14 }}>
+              No vault selected.
+            </div>
           )}
         </div>
         <div className="setting-row-control">
-          <Button variant="ghost" size="sm" onClick={onChangeVault}>Change…</Button>
+          <Button variant="ghost" size="sm" onClick={onChangeVault}>
+            Change…
+          </Button>
         </div>
       </div>
     </>
@@ -145,7 +212,9 @@ function AppearanceSection(): JSX.Element {
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Theme</div>
-          <div className="setting-row-desc">Choose light or dark. (System theme is coming later.)</div>
+          <div className="setting-row-desc">
+            Choose light or dark. (System theme is coming later.)
+          </div>
         </div>
         <div className="setting-row-control">
           <SingleSelect
@@ -168,11 +237,15 @@ function ModelsSection(): JSX.Element {
   return (
     <>
       <h2 className="settings-panel-h">Models &amp; generation</h2>
-      <p className="settings-panel-sub">Defaults used when starting a new plan or asking the AI to revise.</p>
+      <p className="settings-panel-sub">
+        Defaults used when starting a new plan or asking the AI to revise.
+      </p>
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Default model</div>
-          <div className="setting-row-desc">The planning model selected by default in the composer.</div>
+          <div className="setting-row-desc">
+            The planning model selected by default in the composer.
+          </div>
         </div>
         <div className="setting-row-control">
           <SingleSelect
@@ -219,18 +292,29 @@ function ContextSection(): JSX.Element {
       <div className="setting-row" style={{ alignItems: 'stretch' }}>
         <div className="setting-row-info">
           {dirs.length === 0 ? (
-            <div className="setting-row-desc">No default context folders. The vault is always included when this is empty.</div>
+            <div className="setting-row-desc">
+              No default context folders. The vault is always included when this is empty.
+            </div>
           ) : (
             dirs.map((d) => (
               <div key={d} className="settings-dir-row">
                 <span className="settings-dir-path">{d}</span>
-                <Button variant="ghost" size="icon" aria-label={`Remove ${d}`} onClick={() => removeDir(d)}>×</Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${d}`}
+                  onClick={() => removeDir(d)}
+                >
+                  ×
+                </Button>
               </div>
             ))
           )}
         </div>
         <div className="setting-row-control">
-          <Button variant="ghost" size="sm" onClick={addDir}>Add folder…</Button>
+          <Button variant="ghost" size="sm" onClick={addDir}>
+            Add folder…
+          </Button>
         </div>
       </div>
     </>
@@ -240,7 +324,11 @@ function ContextSection(): JSX.Element {
 const STUB_COPY: Record<string, { title: string; planned: string[] }> = {
   developer: {
     title: 'Developer',
-    planned: ['Developer mode toggle', 'Branch & repository selection', 'Advanced agent configuration']
+    planned: [
+      'Developer mode toggle',
+      'Branch & repository selection',
+      'Advanced agent configuration'
+    ]
   },
   integrations: {
     title: 'Integrations',

@@ -22,19 +22,19 @@
 
 ## Why this matters
 
-The rail's **+ New plan** button and the tree's **+ New folder** button currently have **no visible hover feedback**, so they feel inert compared to every other control in the app. The hover *is* declared on the shared `Button` `ghost` variant, but it never paints because of a CSS cascade-layer interaction (explained below). The fix is a small, CSS-only change in one file that makes both buttons feel interactive and consistent with the app's existing hover idiom.
+The rail's **+ New plan** button and the tree's **+ New folder** button currently have **no visible hover feedback**, so they feel inert compared to every other control in the app. The hover _is_ declared on the shared `Button` `ghost` variant, but it never paints because of a CSS cascade-layer interaction (explained below). The fix is a small, CSS-only change in one file that makes both buttons feel interactive and consistent with the app's existing hover idiom.
 
 ## Current state
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/theme/global.css` | All design tokens and hand-written CSS classes. **Unlayered** — this is the only file to modify. |
-| `src/renderer/src/App.tsx` | Renders `+ New plan` (line 196). Out of scope — do not touch. |
-| `src/renderer/src/components/VaultTree.tsx` | Renders `+ New folder` (line 359). Out of scope — do not touch. |
-| `src/renderer/src/ui/Button.tsx` | Shared `Button`; the `ghost` variant declares the (defeated) hover. Out of scope. |
-| `src/renderer/src/theme/tailwind.css` | Puts Tailwind utilities in `layer(utilities)`. Out of scope — this is the root cause, leave it. |
+| File                                        | Role                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/renderer/src/theme/global.css`         | All design tokens and hand-written CSS classes. **Unlayered** — this is the only file to modify. |
+| `src/renderer/src/App.tsx`                  | Renders `+ New plan` (line 196). Out of scope — do not touch.                                    |
+| `src/renderer/src/components/VaultTree.tsx` | Renders `+ New folder` (line 359). Out of scope — do not touch.                                  |
+| `src/renderer/src/ui/Button.tsx`            | Shared `Button`; the `ghost` variant declares the (defeated) hover. Out of scope.                |
+| `src/renderer/src/theme/tailwind.css`       | Puts Tailwind utilities in `layer(utilities)`. Out of scope — this is the root cause, leave it.  |
 
 ### Why hover is currently missing (read before editing)
 
@@ -43,7 +43,7 @@ Both buttons render via the shared `Button` component with `variant="ghost"`:
 - `src/renderer/src/App.tsx:196` — `<Button type="button" variant="ghost" className="newplan" onClick={newPlan}>+ New plan</Button>`
 - `src/renderer/src/components/VaultTree.tsx:359` — `<Button type="button" variant="ghost" className="newfolder" onClick={() => setNewFolder(true)}>+ New folder</Button>`
 
-The `ghost` variant (`src/renderer/src/ui/Button.tsx:12`) *does* define a hover via Tailwind utilities:
+The `ghost` variant (`src/renderer/src/ui/Button.tsx:12`) _does_ define a hover via Tailwind utilities:
 
 ```
 ghost: 'border border-line bg-paper text-ink-soft hover:bg-[#F1EEE8] hover:text-ink',
@@ -63,15 +63,34 @@ Therefore the fix must live in **`global.css`** (unlayered), where it will relia
 `src/renderer/src/theme/global.css:67-69`:
 
 ```css
-.newplan { margin:8px 6px 0; display:flex; align-items:center; gap:8px; padding:8px 10px;
-  border:1px dashed var(--line); border-radius:9px; color:var(--ink-soft); font-size:12.5px;
-  font-weight:500; cursor:pointer; background:none; width:calc(100% - 12px); font-family:var(--ui); }
+.newplan {
+  margin: 8px 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  background: none;
+  width: calc(100% - 12px);
+  font-family: var(--ui);
+}
 ```
 
 `src/renderer/src/theme/global.css:112`:
 
 ```css
-.newfolder { all:unset; cursor:pointer; margin:8px 8px 0; font-size:12px; color:var(--ink-soft); }
+.newfolder {
+  all: unset;
+  cursor: pointer;
+  margin: 8px 8px 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
 ```
 
 ### The app's established hover idiom (match this)
@@ -85,18 +104,20 @@ Use the same `#F1EEE8` background and `var(--ink)` text so the new hovers feel n
 
 ## Commands you will need
 
-| Purpose   | Command           | Expected on success       |
-|-----------|-------------------|---------------------------|
-| Typecheck | `pnpm typecheck`  | exit 0, no errors         |
-| Tests     | `pnpm test`       | all pass                  |
-| Dev       | `pnpm dev`        | app opens, no console err |
+| Purpose   | Command          | Expected on success       |
+| --------- | ---------------- | ------------------------- |
+| Typecheck | `pnpm typecheck` | exit 0, no errors         |
+| Tests     | `pnpm test`      | all pass                  |
+| Dev       | `pnpm dev`       | app opens, no console err |
 
 ## Scope
 
 **In scope** (the only file you should modify):
+
 - `src/renderer/src/theme/global.css`
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/renderer/src/App.tsx` and `src/renderer/src/components/VaultTree.tsx` — no markup, text, `className`, `aria-label`, or handler changes. The button text stays exactly `+ New plan` and `+ New folder`.
 - `src/renderer/src/ui/Button.tsx` — do not modify the `ghost` variant or any cva config.
 - `tailwind.css` / the layer setup — leave the cascade-layer architecture as-is.
@@ -115,11 +136,21 @@ Use the same `#F1EEE8` background and `var(--ink)` text so the new hovers feel n
 In `src/renderer/src/theme/global.css`, immediately **after** the existing `.newplan { ... }` block (the one ending at line 69), add:
 
 ```css
-.newplan { transition:background .12s ease, color .12s ease, border-color .12s ease; }
-.newplan:hover { background:#F1EEE8; color:var(--ink); border-color:var(--ink-soft); }
+.newplan {
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+.newplan:hover {
+  background: #f1eee8;
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
 ```
 
 Rationale:
+
 - `background` + `color` match `.ctl:hover` / `.trow:hover`.
 - `border-color:var(--ink-soft)` gives the dashed border a subtle lift on hover (the button keeps its `1px dashed` style from the base rule — only the color changes).
 - The `transition` line makes the change smooth, consistent with other animated surfaces (e.g. `.composer-field` transitions at `global.css:119`). It is additive and safe.
@@ -133,8 +164,12 @@ Rationale:
 Immediately **after** the existing `.newfolder { ... }` rule (line 112), add:
 
 ```css
-.newfolder { transition:color .12s ease; }
-.newfolder:hover { color:var(--ink); }
+.newfolder {
+  transition: color 0.12s ease;
+}
+.newfolder:hover {
+  color: var(--ink);
+}
 ```
 
 > If a filled hover (matching `.newplan`) is preferred for visual consistency, that is an acceptable alternative: `.newfolder:hover { background:#F1EEE8; color:var(--ink); border-radius:7px; padding:2px 6px; margin:8px 8px 0; }`. **Default to the minimal text-only version above** unless told otherwise — the `.newfolder` button is intentionally understated in the current design.
@@ -146,6 +181,7 @@ Immediately **after** the existing `.newfolder { ... }` rule (line 112), add:
 No new automated tests. This is a presentational hover state; the project has no CSS/visual-regression harness, and the existing component tests already assert the buttons render and are clickable (the `+ New folder` query at `src/renderer/src/components/VaultTree.test.tsx:112` and the `+ New plan` query in `App.test.tsx`). Adding a unit test for a `:hover` pseudo-class would not meaningfully exercise the behavior under jsdom.
 
 **Manual verification** (the real done criterion) — run `pnpm dev`:
+
 - Hover **+ New plan** in the left rail → background fills warm grey (`#F1EEE8`), text darkens to `--ink`, dashed border darkens slightly, with a smooth ~120ms transition.
 - Hover **+ New folder** at the bottom of the tree → text color darkens to `--ink` smoothly.
 - Move the cursor off → both return to their resting state.

@@ -55,6 +55,7 @@ package.json                                # MODIFY: add react-markdown + remar
 ## Task 1: Renderer deps, `@shared` path mapping, theme
 
 **Files:**
+
 - Modify: `package.json`, `tsconfig.web.json`, `tsconfig.node.json`, `src/renderer/src/main.tsx`
 - Create: `src/renderer/src/theme/global.css`
 
@@ -66,10 +67,12 @@ Expected: both added to `dependencies`, install succeeds.
 - [ ] **Step 2: Add `@shared` path mapping to both tsconfigs**
 
 In `tsconfig.web.json`, add `baseUrl` + `paths` to `compilerOptions` (so `tsc` resolves `@shared/*` like Vite/Vitest already do):
+
 ```json
     "baseUrl": ".",
     "paths": { "@shared/*": ["src/shared/*"] },
 ```
+
 Make the identical addition to `tsconfig.node.json`'s `compilerOptions`.
 
 - [ ] **Step 3: Create the theme `src/renderer/src/theme/global.css`**
@@ -78,76 +81,345 @@ Make the identical addition to `tsconfig.node.json`'s `compilerOptions`.
 @import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
-  --paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE;
-  --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
-  --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  --paper: #fcfbf9;
+  --ink: #1e1b17;
+  --ink-soft: #6b655c;
+  --line: #eae6de;
+  --card: #ffffff;
+  --accent: #5b53e0;
+  --accent-soft: #eeedfb;
+  --doing: #e9a23b;
+  --done: #4ca06a;
+  --todo: #9a948a;
+  --ui: 'Inter', system-ui, sans-serif;
+  --read: 'Newsreader', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
 }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui); }
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui);
+}
 
-.app { display:flex; min-height:100vh; }
-.empty { display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--ink-soft); }
-.empty button { font-family:var(--ui); font-size:14px; padding:10px 16px; border:1px solid var(--line);
-  border-radius:10px; background:#fff; cursor:pointer; }
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  color: var(--ink-soft);
+}
+.empty button {
+  font-family: var(--ui);
+  font-size: 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
 
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; }
-.brand { font-weight:600; font-size:13.5px; margin:4px 6px 14px; display:flex; align-items:center; gap:8px; }
-.brand .dot { width:9px; height:9px; border-radius:3px; background:var(--accent); }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+}
+.brand {
+  font-weight: 600;
+  font-size: 13.5px;
+  margin: 4px 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--accent);
+}
 
-.tree { display:flex; flex-direction:column; }
-.trow { display:flex; align-items:center; gap:7px; padding:5.5px 8px; border-radius:8px; font-size:13px;
-  color:var(--ink); background:none; border:none; width:100%; text-align:left; cursor:pointer; font-family:var(--ui); }
-.trow:hover { background:#F1EEE8; }
-.trow.on { background:var(--accent-soft); }
-.trow.folder { font-weight:600; cursor:default; }
-.children { margin-left:16px; border-left:1px solid var(--line); padding-left:5px; }
-.name { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.rstat { display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:500; }
-.rstat::before { content:""; width:6px; height:6px; border-radius:50%; }
-.rstat.todo { color:#8f8a80; } .rstat.todo::before { background:var(--todo); }
-.rstat.doing { color:#9a6a12; } .rstat.doing::before { background:var(--doing); }
-.rstat.done { color:#3f7a57; } .rstat.done::before { background:var(--done); }
+.tree {
+  display: flex;
+  flex-direction: column;
+}
+.trow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5.5px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+}
+.trow:hover {
+  background: #f1eee8;
+}
+.trow.on {
+  background: var(--accent-soft);
+}
+.trow.folder {
+  font-weight: 600;
+  cursor: default;
+}
+.children {
+  margin-left: 16px;
+  border-left: 1px solid var(--line);
+  padding-left: 5px;
+}
+.name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.rstat::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.rstat.todo {
+  color: #8f8a80;
+}
+.rstat.todo::before {
+  background: var(--todo);
+}
+.rstat.doing {
+  color: #9a6a12;
+}
+.rstat.doing::before {
+  background: var(--doing);
+}
+.rstat.done {
+  color: #3f7a57;
+}
+.rstat.done::before {
+  background: var(--done);
+}
 
-.stage { flex:1; display:flex; flex-direction:column; align-items:center; overflow:auto; }
-.doc { max-width:720px; width:100%; padding:46px 28px 120px; }
-.prose h1 { font-family:var(--read); font-weight:600; font-size:33px; line-height:1.18; margin:0 0 14px; }
-.prose h2 { font-family:var(--read); font-weight:600; font-size:21px; margin:30px 0 12px; }
-.prose p, .prose li { font-family:var(--read); font-size:17.5px; line-height:1.62; color:#2A2620; }
-.prose code { font-family:var(--mono); font-size:.86em; background:#F4F2ED; padding:1px 5px; border-radius:5px; }
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+}
+.doc {
+  max-width: 720px;
+  width: 100%;
+  padding: 46px 28px 120px;
+}
+.prose h1 {
+  font-family: var(--read);
+  font-weight: 600;
+  font-size: 33px;
+  line-height: 1.18;
+  margin: 0 0 14px;
+}
+.prose h2 {
+  font-family: var(--read);
+  font-weight: 600;
+  font-size: 21px;
+  margin: 30px 0 12px;
+}
+.prose p,
+.prose li {
+  font-family: var(--read);
+  font-size: 17.5px;
+  line-height: 1.62;
+  color: #2a2620;
+}
+.prose code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: #f4f2ed;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
 
-.fork { border:1px solid var(--line); border-radius:14px; background:var(--card); margin:24px 0; overflow:hidden; }
-.fork-h { display:flex; align-items:center; gap:9px; padding:13px 16px; border-bottom:1px solid var(--line); background:#FBFAF7; }
-.fork-h .lbl { font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--accent); font-weight:600; }
-.fork-h .q { font-weight:500; font-size:14px; }
-.fork-opts { display:flex; }
-.opt { flex:1; padding:14px 15px; border:none; border-right:1px solid var(--line); background:none;
-  text-align:left; cursor:pointer; font-family:var(--ui); }
-.opt:last-child { border-right:none; }
-.opt:hover { background:#FAF9F6; }
-.opt.sel { background:var(--accent-soft); }
-.opt .ot { font-weight:600; font-size:13.5px; display:flex; align-items:center; justify-content:space-between; }
-.opt .tick { width:16px; height:16px; border-radius:50%; border:1.5px solid var(--line); }
-.opt.sel .tick { background:var(--accent); border-color:var(--accent); }
-.fork-why { padding:11px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--ink-soft); background:#FBFAF7; }
+.fork {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  margin: 24px 0;
+  overflow: hidden;
+}
+.fork-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfaf7;
+}
+.fork-h .lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  font-weight: 600;
+}
+.fork-h .q {
+  font-weight: 500;
+  font-size: 14px;
+}
+.fork-opts {
+  display: flex;
+}
+.opt {
+  flex: 1;
+  padding: 14px 15px;
+  border: none;
+  border-right: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+}
+.opt:last-child {
+  border-right: none;
+}
+.opt:hover {
+  background: #faf9f6;
+}
+.opt.sel {
+  background: var(--accent-soft);
+}
+.opt .ot {
+  font-weight: 600;
+  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.opt .tick {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+}
+.opt.sel .tick {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.fork-why {
+  padding: 11px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  background: #fbfaf7;
+}
 
-.tasks { margin:18px 0; }
-.task { display:flex; align-items:center; gap:11px; padding:9px 0; border:none; border-bottom:1px solid var(--line);
-  background:none; width:100%; text-align:left; cursor:pointer; font-family:var(--ui); font-size:14.5px; }
-.box { width:17px; height:17px; border-radius:5px; border:1.5px solid var(--todo); flex:0 0 auto; }
-.box-done { background:var(--done); border-color:var(--done); }
-.box-doing { border-color:var(--doing); background:repeating-linear-gradient(45deg,#fff,#fff 3px,#FBEAC9 3px,#FBEAC9 6px); }
-.task-label { flex:1; }
-.task-done .task-label { color:var(--ink-soft); text-decoration:line-through; }
-.tstat { font-size:11px; font-weight:500; color:var(--ink-soft); }
+.tasks {
+  margin: 18px 0;
+}
+.task {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 14.5px;
+}
+.box {
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1.5px solid var(--todo);
+  flex: 0 0 auto;
+}
+.box-done {
+  background: var(--done);
+  border-color: var(--done);
+}
+.box-doing {
+  border-color: var(--doing);
+  background: repeating-linear-gradient(45deg, #fff, #fff 3px, #fbeac9 3px, #fbeac9 6px);
+}
+.task-label {
+  flex: 1;
+}
+.task-done .task-label {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+.tstat {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
 
-.vblock { border:1px solid var(--line); border-radius:14px; background:#fff; padding:18px; margin:24px 0; }
-.vt { font-family:var(--mono); font-size:11px; color:var(--ink-soft); margin-bottom:14px; }
-.flow { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; }
-.flow-item { display:inline-flex; align-items:center; }
-.nbox { font-size:12.5px; font-weight:500; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; }
-.nbox.acc { border-color:var(--accent); background:var(--accent-soft); color:#2c2895; }
-.arr { width:34px; height:1.5px; background:var(--line); margin:0 2px; }
+.vblock {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px;
+  margin: 24px 0;
+}
+.vt {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-bottom: 14px;
+}
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.flow-item {
+  display: inline-flex;
+  align-items: center;
+}
+.nbox {
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.nbox.acc {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #2c2895;
+}
+.arr {
+  width: 34px;
+  height: 1.5px;
+  background: var(--line);
+  margin: 0 2px;
+}
 ```
 
 > Full visual fidelity (provenance gutter, draft bar, etc.) is captured in `docs/superpowers/specs/mockups/plan-surface-v2.html`; this stylesheet is the working subset Plan 2 renders.
@@ -155,6 +427,7 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 - [ ] **Step 4: Import the theme in `src/renderer/src/main.tsx`**
 
 Add this import at the top of `main.tsx` (above the `App` import):
+
 ```tsx
 import './theme/global.css'
 ```
@@ -176,6 +449,7 @@ git commit -m "chore(app): add markdown deps, @shared paths, and theme"
 ## Task 2: Shared IPC contract
 
 **Files:**
+
 - Create: `src/shared/ipc.ts`
 - Modify: `src/main/vault.ts`
 
@@ -218,13 +492,17 @@ declare global {
 - [ ] **Step 2: Update `src/main/vault.ts` to import `VaultEntry` from the shared module**
 
 Remove the local `export interface VaultEntry { … }` declaration, and add this import near the top (next to the existing imports):
+
 ```ts
 import type { VaultEntry } from '../shared/ipc'
 ```
+
 Re-export it for existing consumers by adding this line after the imports:
+
 ```ts
 export type { VaultEntry }
 ```
+
 The `listPlans` return type and body are unchanged.
 
 - [ ] **Step 3: Verify the vault tests still pass and typecheck is clean**
@@ -244,6 +522,7 @@ git commit -m "feat(ipc): add shared IPC contract; relocate VaultEntry"
 ## Task 3: Prose block
 
 **Files:**
+
 - Create: `src/renderer/src/components/blocks/Prose.tsx`, `src/renderer/src/components/blocks/Prose.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -299,6 +578,7 @@ git commit -m "feat(renderer): add Prose block"
 ## Task 4: Fork block
 
 **Files:**
+
 - Create: `src/renderer/src/components/blocks/ForkBlock.tsx`, `src/renderer/src/components/blocks/ForkBlock.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -318,8 +598,14 @@ describe('ForkBlock', () => {
   it('renders the question and options and marks the selected one', () => {
     render(<ForkBlock question="Where?" options={options} onSelect={() => {}} />)
     expect(screen.getByText('Where?')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Context \+ hook/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /Store \+ selector/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /Context \+ hook/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(screen.getByRole('button', { name: /Store \+ selector/ })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
   })
 
   it('calls onSelect with the option id when clicked', () => {
@@ -397,6 +683,7 @@ git commit -m "feat(renderer): add ForkBlock"
 ## Task 5: Task list block
 
 **Files:**
+
 - Create: `src/renderer/src/components/blocks/TaskList.tsx`, `src/renderer/src/components/blocks/TaskList.test.tsx`
 
 Clicking a task cycles its status `todo → doing → done → todo`.
@@ -492,6 +779,7 @@ git commit -m "feat(renderer): add TaskList"
 ## Task 6: Diagram block
 
 **Files:**
+
 - Create: `src/renderer/src/components/blocks/DiagramBlock.tsx`, `src/renderer/src/components/blocks/DiagramBlock.test.tsx`
 
 Renders a `flow` source like `A -> B* -> C` as boxes joined by arrows; a node ending in `*` is accented.
@@ -576,6 +864,7 @@ git commit -m "feat(renderer): add DiagramBlock"
 ## Task 7: PlanDocument (compose blocks + write-back)
 
 **Files:**
+
 - Create: `src/renderer/src/components/PlanDocument.tsx`, `src/renderer/src/components/PlanDocument.test.tsx`
 
 `PlanDocument` is controlled: it takes the raw `.md` and an `onChange(nextRaw)` callback. It parses the raw with the Plan-1 engine, renders blocks, and on a shaping edit computes the next raw via the engine's mutations + `serializePlan`, then calls `onChange`.
@@ -678,7 +967,13 @@ export function PlanDocument({
               />
             )
           case 'tasks':
-            return <TaskList key={i} items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
+            return (
+              <TaskList
+                key={i}
+                items={block.items}
+                onToggle={(j, next) => toggleTask(i, j, next)}
+              />
+            )
           case 'diagram':
             return <DiagramBlock key={i} diagramKind={block.diagramKind} source={block.source} />
         }
@@ -705,6 +1000,7 @@ git commit -m "feat(renderer): add PlanDocument with engine-backed write-back"
 ## Task 8: VaultTree
 
 **Files:**
+
 - Create: `src/renderer/src/components/VaultTree.tsx`, `src/renderer/src/components/VaultTree.test.tsx`
 
 Groups entries by top-level folder (empty folder grouped under `(root)`), shows status on the right, highlights the selected plan.
@@ -718,7 +1014,13 @@ import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
 
 const entries: VaultEntry[] = [
-  { path: '/v/Portal/auth.md', relPath: 'Portal/auth.md', folder: 'Portal', title: 'Auth to Context', status: 'doing' },
+  {
+    path: '/v/Portal/auth.md',
+    relPath: 'Portal/auth.md',
+    folder: 'Portal',
+    title: 'Auth to Context',
+    status: 'doing'
+  },
   { path: '/v/loose.md', relPath: 'loose.md', folder: '', title: 'Loose', status: 'todo' }
 ]
 
@@ -816,6 +1118,7 @@ git commit -m "feat(renderer): add VaultTree"
 ## Task 9: Config core (persist the vault directory)
 
 **Files:**
+
 - Create: `src/main/config.ts`, `src/main/config.test.ts`
 
 Pure functions over an explicit config-file path (no Electron dependency, so they're unit-testable). The main process supplies the real path in Task 10.
@@ -911,6 +1214,7 @@ git commit -m "feat(main): add vault-dir config persistence"
 ## Task 10: Main IPC handlers + preload bridge
 
 **Files:**
+
 - Modify: `src/main/index.ts`, `src/preload/index.ts`
 
 - [ ] **Step 1: Replace `src/main/index.ts` with the IPC-enabled version**
@@ -1016,6 +1320,7 @@ git commit -m "feat(main): wire vault + config IPC and preload bridge"
 ## Task 11: App wiring
 
 **Files:**
+
 - Modify: `src/renderer/src/App.tsx`
 - Create: `src/renderer/src/App.test.tsx`
 
@@ -1175,6 +1480,7 @@ git commit -m "feat(renderer): wire App (vault pick, list, open, shape, persist)
 ## Task 12: Seed vault + manual run verification
 
 **Files:**
+
 - Create: `examples/vault/Portal/auth-to-context.md`
 
 This task verifies the assembled app launches and round-trips a real edit to disk.
@@ -1182,6 +1488,7 @@ This task verifies the assembled app launches and round-trips a real edit to dis
 - [ ] **Step 1: Create a seed plan**
 
 `examples/vault/Portal/auth-to-context.md`:
+
 ```markdown
 ---
 status: doing
@@ -1196,14 +1503,15 @@ Auth state is threaded through props and a singleton today, which makes
 session-dependent components hard to test.
 
 :::fork{q="Where should auth state live?"}
+
 - option(id=store) Store + selector
 - option(id=context, selected) Context + hook
 - option(id=url) URL + loader
-why: shallow tree, SSR next
-:::
+  why: shallow tree, SSR next
+  :::
 
 :::diagram{kind=flow}
-Router root -> AuthProvider* -> useAuth() -> Components
+Router root -> AuthProvider\* -> useAuth() -> Components
 :::
 
 - [x] Add AuthProvider + typed context
@@ -1219,6 +1527,7 @@ Expected: an Electron window opens showing the "Choose a vault folder…" button
 - [ ] **Step 3: Manually verify the core loop**
 
 Perform these and confirm each:
+
 1. Click **Choose a vault folder…** and select `examples/vault`. → The tree shows a **Portal** group with **Migrate auth state to React Context** and a **doing** status on the right.
 2. Click the plan. → It renders with serif headings/prose, the **fork** (Context + hook selected), the **diagram** (AuthProvider accented), and the **task list**.
 3. Click the **URL + loader** fork option. → It becomes selected.
@@ -1237,6 +1546,7 @@ git commit -m "chore: add example vault for manual verification"
 ## Self-Review
 
 **Spec coverage (against §6 architecture, §7 components):**
+
 - Electron main/preload/renderer split with sandboxed renderer (`contextIsolation`, no `nodeIntegration`) → Tasks 2, 10. ✓
 - Typed IPC bridge for vault + config → Tasks 2, 10. ✓
 - Beautiful reading typography + custom blocks (Prose/Fork/Tasks/Diagram) → Tasks 1, 3–6. ✓
@@ -1247,6 +1557,6 @@ git commit -m "chore: add example vault for manual verification"
 
 **Deferred to later plans (intentional, spec §10):** agent streaming + live activity (Plan 3 / M2); select-text→ask, reconsider affordance, provenance gutter, draft bar, git-backed versioning, file watching (Plan 4 / M2–M3). The static styles for some of these live in the mockup referenced in Task 1.
 
-**Placeholder scan:** No TBD/TODO; every component, test, and config step contains complete code; the only external reference (the mockup HTML) is a committed asset cited for *extra* visual polish, not a code gap. ✓
+**Placeholder scan:** No TBD/TODO; every component, test, and config step contains complete code; the only external reference (the mockup HTML) is a committed asset cited for _extra_ visual polish, not a code gap. ✓
 
 **Type consistency across tasks:** `PlanfoldApi` (Task 2) is implemented identically in preload (Task 10) and consumed in `App` (Task 11). `VaultEntry` is defined once in `@shared/ipc` (Task 2) and used by `vault.ts`, `VaultTree`, and `App`. Mutation calls match Plan 1's signatures: `withForkSelection(doc, index, optionId)`, `withTaskStatus(doc, index, itemIndex, next)`. `TaskStatus` cycle `todo→doing→done→todo` is consistent between `TaskList` (Task 5) and the `PlanDocument`/`App` tests (Tasks 7, 11). ✓
