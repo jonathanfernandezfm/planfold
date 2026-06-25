@@ -30,11 +30,3 @@
   --font-read: 'Newsreader', Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
-
-@layer base {
-  *,
-  ::before,
-  ::after {
-    border-style: solid;
-  }
-}
