@@ -53,4 +53,15 @@ describe('Composer', () => {
     render(<Composer mode="revise" busy onSubmit={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Working…' })).toBeDisabled()
   })
+
+  it('submits on Ctrl+Enter', () => {
+    const onSubmit = vi.fn()
+    render(<Composer mode="create" onSubmit={onSubmit} />)
+    const input = screen.getByPlaceholderText(/Describe the task/)
+    fireEvent.change(input, { target: { value: 'keyboard test' } })
+    fireEvent.keyDown(input, { ctrlKey: true, key: 'Enter' })
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ task: 'keyboard test' })
+    )
+  })
 })

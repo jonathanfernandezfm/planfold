@@ -181,9 +181,9 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
   border-radius:12px; box-shadow:0 14px 36px rgba(30,27,23,.16); padding:5px; min-width:150px; display:flex; flex-direction:column;
   animation:pop .12s ease-out; }
 .popover-wide { min-width:260px; }
-.popover button { all:unset; cursor:pointer; font-size:12.5px; padding:7px 10px; border-radius:8px; color:var(--ink); }
-.popover button:hover { background:#F1EEE8; }
-.popover button.on { color:var(--accent); font-weight:600; }
+.popover > button { all:unset; cursor:pointer; font-size:12.5px; padding:7px 10px; border-radius:8px; color:var(--ink); }
+.popover > button:hover { background:#F1EEE8; }
+.popover > button.on { color:var(--accent); font-weight:600; }
 .popover-dir { display:flex; align-items:center; gap:8px; padding:5px 8px; font-family:var(--mono); font-size:11px; color:var(--ink-soft); }
 .popover-dir-path { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .popover-dir button { all:unset; cursor:pointer; color:var(--ink-soft); padding:0 4px; }
