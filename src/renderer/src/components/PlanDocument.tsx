@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import {
   parsePlan,
   serializePlan,
@@ -30,12 +30,41 @@ export function PlanDocument({
   const doc = useMemo(() => parsePlan(raw), [raw])
   const docRef = useRef<HTMLElement>(null)
 
-  const selectFork = (index: number, optionId: string): void | Promise<void> =>
-    onChange(serializePlan(withForkSelection(doc, index, optionId)))
-  const toggleTask = (index: number, itemIndex: number, next: TaskStatus): void | Promise<void> =>
-    onChange(serializePlan(withTaskStatus(doc, index, itemIndex, next)))
-  const editProse = (index: number, markdown: string): void | Promise<void> =>
-    onChange(serializePlan(withProseEdit(doc, index, markdown)))
+  const selectFork = useCallback(
+    (index: number, optionId: string): void | Promise<void> =>
+      onChange(serializePlan(withForkSelection(doc, index, optionId))),
+    [doc, onChange]
+  )
+  const toggleTask = useCallback(
+    (index: number, itemIndex: number, next: TaskStatus): void | Promise<void> =>
+      onChange(serializePlan(withTaskStatus(doc, index, itemIndex, next))),
+    [doc, onChange]
+  )
+  const editProse = useCallback(
+    (index: number, markdown: string): void | Promise<void> =>
+      onChange(serializePlan(withProseEdit(doc, index, markdown))),
+    [doc, onChange]
+  )
+
+  const forkCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (id: string) => selectFork(i, id)),
+    [doc.blocks, selectFork]
+  )
+  const taskCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (j: number, next: TaskStatus) => toggleTask(i, j, next)),
+    [doc.blocks, toggleTask]
+  )
+  const proseCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (md: string) => editProse(i, md)),
+    [doc.blocks, editProse]
+  )
+  const askCallbacks = useMemo(
+    () =>
+      doc.blocks.map((block) =>
+        onAskAi ? (instruction: string) => onAskAi(instruction, serializeBlock(block)) : undefined
+      ),
+    [doc.blocks, onAskAi]
+  )
 
   return (
     <>
@@ -45,7 +74,7 @@ export function PlanDocument({
             switch (block.kind) {
               case 'prose':
                 return editable ? (
-                  <ProseEditable markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
+                  <ProseEditable markdown={block.markdown} onEdit={proseCallbacks[i]} />
                 ) : (
                   <Prose markdown={block.markdown} />
                 )
@@ -55,24 +84,17 @@ export function PlanDocument({
                     question={block.question}
                     options={block.options}
                     why={block.why}
-                    onSelect={(id) => selectFork(i, id)}
+                    onSelect={forkCallbacks[i]}
                   />
                 )
               case 'tasks':
-                return (
-                  <TaskList items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
-                )
+                return <TaskList items={block.items} onToggle={taskCallbacks[i]} />
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
             }
           })()
           return (
-            <BlockShell
-              key={i}
-              onAsk={
-                onAskAi ? (instruction) => onAskAi(instruction, serializeBlock(block)) : undefined
-              }
-            >
+            <BlockShell key={i} onAsk={askCallbacks[i]}>
               {inner}
             </BlockShell>
           )

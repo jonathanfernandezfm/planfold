@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { memo, useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import TurndownService from 'turndown'
@@ -10,7 +10,7 @@ const turndown = new TurndownService({
   codeBlockStyle: 'fenced'
 })
 
-export function ProseEditable({
+export const ProseEditable = memo(function ProseEditable({
   markdown,
   onEdit
 }: {
@@ -44,4 +44,4 @@ export function ProseEditable({
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
     </Primitive.div>
   )
-}
+})
