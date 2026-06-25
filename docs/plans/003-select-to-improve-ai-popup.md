@@ -1,26 +1,42 @@
-# Select-to-Improve: floating "Ask AI" popup on text selection
+# Plan 003: Select-to-Improve — floating "Ask AI" popup on text selection
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Executor instructions**: Follow this plan step by step. Run every
+> verification command and confirm the expected result before moving to the
+> next step. If anything in the "STOP conditions" section occurs, stop and
+> report — do not improvise. When done, update the status row for this plan
+> in `docs/plans/README.md`.
+>
+> **Drift check (run first)**:
+> `git diff --stat b670434..HEAD -- src/renderer/src/components/PlanDocument.tsx src/renderer/src/App.tsx src/renderer/src/theme/global.css src/renderer/src/components/Composer.tsx src/main/agent/runner.ts`
+> If any in-scope file changed since this plan was written, compare the
+> "Current state" excerpts against the live code before proceeding; on a
+> mismatch, treat it as a STOP condition. If `App.tsx`'s revise flow
+> (`submitComposer`, `gen.start`, the "persist a finished generation" effect)
+> has been restructured away from what is quoted below, **STOP and report** —
+> this plan piggybacks on that exact flow.
 
-**Goal:** When the user selects text inside an open plan document, a small floating icon appears next to the selection. Clicking it opens a tiny popup with a text input ("Ask AI to change this…") plus a few one-click presets. Submitting routes the request through the app's **existing** whole-plan revise pipeline, scoped to the selected excerpt, and the document re-generates/streams exactly the way the composer's "Ask AI to change this plan…" already does today.
+## Status
 
-**This is the foundational plan of two.** It also builds the two shared pieces that the sibling plan (`2026-06-25-section-hover-ask-ai.md`) depends on:
+- **Priority**: P2
+- **Effort**: M
+- **Risk**: MED
+- **Depends on**: none
+- **Category**: direction
+- **Planned at**: commit `b670434`, 2026-06-25
+
+## Why this matters
+
+When the user selects text inside an open plan document, a small floating icon should appear next to the selection. Clicking it opens a tiny popup with a text input ("Ask AI to change this…") plus a few one-click presets. Submitting routes the request through the app's **existing** whole-plan revise pipeline, scoped to the selected excerpt, and the document re-generates/streams exactly the way the composer's "Ask AI to change this plan…" already does today.
+
+**This is the foundational plan of two.** It also builds the two shared pieces that the sibling plan (`004-section-hover-ask-ai.md`) depends on:
 1. the reusable `AskAiPopover` component, and
 2. the App-level `askAi(instruction, focus)` handler wired through `PlanDocument`'s new `onAskAi` prop.
 
-**Stamped against commit:** `b670434` (verify with `git rev-parse --short HEAD`). If the files cited below have moved, re-locate by symbol/selector name rather than line number. If `App.tsx`'s revise flow (`submitComposer`, `gen.start`, the "persist a finished generation" effect) has been restructured away from what is quoted in the Background, **STOP and report back** — this plan piggybacks on that exact flow.
+## Current state
 
 **Tech stack:** Electron + React 18 + TypeScript, electron-vite, Vitest + React Testing Library. UI primitives live under `src/renderer/src/ui` and are re-exported from the `@ui` alias (Radix-backed, Tailwind-styled). Layout/block styling is hand-written classic CSS in `src/renderer/src/theme/global.css`. `@shared` → `src/shared`. Run all commands from repo root `E:\development\projects\planfold`.
 
-**Verification gates (used throughout):**
-- `npm run typecheck` — must pass.
-- `npm test` — must pass (Vitest).
-- `npm run build` — must complete.
-- Manual: `npm run dev`, open a vault, open an existing plan.
-
----
-
-## Background: how revising a plan already works (do not re-architect this)
+### Background: how revising a plan already works (do not re-architect this)
 
 The whole "ask AI to change the plan" capability already exists end to end. This plan adds a second, scoped *entry point* into it — it does **not** add a new AI mode, IPC channel, or streaming path.
 
@@ -61,27 +77,52 @@ The current flow (read these to understand, do not change their internals):
 
 **`src/renderer/src/components/PlanDocument.tsx`** parses `raw` into `doc.blocks` and renders `<article className="doc">` with one element per block (`PlanDocument.tsx:34-61`). The selection layer mounts here, anchored to the `.doc` element.
 
----
+### Repo conventions to match
 
-## Files in scope
+- UI primitives come from `@ui` (Radix-backed). Reuse `Popover`, `PopoverTrigger`, `PopoverContent`, `Button`, `Textarea` — do not hand-roll.
+- Tests use Vitest + React Testing Library + `@testing-library/user-event`; Radix popovers are opened by clicking the trigger and queried via `findBy*`. See `src/renderer/src/components/Composer.test.tsx` ("adds a context folder via the Radix popover" at `Composer.test.tsx:47-55`) as the structural pattern.
 
-- **New:** `src/renderer/src/components/AskAiPopover.tsx` (shared; also used by the sibling plan)
+## Commands you will need
+
+| Purpose   | Command          | Expected on success |
+|-----------|------------------|---------------------|
+| Typecheck | `pnpm typecheck` | exit 0, no errors   |
+| Tests     | `pnpm test`      | all pass (Vitest)   |
+| Build     | `pnpm build`     | completes           |
+| Dev       | `pnpm dev`       | app opens           |
+
+## Suggested executor toolkit
+
+(Optional — use if available in your environment.)
+- `vercel-react-best-practices` when writing the new React components/effects in Steps 1–2.
+
+## Scope
+
+**In scope:**
+- **New:** `src/renderer/src/components/AskAiPopover.tsx` (shared; also used by Plan 004)
 - **New:** `src/renderer/src/components/SelectionAsk.tsx`
 - **New:** `src/renderer/src/components/AskAiPopover.test.tsx`
 - **Edit:** `src/renderer/src/components/PlanDocument.tsx` (add optional `onAskAi` prop; mount `SelectionAsk`)
 - **Edit:** `src/renderer/src/App.tsx` (add `askAi` handler; pass it to `PlanDocument`)
 - **Edit:** `src/renderer/src/theme/global.css` (styles for the floating icon + popup)
 
-## Files explicitly OUT of scope — do not touch
-
+**Out of scope** (do NOT touch, even though they look related):
 - `src/main/**`, `src/preload/**`, `src/shared/**` — no AI/IPC/format changes. If you find yourself editing these, you have left the "reuse whole-plan revise" design; **STOP and report back**.
 - `Composer.tsx` — leave the composer's own revise path alone.
 - `StreamingPlanView.tsx`, `useGeneration.ts` — reused as-is.
 - The `ui/Popover.tsx` primitive — reuse it, do not modify it.
 
+## Git workflow
+
+- Branch: `feat/select-to-improve`
+- Commit per task using conventional commits, e.g. `feat(renderer): add AskAiPopover and selection layer`.
+- Do NOT push or open a PR unless instructed.
+
 ---
 
-## Task 1 — Build the shared `AskAiPopover` component
+## Steps
+
+### Step 1: Build the shared `AskAiPopover` component
 
 **File:** `src/renderer/src/components/AskAiPopover.tsx` (new)
 
@@ -89,7 +130,7 @@ This is a small popover with a multiline input, preset chips, and a Send button.
 
 Reuse the existing primitives from `@ui`: `Popover`, `PopoverTrigger`, `PopoverContent`, `Button`, `Textarea` (these are all exported — see `src/renderer/src/ui/index.ts`). `PopoverContent` accepts `side`/`align` props (`src/renderer/src/ui/Popover.tsx:9-15`).
 
-### Step 1.1 — Create the component
+Create the component:
 
 ```tsx
 import { useState } from 'react'
@@ -158,23 +199,22 @@ export function AskAiPopover({
 }
 ```
 
-Notes for the executor:
-- The `open`/`onOpenChange` props are optional. Used uncontrolled (just `trigger` + `onAsk`) by the sibling hover plan; used controlled by `SelectionAsk` in Task 2 so the layer can keep the popup mounted while the input is focused.
+Notes:
+- The `open`/`onOpenChange` props are optional. Used uncontrolled (just `trigger` + `onAsk`) by the sibling hover plan; used controlled by `SelectionAsk` in Step 2 so the layer can keep the popup mounted while the input is focused.
 - `Textarea` here is the `@ui` export — currently a native `<textarea>` wrapper (see commit `cac03a3`); pass `className`, `rows`, `value`, `onChange`, `onKeyDown`, `autoFocus`, `placeholder` straight through. If `Textarea` does **not** forward one of these props, fall back to a plain `<textarea>` with the same props and `className="askai-input"`.
 - Ctrl/Cmd+Enter submits, mirroring the Composer (`Composer.tsx:101-103`).
 
-### Verification for Task 1
-- [ ] `npm run typecheck` passes.
+**Verify**: `pnpm typecheck` → exit 0.
 
 ---
 
-## Task 2 — Build the selection layer `SelectionAsk`
+### Step 2: Build the selection layer `SelectionAsk`
 
 **File:** `src/renderer/src/components/SelectionAsk.tsx` (new)
 
 Watches text selection inside a container element. When there's a non-empty selection inside it, renders a small floating icon (the `AskAiPopover` trigger) pinned to the selection. Captures the selected text **at detection time** so it survives the selection being lost when the input gains focus.
 
-### Step 2.1 — Create the component
+Create the component:
 
 ```tsx
 import { useEffect, useState } from 'react'
@@ -244,16 +284,13 @@ Why it's shaped this way:
 - **`position: fixed` + viewport rect** — avoids scroll-offset math. The icon tracks the selection in viewport space; the `scroll` listener (capture phase) repositions/clears it as the document scrolls.
 - We anchor to `anchorNode`; selections that start inside the document are accepted even if they extend slightly past it. That is acceptable — the excerpt text is what matters, not exact bounds.
 
-### Verification for Task 2
-- [ ] `npm run typecheck` passes.
+**Verify**: `pnpm typecheck` → exit 0.
 
 ---
 
-## Task 3 — Wire `onAskAi` through `PlanDocument` and mount the layer
+### Step 3: Wire `onAskAi` through `PlanDocument` and mount the layer
 
 **File:** `src/renderer/src/components/PlanDocument.tsx`
-
-### Step 3.1 — Add the prop and a ref, mount `SelectionAsk`
 
 Add `useRef` to the React import (line 1 currently `import { useMemo } from 'react'`) → `import { useMemo, useRef } from 'react'`.
 
@@ -296,18 +333,17 @@ return (
 
 Leave the block-rendering `switch` exactly as it is. Do not change `editProse`, `selectFork`, `toggleTask`.
 
-### Verification for Task 3
-- [ ] `npm run typecheck` passes.
+**Verify**: `pnpm typecheck` → exit 0.
 
 ---
 
-## Task 4 — Implement the App-level `askAi` handler
+### Step 4: Implement the App-level `askAi` handler
 
 **File:** `src/renderer/src/App.tsx`
 
 This handler mirrors the revise branch of `submitComposer` (`App.tsx:95-117`), but builds a *scoped* task string and reads model/effort/contextDirs from the same `localStorage` defaults the Composer writes (`planfold.genDefaults`).
 
-### Step 4.1 — Add a defaults reader and a scoped-task builder
+#### 4a. Add a defaults reader and a scoped-task builder
 
 Near the top-level helpers in `App.tsx` (next to `deriveTitle`/`loadRailWidth`, `App.tsx:10-17`), add:
 
@@ -345,7 +381,7 @@ function buildScopedTask(instruction: string, focus: string): string {
 
 (If `Effort` is already imported in `App.tsx`, don't duplicate the import — add the type to the existing import line.)
 
-### Step 4.2 — Add the `askAi` handler inside the `App` component
+#### 4b. Add the `askAi` handler inside the `App` component
 
 Place it next to `submitComposer` (after `App.tsx:117`):
 
@@ -371,7 +407,7 @@ const askAi = async (instruction: string, focus: string): Promise<void> => {
 }
 ```
 
-### Step 4.3 — Pass `onAskAi` to the editable `PlanDocument`
+#### 4c. Pass `onAskAi` to the editable `PlanDocument`
 
 Find the editable render (currently `App.tsx:225-226`):
 ```tsx
@@ -386,13 +422,13 @@ Change to:
 
 **Do not** pass `onAskAi` to the `StreamingPlanView` path or anywhere `editable={false}` — triggers must be absent while streaming. (`StreamingPlanView` renders its own read-only `PlanDocument` without `onAskAi`, so this is automatic.)
 
-### Verification for Task 4
-- [ ] `npm run typecheck` passes.
-- [ ] `npm test` passes (the existing `App.test.tsx` must still pass unchanged — confirm the revise test at `App.test.tsx` around the "revise without blanking" case still works; if it fails because of your edits, STOP and report).
+**Verify**:
+- `pnpm typecheck` → exit 0.
+- `pnpm test` → all pass (the existing `App.test.tsx` must still pass unchanged — confirm the revise test around the "revise without blanking" case still works; if it fails because of your edits, STOP and report).
 
 ---
 
-## Task 5 — Styles
+### Step 5: Styles
 
 **File:** `src/renderer/src/theme/global.css`
 
@@ -425,12 +461,12 @@ Append a small section at the end of the file (after the `.editable-inline` rule
 ```
 
 Notes:
-- `.block-ask-btn` is styled here too so the sibling hover plan needs no CSS for the button itself. Harmless if that plan never ships.
+- `.block-ask-btn` is styled here too so the sibling hover plan (Plan 004) needs no CSS for the button itself. Harmless if that plan never ships.
 - `PopoverContent` already supplies the popup chrome (border, radius, shadow, `z-30`) via Tailwind in `ui/Popover.tsx`; `.askai-pop` only adds sizing/spacing. Keep `.sel-ask` `z-index` above document content; the popover content itself portals to `<body>`.
 
-### Verification for Task 5
-- [ ] `npm run typecheck` passes; `npm run build` completes.
-- [ ] Manual (`npm run dev`, open a plan):
+**Verify**:
+- `pnpm typecheck` → exit 0; `pnpm build` → completes.
+- Manual (`pnpm dev`, open a plan):
   - Select a few words of prose → a "✦" icon appears next to the selection.
   - Click it → a popup with a text box, three preset chips, and Send appears.
   - Type "make this a single sentence" and press Ctrl/Cmd+Enter (or click Send) → the view switches to the streaming document and a revised plan streams in, then saves (the icon/popup are gone during streaming because `PlanDocument` is unmounted).
@@ -479,31 +515,41 @@ describe('AskAiPopover', () => {
 })
 ```
 
-Do **not** add tests for `SelectionAsk`'s selection geometry — `window.getSelection().getRangeAt(0).getBoundingClientRect()` is not meaningfully implemented under jsdom, so a geometry test would assert nothing real. The manual checks in Task 5 cover it. If you want a non-geometry guard, you may test that `SelectionAsk` renders `null` when there is no selection.
+Do **not** add tests for `SelectionAsk`'s selection geometry — `window.getSelection().getRangeAt(0).getBoundingClientRect()` is not meaningfully implemented under jsdom, so a geometry test would assert nothing real. The manual checks in Step 5 cover it. If you want a non-geometry guard, you may test that `SelectionAsk` renders `null` when there is no selection.
 
 There are no unit tests for CSS in this repo — do not add one.
 
 ---
 
-## Done criteria (machine + visual)
+## Done criteria
+
+Machine + visual. ALL must hold:
 
 - [ ] `git diff --name-only` shows only: `AskAiPopover.tsx`, `SelectionAsk.tsx`, `AskAiPopover.test.tsx`, `PlanDocument.tsx`, `App.tsx`, `theme/global.css` (all under `src/renderer/src/...`). **No file under `src/main`, `src/preload`, or `src/shared` is modified.**
-- [ ] `npm run typecheck` passes.
-- [ ] `npm test` passes, including the new `AskAiPopover.test.tsx` and all pre-existing tests unchanged.
-- [ ] `npm run build` completes.
-- [ ] All manual checks in Task 5 confirmed.
+- [ ] `pnpm typecheck` passes.
+- [ ] `pnpm test` passes, including the new `AskAiPopover.test.tsx` and all pre-existing tests unchanged.
+- [ ] `pnpm build` completes.
+- [ ] All manual checks in Step 5 confirmed.
+- [ ] `docs/plans/README.md` status row updated.
 
 ---
 
-## Maintenance note
+## STOP conditions
+
+Stop and report back (do not improvise) if:
+
+- The code at the locations in "Current state" doesn't match the excerpts (the codebase has drifted since this plan was written — especially `App.tsx`'s revise flow).
+- If `runner.ts`'s revise prompt/contract no longer accepts an instruction-then-plan shape (Background step 6 quote is stale) — do not modify `src/main`.
+- If `@ui`'s `Textarea` cannot accept the props in Step 1, fall back to a native `<textarea className="askai-input" …>` and note it; do not edit the `@ui` primitive. (This fallback is allowed and is not itself a STOP.)
+- If mounting `SelectionAsk` causes the existing `App.test.tsx` or `PlanDocument`-related tests to fail in a way you can't trace to your own change — report with the failing output.
+- You find yourself needing to edit any file under `src/main`, `src/preload`, or `src/shared` — that means you've left the "reuse whole-plan revise" design.
+
+---
+
+## Maintenance notes
 
 - This feature is a thin entry point onto the revise pipeline. If the team later builds a **surgical in-place block edit** (the alternative that was declined), `AskAiPopover` is reusable as-is; only the App handler (`askAi`) and the streaming path would change.
 - `buildScopedTask` is a prompt heuristic — the model still returns the *whole* plan. If revisions start drifting outside the excerpt, tune the wording in `buildScopedTask` (renderer-only) before touching the contract in `runner.ts`.
 - `loadGenDefaults` duplicates the shape of `Composer.tsx:loadDefaults`. If the defaults schema changes, update both (or extract a shared helper under `src/renderer/src`).
 - The `selectionchange` + capture-phase `scroll` listeners are global; keep the `if (open) return` guard or the popup will fight the user's focus.
-
-## Escape hatches
-
-- If `runner.ts`'s revise prompt/contract no longer accepts an instruction-then-plan shape (Background step 6 quote is stale), **STOP and report** — do not modify `src/main`.
-- If `@ui`'s `Textarea` cannot accept the props in Task 1, fall back to a native `<textarea className="askai-input" …>` and note it; do not edit the `@ui` primitive.
-- If mounting `SelectionAsk` causes the existing `App.test.tsx` or `PlanDocument`-related tests to fail in a way you can't trace to your own change, **STOP and report** with the failing output.
+- Selection (`SelectionAsk`) and the per-block hover button (Plan 004's `BlockShell`) both funnel into the same `onAskAi`/`askAi` path; keep them consistent — a change to the scoped-revise prompt should serve both.

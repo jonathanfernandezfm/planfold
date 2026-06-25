@@ -1,10 +1,10 @@
-# Plan: Add Dark Mode Theme Support
+# Plan 002: Add Dark Mode Theme Support
 
 > **Executor instructions**: Follow this plan step by step. Run every
 > verification command and confirm the expected result before moving to the
 > next step. If anything in the "STOP conditions" section occurs, stop and
 > report — do not improvise. When done, update the status row for this plan
-> in `docs/superpowers/plans/README.md` (create that file if absent).
+> in `docs/plans/README.md`.
 >
 > **Drift check (run first)**:
 > `git diff --stat cac03a3..HEAD -- src/renderer/src/theme/global.css src/renderer/src/theme/tailwind.css src/renderer/src/App.tsx src/renderer/index.html src/renderer/src/ui/Button.tsx src/renderer/src/ui/Checkbox.tsx src/renderer/src/ui/ContextMenu.tsx src/renderer/src/ui/DropdownMenu.tsx src/renderer/src/ui/Popover.tsx src/renderer/src/ui/Dialog.tsx`
@@ -18,7 +18,7 @@
 - **Effort**: M
 - **Risk**: LOW
 - **Depends on**: none
-- **Category**: direction / dx
+- **Category**: dx
 - **Planned at**: commit `cac03a3`, 2026-06-25
 
 ## Why this matters
@@ -80,11 +80,11 @@ The warm dark palette mirrors the app's warm tone: `--paper: #1A1714` (warm near
 
 ## Commands you will need
 
-| Purpose     | Command                       | Expected on success       |
-|-------------|-------------------------------|---------------------------|
-| Typecheck   | `pnpm typecheck`              | exit 0, no errors         |
-| Tests       | `pnpm test`                   | all pass                  |
-| Dev         | `pnpm dev`                    | app opens, no console err |
+| Purpose     | Command             | Expected on success       |
+|-------------|---------------------|---------------------------|
+| Typecheck   | `pnpm typecheck` | exit 0, no errors         |
+| Tests       | `pnpm test`          | all pass                  |
+| Dev         | `pnpm dev`       | app opens, no console err |
 
 ## Scope
 
@@ -639,7 +639,7 @@ Machine-checkable. ALL must hold:
 - [ ] `grep -n 'useTheme' src/renderer/src/App.tsx` — returns matches (hook imported and called)
 - [ ] `grep -rn 'html\[data-theme' src/renderer/src/theme/global.css` — returns a match (dark block exists)
 - [ ] No files outside the in-scope list are modified (`git status`)
-- [ ] `docs/superpowers/plans/README.md` status row updated to DONE
+- [ ] `docs/plans/README.md` status row updated to DONE
 
 ---
 
