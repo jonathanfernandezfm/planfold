@@ -43,17 +43,17 @@ from plan 023.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/models.ts` | Flat `MODELS` array (Claude only) + `modelLabel`. **In scope** — derive from `@shared/providers`; add provider grouping + `providerOfModel`. |
-| `src/renderer/src/settings/useSettings.ts` | `Settings` (defaultModel/effort/contextDirs) in `localStorage['planfold.settings']`. **In scope** — add `providers` enable-map. |
-| `src/renderer/src/settings/useSettings.test.tsx` | 4 tests incl. a whole-object `toEqual` migration assertion. **In scope** — update the migration test for the new `providers` field; add a toggle test. |
-| `src/renderer/src/components/settings/SettingsView.tsx` | Settings shell + sections; `ModelsSection` lists `MODELS`. **In scope** — add `ProvidersSection`; make `ModelsSection` provider-aware. |
-| `src/renderer/src/components/settings/SettingsView.test.tsx` | 5 existing tests. **In scope** — add provider-status + toggle tests; mock `providerStatus`. |
-| `src/renderer/src/components/Composer.tsx` | Model dropdown maps `MODELS` flat. **In scope** — group by provider, filter to enabled. |
-| `src/renderer/src/components/Composer.test.tsx` | 6 existing tests; one asserts the exact submit payload, one finds `menuitem {name:'Sonnet 4.6'}`. **In scope** — keep both green; add a Codex-selection test. |
-| `src/renderer/src/App.tsx` | `submitComposer` + `askAi` call `gen.start` with no `provider`. **In scope** — derive `provider` from the model id and pass it through. |
-| `src/renderer/src/theme/global.css` | Design tokens + unlayered CSS. **In scope** — add `--ok-*`/`--warn-*` tokens + provider-card / status-badge CSS. |
+| File                                                         | Role                                                                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/models.ts`                                 | Flat `MODELS` array (Claude only) + `modelLabel`. **In scope** — derive from `@shared/providers`; add provider grouping + `providerOfModel`.                  |
+| `src/renderer/src/settings/useSettings.ts`                   | `Settings` (defaultModel/effort/contextDirs) in `localStorage['planfold.settings']`. **In scope** — add `providers` enable-map.                               |
+| `src/renderer/src/settings/useSettings.test.tsx`             | 4 tests incl. a whole-object `toEqual` migration assertion. **In scope** — update the migration test for the new `providers` field; add a toggle test.        |
+| `src/renderer/src/components/settings/SettingsView.tsx`      | Settings shell + sections; `ModelsSection` lists `MODELS`. **In scope** — add `ProvidersSection`; make `ModelsSection` provider-aware.                        |
+| `src/renderer/src/components/settings/SettingsView.test.tsx` | 5 existing tests. **In scope** — add provider-status + toggle tests; mock `providerStatus`.                                                                   |
+| `src/renderer/src/components/Composer.tsx`                   | Model dropdown maps `MODELS` flat. **In scope** — group by provider, filter to enabled.                                                                       |
+| `src/renderer/src/components/Composer.test.tsx`              | 6 existing tests; one asserts the exact submit payload, one finds `menuitem {name:'Sonnet 4.6'}`. **In scope** — keep both green; add a Codex-selection test. |
+| `src/renderer/src/App.tsx`                                   | `submitComposer` + `askAi` call `gen.start` with no `provider`. **In scope** — derive `provider` from the model id and pass it through.                       |
+| `src/renderer/src/theme/global.css`                          | Design tokens + unlayered CSS. **In scope** — add `--ok-*`/`--warn-*` tokens + provider-card / status-badge CSS.                                              |
 
 ### Path aliases (confirmed in `tsconfig.web.json:15-19`)
 
@@ -180,16 +180,17 @@ refresh button. If any name fails typecheck, see the STOP condition.
 
 ## Commands you will need
 
-| Purpose   | Command            | Expected on success |
-|-----------|--------------------|---------------------|
-| Typecheck | `npm run typecheck` | exit 0, no errors |
-| Tests     | `npm test`         | all pass |
-| Build     | `npm run build`    | completes, no errors |
-| Dev       | `npm run dev`      | app opens, no console errors |
+| Purpose   | Command             | Expected on success          |
+| --------- | ------------------- | ---------------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors            |
+| Tests     | `npm test`          | all pass                     |
+| Build     | `npm run build`     | completes, no errors         |
+| Dev       | `npm run dev`       | app opens, no console errors |
 
 ## Scope
 
 **In scope** (the only files you may create or modify):
+
 - `src/renderer/src/models.ts` (rewrite as registry-derived)
 - `src/renderer/src/settings/useSettings.ts` (add `providers` map)
 - `src/renderer/src/settings/useSettings.test.tsx` (update migration test; add toggle test)
@@ -202,6 +203,7 @@ refresh button. If any name fails typecheck, see the STOP condition.
 - `docs/plans/README.md` (status row)
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - Any main-process, preload, or shared file. Those are plans 023/024.
 - `StreamingPlanView.tsx`, `DraftBar.tsx`, `WorkspaceHeader.tsx`, `VaultTree.tsx`, `PlanDocument.tsx`, the `ui/` primitives.
 - The "Developer" / "Integrations" / "Account" / "Experimentals" stub sections — leave them as-is. Providers is a new section, not a replacement for a stub.
@@ -259,6 +261,7 @@ export function providerLabel(id: ProviderId): string {
 ```
 
 Why this shape:
+
 - `MODELS` is still a flat array, so `modelLabel(id)` (used by Composer +
   ModelsSection) works unchanged. The Claude labels stay identical →
   `Composer.test.tsx:40-44` stays green.
@@ -344,35 +347,37 @@ whole-object `toEqual`. Update its expectation to include the default
 with:
 
 ```ts
-    expect(result.current.settings).toEqual({
-      defaultModel: 'claude-haiku-4-5-20251001',
-      defaultEffort: 'high',
-      defaultContextDirs: ['/r'],
-      providers: { claude: { enabled: true }, codex: { enabled: true } }
-    })
+expect(result.current.settings).toEqual({
+  defaultModel: 'claude-haiku-4-5-20251001',
+  defaultEffort: 'high',
+  defaultContextDirs: ['/r'],
+  providers: { claude: { enabled: true }, codex: { enabled: true } }
+})
 ```
 
 **3b.** Add a new test that toggling a provider persists:
 
 ```ts
-  it('persists a provider enable/disable toggle', () => {
-    const { result } = renderHook(() => useSettings())
-    act(() => result.current.update({ providers: { claude: { enabled: true }, codex: { enabled: false } } }))
-    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
-      providers: { codex: { enabled: false } }
-    })
-    const { result: second } = renderHook(() => useSettings())
-    expect(second.current.settings.providers.codex.enabled).toBe(false)
+it('persists a provider enable/disable toggle', () => {
+  const { result } = renderHook(() => useSettings())
+  act(() =>
+    result.current.update({ providers: { claude: { enabled: true }, codex: { enabled: false } } })
+  )
+  expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
+    providers: { codex: { enabled: false } }
   })
+  const { result: second } = renderHook(() => useSettings())
+  expect(second.current.settings.providers.codex.enabled).toBe(false)
+})
 
-  it('defaults providers to enabled when upgrading an old payload', () => {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
-    const { result } = renderHook(() => useSettings())
-    expect(result.current.settings.providers).toEqual({
-      claude: { enabled: true },
-      codex: { enabled: true }
-    })
+it('defaults providers to enabled when upgrading an old payload', () => {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
+  const { result } = renderHook(() => useSettings())
+  expect(result.current.settings.providers).toEqual({
+    claude: { enabled: true },
+    codex: { enabled: true }
   })
+})
 ```
 
 **Verify**: `npm test -- useSettings` → 6 tests pass (4 original with the
@@ -385,13 +390,33 @@ updated expectation + 2 new).
 ```tsx
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
-import { ArrowLeft, Settings, SunLight, Cpu, Folder, Code, Puzzle, User, Flask, Terminal, CheckCircle, WarningCircle, Refresh } from 'iconoir-react'
+import {
+  ArrowLeft,
+  Settings,
+  SunLight,
+  Cpu,
+  Folder,
+  Code,
+  Puzzle,
+  User,
+  Flask,
+  Terminal,
+  CheckCircle,
+  WarningCircle,
+  Refresh
+} from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, MODELS_BY_PROVIDER, EFFORTS, modelLabel } from '../../models'
 import { PROVIDER_LIST, type ProviderId } from '@shared/providers'
 import type { ProviderStatus, ProviderState } from '@shared/ipc'
-import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@ui'
 ```
 
 Add `'providers'` to the `SectionId` union and insert a nav item in the
@@ -406,7 +431,9 @@ before picking a default model):
 Render the section in the panel:
 
 ```tsx
-{section === 'providers' && <ProvidersSection />}
+{
+  section === 'providers' && <ProvidersSection />
+}
 ```
 
 **4b.** Add the `ProvidersSection` component (co-located, below `ContextSection`).
@@ -437,7 +464,9 @@ function ProvidersSection(): JSX.Element {
     }
   }
 
-  useEffect(() => { void refresh() }, [])
+  useEffect(() => {
+    void refresh()
+  }, [])
 
   const statusOf = (id: ProviderId): ProviderStatus | undefined =>
     statuses.find((s) => s.provider === id)
@@ -466,10 +495,18 @@ function ProvidersSection(): JSX.Element {
                 <span className={'provider-badge' + (copy ? ' tone-' + copy.tone : '')}>
                   {copy ? (
                     <>
-                      {copy.tone === 'ok' ? <CheckCircle width={12} height={12} aria-hidden /> : <WarningCircle width={12} height={12} aria-hidden />}
+                      {copy.tone === 'ok' ? (
+                        <CheckCircle width={12} height={12} aria-hidden />
+                      ) : (
+                        <WarningCircle width={12} height={12} aria-hidden />
+                      )}
                       {copy.label}
                     </>
-                  ) : loading ? 'Checking…' : 'Unknown'}
+                  ) : loading ? (
+                    'Checking…'
+                  ) : (
+                    'Unknown'
+                  )}
                 </span>
               </div>
               <Button
@@ -513,11 +550,15 @@ function ModelsSection(): JSX.Element {
   return (
     <>
       <h2 className="settings-panel-h">Models &amp; generation</h2>
-      <p className="settings-panel-sub">Defaults used when starting a new plan or asking the AI to revise.</p>
+      <p className="settings-panel-sub">
+        Defaults used when starting a new plan or asking the AI to revise.
+      </p>
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Default model</div>
-          <div className="setting-row-desc">The planning model selected by default in the composer.</div>
+          <div className="setting-row-desc">
+            The planning model selected by default in the composer.
+          </div>
         </div>
         <div className="setting-row-control">
           <DropdownMenu>
@@ -528,7 +569,9 @@ function ModelsSection(): JSX.Element {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               {enabledProviders.flatMap((p) => [
-                <div key={`grp-${p.id}`} className="dropdown-group-label" role="presentation">{p.label}</div>,
+                <div key={`grp-${p.id}`} className="dropdown-group-label" role="presentation">
+                  {p.label}
+                </div>,
                 ...MODELS_BY_PROVIDER[p.id].map((m) => (
                   <DropdownMenuItem
                     key={m.id}
@@ -546,7 +589,9 @@ function ModelsSection(): JSX.Element {
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Default thinking effort</div>
-          <div className="setting-row-desc">Higher effort is slower but more thorough. Codex supports low/medium/high.</div>
+          <div className="setting-row-desc">
+            Higher effort is slower but more thorough. Codex supports low/medium/high.
+          </div>
         </div>
         <div className="setting-row-control">
           <div className="settings-seg" role="radiogroup" aria-label="Default effort">
@@ -594,7 +639,9 @@ Replace the dropdown body with:
   </DropdownMenuTrigger>
   <DropdownMenuContent>
     {PROVIDER_LIST.filter((p) => settings.providers[p.id].enabled).flatMap((p) => [
-      <div key={`grp-${p.id}`} className="dropdown-group-label" role="presentation">{p.label}</div>,
+      <div key={`grp-${p.id}`} className="dropdown-group-label" role="presentation">
+        {p.label}
+      </div>,
       ...MODELS_BY_PROVIDER[p.id].map((m) => (
         <DropdownMenuItem key={m.id} active={m.id === model} onSelect={() => setModel(m.id)}>
           {m.label}
@@ -674,15 +721,23 @@ Append to `src/renderer/src/theme/global.css` (unlayered, token-backed).
 declarations. Light mode (near `global.css:21`):
 
 ```css
-  --ok-border:#cde6cf; --ok-bg:#f3faf3; --ok-text:#2f7a3a;
-  --warn-border:#f0e0b8; --warn-bg:#fdf7e6; --warn-text:#8a6a1a;
+--ok-border: #cde6cf;
+--ok-bg: #f3faf3;
+--ok-text: #2f7a3a;
+--warn-border: #f0e0b8;
+--warn-bg: #fdf7e6;
+--warn-text: #8a6a1a;
 ```
 
 Dark mode (inside the `html[data-theme="dark"]` block, near `global.css:287-304`):
 
 ```css
-  --ok-border:#234226; --ok-bg:#16221A; --ok-text:#7FB58A;
-  --warn-border:#3D3318; --warn-bg:#23211A; --warn-text:#C6A965;
+--ok-border: #234226;
+--ok-bg: #16221a;
+--ok-text: #7fb58a;
+--warn-border: #3d3318;
+--warn-bg: #23211a;
+--warn-text: #c6a965;
 ```
 
 **8b.** Append the provider/status CSS (after the existing settings CSS
@@ -690,26 +745,91 @@ added by plan 008):
 
 ```css
 /* ===== Providers (settings) ===== */
-.provider-toolbar { display:flex; justify-content:flex-end; margin-bottom:10px; }
-.provider-card { border:1px solid var(--line); border-radius:12px; background:var(--card);
-  padding:14px 16px; margin:10px 0; transition:opacity .12s; }
-.provider-card.off { opacity:.55; }
-.provider-card-h { display:flex; align-items:center; gap:12px; }
-.provider-card-title { display:flex; align-items:center; gap:8px; flex:1; min-width:0;
-  font-family:var(--ui); font-size:14px; font-weight:500; color:var(--ink); }
-.provider-card-title svg { color:var(--ink-soft); }
-.provider-badge { display:inline-flex; align-items:center; gap:4px; font-family:var(--ui);
-  font-size:11px; font-weight:500; padding:3px 8px; border-radius:999px;
-  border:1px solid var(--line); background:var(--subtle-bg); color:var(--ink-soft); }
-.provider-badge.tone-ok { border-color:var(--ok-border); background:var(--ok-bg); color:var(--ok-text); }
-.provider-badge.tone-warn { border-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-text); }
-.provider-badge.tone-danger { border-color:var(--danger-border); background:var(--danger-bg); color:var(--danger-text); }
-.provider-badge svg { width:12px; height:12px; }
-.provider-hint { margin-top:8px; font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
-  background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:6px 9px;
-  word-break:break-word; }
-.dropdown-group-label { padding:6px 10px 2px; font-size:10px; text-transform:uppercase;
-  letter-spacing:.07em; color:var(--ink-soft); }
+.provider-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.provider-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 14px 16px;
+  margin: 10px 0;
+  transition: opacity 0.12s;
+}
+.provider-card.off {
+  opacity: 0.55;
+}
+.provider-card-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.provider-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ui);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.provider-card-title svg {
+  color: var(--ink-soft);
+}
+.provider-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--ui);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--subtle-bg);
+  color: var(--ink-soft);
+}
+.provider-badge.tone-ok {
+  border-color: var(--ok-border);
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.provider-badge.tone-warn {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+.provider-badge.tone-danger {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.provider-badge svg {
+  width: 12px;
+  height: 12px;
+}
+.provider-hint {
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 9px;
+  word-break: break-word;
+}
+.dropdown-group-label {
+  padding: 6px 10px 2px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+}
 ```
 
 **Verify**: `npm run typecheck` → exit 0 (CSS isn't typechecked, but this
@@ -726,7 +846,13 @@ beforeEach(() => {
     pickDirectory: vi.fn().mockResolvedValue('/repo/y'),
     providerStatus: vi.fn().mockResolvedValue([
       { provider: 'claude', installed: true, loggedIn: true, state: 'ready', hint: '' },
-      { provider: 'codex', installed: true, loggedIn: false, state: 'not-logged-in', hint: 'Run `codex login`, or set OPENAI_API_KEY.' }
+      {
+        provider: 'codex',
+        installed: true,
+        loggedIn: false,
+        state: 'not-logged-in',
+        hint: 'Run `codex login`, or set OPENAI_API_KEY.'
+      }
     ])
   }
 })

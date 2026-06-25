@@ -1,0 +1,7 @@
+node_modules/
+out/
+dist/
+.claude/
+.opencode/
+# Test fixtures contain custom markdown syntax that Prettier cannot parse correctly
+src/**/fixtures/

@@ -48,7 +48,7 @@ useEffect(() => {
     .writePlan(target, gen.raw)
     .then(async () => {
       await refresh()
-      if (selectedPath === target) setRaw(gen.raw)   // <-- captured selectedPath
+      if (selectedPath === target) setRaw(gen.raw) // <-- captured selectedPath
       setGeneratingPath(null)
       setReviseFallback('')
       savingRef.current = false
@@ -63,6 +63,7 @@ useEffect(() => {
 ```
 
 The bug trace:
+
 1. User runs a revision on plan A: `selectedPath === A`, `generatingPath === A`.
 2. Generation completes → effect fires, `target = A`, `savingRef.current = true`, `writePlan(A, gen.raw)` starts.
 3. During the await, user opens plan B: `setSelectedPath(B)`, `setRaw(B's content)`. The effect re-runs (selectedPath changed) but bails at the `savingRef.current` guard — the in-flight closure keeps the OLD `selectedPath === A`.
@@ -75,19 +76,21 @@ Conventions: the renderer keeps reactive state in `useState` and reads IPC via `
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/App.tsx` — the done-save effect only.
 - `src/renderer/src/App.test.tsx` — strengthen the navigation-during-generation test and add a regression test.
 
 **Out of scope**:
+
 - Do NOT touch `useGeneration`, `openPlan`, `onChange`, `syncPaths`, or any other handler. The fix is localized to the effect.
 - Do NOT add debouncing of writes (that is Plan 050).
 - Do NOT refactor `App.tsx` into hooks.

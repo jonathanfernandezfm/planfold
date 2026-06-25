@@ -73,7 +73,10 @@ describe('withStatus', () => {
 
 describe('withProseEdit', () => {
   it('replaces a prose block markdown without mutating the input', () => {
-    const doc = { meta: { status: 'todo' }, blocks: [{ kind: 'prose', markdown: '# Old' } as const] }
+    const doc = {
+      meta: { status: 'todo' },
+      blocks: [{ kind: 'prose', markdown: '# Old' } as const]
+    }
     const next = withProseEdit(doc, 0, '# New\n\nbody')
     expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# New\n\nbody' })
     expect(doc.blocks[0]).toEqual({ kind: 'prose', markdown: '# Old' })

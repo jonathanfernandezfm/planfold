@@ -9,8 +9,10 @@ const button = cva(
     variants: {
       variant: {
         primary: 'bg-accent text-white hover:opacity-90',
-        ghost: 'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
-        danger: 'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
+        ghost:
+          'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
+        danger:
+          'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
       },
       size: {
         sm: 'px-3 py-1 text-xs',
@@ -23,19 +25,17 @@ const button = cva(
 )
 
 export interface ButtonProps
-  extends React.ComponentPropsWithoutRef<typeof Primitive.button>,
-    VariantProps<typeof button> {}
+  extends React.ComponentPropsWithoutRef<typeof Primitive.button>, VariantProps<typeof button> {}
 
-export const Button = forwardRef<React.ElementRef<typeof Primitive.button>, ButtonProps>(function Button(
-  { className, variant, size, type = 'button', ...props },
-  ref
-) {
-  return (
-    <Primitive.button
-      ref={ref}
-      type={type}
-      className={cn(button({ variant, size }), className)}
-      {...props}
-    />
-  )
-})
+export const Button = forwardRef<React.ElementRef<typeof Primitive.button>, ButtonProps>(
+  function Button({ className, variant, size, type = 'button', ...props }, ref) {
+    return (
+      <Primitive.button
+        ref={ref}
+        type={type}
+        className={cn(button({ variant, size }), className)}
+        {...props}
+      />
+    )
+  }
+)

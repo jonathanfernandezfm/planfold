@@ -25,6 +25,9 @@ describe('InlineActivity', () => {
 
   it('marks the thinking disclosure as collapsed by default', () => {
     render(<InlineActivity activities={[]} thinking={'reasoning text'} />)
-    expect(screen.getByRole('button', { name: /thinking/i })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: /thinking/i })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
   })
 })

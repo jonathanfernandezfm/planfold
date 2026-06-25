@@ -19,7 +19,9 @@ export function ContextMenuSubTrigger({
       {...props}
     >
       {children}
-      <span aria-hidden style={{ opacity: 0.4, paddingLeft: '8px' }}>›</span>
+      <span aria-hidden style={{ opacity: 0.4, paddingLeft: '8px' }}>
+        ›
+      </span>
     </RC.SubTrigger>
   )
 }

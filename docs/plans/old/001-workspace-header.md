@@ -59,9 +59,9 @@ only a scroll container and the composer bar; no header element:
 export interface VaultEntry {
   path: string
   relPath: string
-  folder: string   // empty string when plan is at vault root
+  folder: string // empty string when plan is at vault root
   title: string
-  status: string   // 'todo' | 'doing' | 'done'
+  status: string // 'todo' | 'doing' | 'done'
 }
 ```
 
@@ -73,10 +73,10 @@ is `entries.find(e => e.path === selectedPath)`.
 ```typescript
 export interface PlanMeta {
   status: string
-  version?: number    // plan revision number, e.g. 3
-  repo?: string       // e.g. 'valannia/portal'
-  branch?: string     // e.g. 'feat/auth-context'
-  sources?: string[]  // context directories used during generation
+  version?: number // plan revision number, e.g. 3
+  repo?: string // e.g. 'valannia/portal'
+  branch?: string // e.g. 'feat/auth-context'
+  sources?: string[] // context directories used during generation
   [key: string]: unknown
 }
 ```
@@ -87,18 +87,18 @@ in `src/renderer/src/components/PlanDocument.tsx:6,25`.
 
 ### CSS variables already available (src/renderer/src/theme/global.css:3-28)
 
-| Variable | Value (light) | Use here |
-|---|---|---|
-| `--paper` | `#FCFBF9` | topbar background |
-| `--line` | `#EAE6DE` | borders |
-| `--ink` | `#1E1B17` | breadcrumb plan title |
-| `--ink-soft` | `#6B655C` | breadcrumb folder, chip text |
-| `--accent` | `#5B53E0` | unused here |
-| `--doing` | `#E9A23B` | doing status dot |
-| `--done` | `#4CA06A` | done status dot |
-| `--todo` | `#9A948A` | todo status dot |
-| `--ui` | `'Hanken Grotesk',...` | all UI text |
-| `--mono` | `'JetBrains Mono',...` | chip text |
+| Variable     | Value (light)          | Use here                     |
+| ------------ | ---------------------- | ---------------------------- |
+| `--paper`    | `#FCFBF9`              | topbar background            |
+| `--line`     | `#EAE6DE`              | borders                      |
+| `--ink`      | `#1E1B17`              | breadcrumb plan title        |
+| `--ink-soft` | `#6B655C`              | breadcrumb folder, chip text |
+| `--accent`   | `#5B53E0`              | unused here                  |
+| `--doing`    | `#E9A23B`              | doing status dot             |
+| `--done`     | `#4CA06A`              | done status dot              |
+| `--todo`     | `#9A948A`              | todo status dot              |
+| `--ui`       | `'Hanken Grotesk',...` | all UI text                  |
+| `--mono`     | `'JetBrains Mono',...` | chip text                    |
 
 No `.topbar`, `.crumb`, `.pill`, or `.chip` classes exist yet.
 
@@ -131,22 +131,24 @@ presentational component that uses existing CSS variables.
 
 ## Commands you will need
 
-| Purpose   | Command                            | Expected on success |
-|-----------|------------------------------------|---------------------|
-| Typecheck | `pnpm typecheck`                   | exit 0, no errors   |
-| Tests     | `pnpm test`                        | all pass            |
-| Lint      | `pnpm lint`                        | exit 0              |
+| Purpose   | Command          | Expected on success |
+| --------- | ---------------- | ------------------- |
+| Typecheck | `pnpm typecheck` | exit 0, no errors   |
+| Tests     | `pnpm test`      | all pass            |
+| Lint      | `pnpm lint`      | exit 0              |
 
 Run these from the repo root (`E:\development\projects\planfold`).
 
 ## Scope
 
 **In scope** (the only files you should modify or create):
+
 - `src/renderer/src/components/WorkspaceHeader.tsx` (create)
 - `src/renderer/src/theme/global.css` (add CSS classes)
 - `src/renderer/src/App.tsx` (import and render the header)
 
 **Out of scope** (do NOT touch):
+
 - `src/shared/plan-format/types.ts` — `PlanMeta` already has all needed fields
 - `src/renderer/src/components/PlanDocument.tsx` — the header is App-level, not document-level
 - `src/renderer/src/components/StreamingPlanView.tsx` — keep streaming view unchanged
@@ -180,8 +182,16 @@ the `.newplan` rules** (around line 100) and **before** the `.streaming` block.
   flex-wrap: nowrap;
   overflow: hidden;
 }
-.crumb { color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.crumb b { color: var(--ink); font-weight: 500; }
+.crumb {
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb b {
+  color: var(--ink);
+  font-weight: 500;
+}
 .pill {
   flex: 0 0 auto;
   font-size: 11.5px;
@@ -195,7 +205,12 @@ the `.newplan` rules** (around line 100) and **before** the `.streaming` block.
   background: var(--card);
   color: var(--ink-soft);
 }
-.pill .s { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.pill .s {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
 .chip {
   flex: 0 0 auto;
   font-size: 11.5px;
@@ -206,7 +221,9 @@ the `.newplan` rules** (around line 100) and **before** the `.streaming` block.
   font-family: var(--mono);
   white-space: nowrap;
 }
-.topbar-spacer { flex: 1; }
+.topbar-spacer {
+  flex: 1;
+}
 ```
 
 **Verify**: `pnpm typecheck` → exit 0 (CSS changes don't affect TS, but run it
@@ -225,16 +242,10 @@ import type { VaultEntry } from '@shared/ipc'
 const STATUS_COLORS: Record<string, string> = {
   doing: 'var(--doing)',
   done: 'var(--done)',
-  todo: 'var(--todo)',
+  todo: 'var(--todo)'
 }
 
-export function WorkspaceHeader({
-  entry,
-  raw,
-}: {
-  entry: VaultEntry
-  raw: string
-}): JSX.Element {
+export function WorkspaceHeader({ entry, raw }: { entry: VaultEntry; raw: string }): JSX.Element {
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
   const dotColor = STATUS_COLORS[entry.status] ?? STATUS_COLORS.todo
@@ -256,9 +267,7 @@ export function WorkspaceHeader({
         {entry.status}
       </span>
 
-      {meta.version != null && (
-        <span className="chip">v{meta.version}</span>
-      )}
+      {meta.version != null && <span className="chip">v{meta.version}</span>}
 
       <span className="topbar-spacer" />
 
@@ -285,11 +294,11 @@ import { WorkspaceHeader } from './components/WorkspaceHeader'
 ```
 
 2. Derive the selected entry just before the `return` statement. The variable
-`entries` and `selectedPath` are already in scope. Insert this line after
-line 198 (`const composerMode: 'create' | 'revise' = ...`):
+   `entries` and `selectedPath` are already in scope. Insert this line after
+   line 198 (`const composerMode: 'create' | 'revise' = ...`):
 
 ```tsx
-const selectedEntry = selectedPath ? entries.find((e) => e.path === selectedPath) ?? null : null
+const selectedEntry = selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null
 ```
 
 3. Inside the JSX, the `<main className="stage">` currently looks like:
@@ -308,9 +317,7 @@ rendered only when `selectedEntry` is non-null:
 
 ```tsx
 <main className="stage">
-  {selectedEntry && (
-    <WorkspaceHeader entry={selectedEntry} raw={raw} />
-  )}
+  {selectedEntry && <WorkspaceHeader entry={selectedEntry} raw={raw} />}
   <div className="stage-scroll">
     {isStreaming ? (
       <StreamingPlanView

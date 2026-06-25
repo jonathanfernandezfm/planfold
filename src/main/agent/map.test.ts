@@ -31,7 +31,11 @@ describe('mapClaudeEvent thinking', () => {
   it('maps a thinking_delta to a thinking event', () => {
     const line = {
       type: 'stream_event',
-      event: { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: 'considering…' } }
+      event: {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'thinking_delta', thinking: 'considering…' }
+      }
     }
     expect(mapClaudeEvent(line)).toEqual([{ type: 'thinking', text: 'considering…' }])
   })

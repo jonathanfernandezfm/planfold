@@ -18,8 +18,18 @@ export function BlockShell({
             align="end"
             onAsk={onAsk}
             trigger={
-              <button type="button" className="block-ask-btn" aria-label="Ask AI to change this section">
-                <Spark width={12} height={12} aria-hidden style={{ display:'inline-block', verticalAlign:'-1px' }} /> Ask AI
+              <button
+                type="button"
+                className="block-ask-btn"
+                aria-label="Ask AI to change this section"
+              >
+                <Spark
+                  width={12}
+                  height={12}
+                  aria-hidden
+                  style={{ display: 'inline-block', verticalAlign: '-1px' }}
+                />{' '}
+                Ask AI
               </button>
             }
           />

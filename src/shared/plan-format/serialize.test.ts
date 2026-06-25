@@ -54,7 +54,10 @@ describe('serializeBody', () => {
 
 describe('serializePlan', () => {
   it('emits frontmatter + body', () => {
-    const doc: PlanDoc = { meta: { status: 'doing' }, blocks: [{ kind: 'prose', markdown: '# Title' }] }
+    const doc: PlanDoc = {
+      meta: { status: 'doing' },
+      blocks: [{ kind: 'prose', markdown: '# Title' }]
+    }
     const out = serializePlan(doc)
     expect(out).toContain('status: doing')
     expect(out.trimStart().startsWith('---')).toBe(true)

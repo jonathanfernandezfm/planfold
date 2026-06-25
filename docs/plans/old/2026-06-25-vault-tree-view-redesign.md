@@ -15,12 +15,14 @@
 ## Current State
 
 ### Files in scope
+
 - `package.json` / `package-lock.json` — add `iconoir-react` (via `npm install`).
 - `src/renderer/src/components/VaultTree.tsx` — render icons, restructure chevron span.
 - `src/renderer/src/components/VaultTree.test.tsx` — one assertion update + new icon-presence assertions.
 - `src/renderer/src/theme/global.css` — restyle the tree section.
 
 ### Files explicitly OUT of scope — do not touch
+
 - `src/renderer/src/ui/**` (the `@ui` wrapper layer is fine as-is; do NOT create an icon wrapper there).
 - `src/renderer/src/App.tsx` and `App.test.tsx` — the rail's "+ New plan" button lives here. It is **out of scope** except for the single, clearly-guarded optional step in Task 5. Do not restyle the rail, brand, or resizer.
 - Any other component, `Composer`, `blocks/**`, IPC, or main-process code.
@@ -82,9 +84,11 @@ The current tree CSS lives in `src/renderer/src/theme/global.css`. The relevant 
 - Lines 153–168: `/* tree breathing room + collapse */` block — `.tree`, `.folder-toggle`, `.chev`, `.chev.closed`, `.folder-count`, `.trow`, `.trow:hover`, `.trow.on`, `.trow.folder`, `.children`.
 
 ### Theme tokens available (from `:root` in global.css, lines 3–8)
+
 `--paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE; --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB; --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A; --ui:'Inter'…; --mono:'JetBrains Mono'…`. Use these tokens, never hard-coded hexes for the same colors.
 
 ### Verification commands (these are the gates for every task)
+
 ```bash
 npm test -- src/renderer/src/components/VaultTree.test.tsx   # focused
 npm test            # full suite
@@ -102,6 +106,7 @@ npm run dev         # manual visual check (Task 5)
 - [ ] **Step 1: Install iconoir-react**
 
 Run:
+
 ```bash
 npm install iconoir-react
 ```
@@ -166,7 +171,9 @@ In the same row, replace the `⋯` text content of the `trow-more` Button with t
   size="icon"
   className="trow-more"
   aria-label={`Actions for ${e.title}`}
-  onClick={(ev) => { /* keep existing dispatch-contextmenu body unchanged */ }}
+  onClick={(ev) => {
+    /* keep existing dispatch-contextmenu body unchanged */
+  }}
 >
   <MoreHoriz width={16} height={16} aria-hidden />
 </Button>
@@ -174,7 +181,7 @@ In the same row, replace the `⋯` text content of the `trow-more` Button with t
 
 - [ ] **Step 4: Replace the folder chevron glyph and add a folder icon**
 
-In `renderFolder`, inside the `folder-toggle` Button, replace the `▾` chevron span and add a `Folder` icon. Keep the `'chev' + (isCollapsed ? ' closed' : '')` className logic — only the span's *content* changes from text to an icon:
+In `renderFolder`, inside the `folder-toggle` Button, replace the `▾` chevron span and add a `Folder` icon. Keep the `'chev' + (isCollapsed ? ' closed' : '')` className logic — only the span's _content_ changes from text to an icon:
 
 ```tsx
 <Button type="button" variant="ghost" className="folder-toggle" aria-label={`Toggle ${node.name}`}>
@@ -229,22 +236,91 @@ Find the block starting at `/* tree organize */` (around line 105). Replace from
 
 ```css
 /* tree organize */
-.tree-root { min-height:6px; }
-.trow-main { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
-  text-align:left; cursor:pointer; font-family:var(--ui); font-size:13px; color:var(--ink); padding:0; }
-.row-icon { flex:0 0 auto; color:var(--ink-soft); opacity:.85; }
-.folder-icon { color:var(--accent); opacity:.9; }
-.trow-more { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-  padding:0 4px; color:var(--ink-soft); opacity:0; transition:opacity .12s; border-radius:6px; }
-.trow-more:hover { color:var(--ink); }
-.trow:hover .trow-more { opacity:1; }
-.menu-sub-label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); padding:2px 9px; }
-.rename-input { width:100%; font-family:var(--ui); font-size:13px; padding:5px 8px; border:1px solid var(--accent);
-  border-radius:7px; background:#fff; }
-.newfolder { display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:10px 8px 0; padding:5px 8px;
-  font-size:12px; color:var(--ink-soft); background:none; border:none; border-radius:7px; transition:background .12s, color .12s; }
-.newfolder:hover { background:#F1EEE8; color:var(--ink); }
-.newfolder svg { color:var(--ink-soft); }
+.tree-root {
+  min-height: 6px;
+}
+.trow-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+  padding: 0;
+}
+.row-icon {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+  opacity: 0.85;
+}
+.folder-icon {
+  color: var(--accent);
+  opacity: 0.9;
+}
+.trow-more {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.12s;
+  border-radius: 6px;
+}
+.trow-more:hover {
+  color: var(--ink);
+}
+.trow:hover .trow-more {
+  opacity: 1;
+}
+.menu-sub-label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+  padding: 2px 9px;
+}
+.rename-input {
+  width: 100%;
+  font-family: var(--ui);
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: #fff;
+}
+.newfolder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin: 10px 8px 0;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  border-radius: 7px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.newfolder:hover {
+  background: #f1eee8;
+  color: var(--ink);
+}
+.newfolder svg {
+  color: var(--ink-soft);
+}
 ```
 
 - [ ] **Step 2: Replace the `/* tree breathing room + collapse */` block**
@@ -253,45 +329,137 @@ Find the block starting at `/* tree breathing room + collapse */` (around line 1
 
 ```css
 /* tree breathing room + collapse */
-.tree { display:flex; flex-direction:column; gap:1px; padding:8px 0; }
-.tree > .folder-group { margin-top:2px; }
-.children > .folder-group { margin-top:1px; }
-.folder-toggle { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
-  cursor:pointer; padding:0; font:inherit; color:var(--ink); text-align:left; }
-.chev { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; width:14px; height:14px;
-  color:var(--ink-soft); transform:rotate(90deg); transition:transform .15s ease; }
-.chev.closed { transform:rotate(0deg); }
-.folder-count { font-family:var(--mono); font-size:10.5px; color:#a8a299; padding-right:4px; }
-.trow { position:relative; display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:8px;
-  font-size:13px; color:var(--ink); background:none; border:none; width:100%; text-align:left;
-  cursor:pointer; font-family:var(--ui); transition:background .12s; }
-.trow:hover { background:#F1EEE8; }
-.trow.on { background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
-.trow.on .name { color:var(--accent); font-weight:500; }
-.trow.folder { font-weight:600; cursor:default; }
+.tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 0;
+}
+.tree > .folder-group {
+  margin-top: 2px;
+}
+.children > .folder-group {
+  margin-top: 1px;
+}
+.folder-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--ink-soft);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+.chev.closed {
+  transform: rotate(0deg);
+}
+.folder-count {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: #a8a299;
+  padding-right: 4px;
+}
+.trow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+  transition: background 0.12s;
+}
+.trow:hover {
+  background: #f1eee8;
+}
+.trow.on {
+  background: var(--accent-soft);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.trow.on .name {
+  color: var(--accent);
+  font-weight: 500;
+}
+.trow.folder {
+  font-weight: 600;
+  cursor: default;
+}
 
 /* indentation + guide line for nested rows */
-.children { position:relative; margin-left:15px; padding-left:9px; margin-top:0;
-  border-left:1px solid var(--line); overflow:hidden; }
+.children {
+  position: relative;
+  margin-left: 15px;
+  padding-left: 9px;
+  margin-top: 0;
+  border-left: 1px solid var(--line);
+  overflow: hidden;
+}
 
 /* smooth expand/collapse (Radix Collapsible) */
-.children[data-state='open'] { animation:tree-expand 160ms ease-out; }
-.children[data-state='closed'] { animation:tree-collapse 140ms ease-out; }
+.children[data-state='open'] {
+  animation: tree-expand 160ms ease-out;
+}
+.children[data-state='closed'] {
+  animation: tree-collapse 140ms ease-out;
+}
 @keyframes tree-expand {
-  from { height:0; opacity:.4; }
-  to { height:var(--radix-collapsible-content-height); opacity:1; }
+  from {
+    height: 0;
+    opacity: 0.4;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
 }
 @keyframes tree-collapse {
-  from { height:var(--radix-collapsible-content-height); opacity:1; }
-  to { height:0; opacity:.4; }
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0.4;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chev, .trow, .trow-more { transition:none; }
-  .children[data-state='open'], .children[data-state='closed'] { animation:none; }
+  .chev,
+  .trow,
+  .trow-more {
+    transition: none;
+  }
+  .children[data-state='open'],
+  .children[data-state='closed'] {
+    animation: none;
+  }
 }
 ```
 
 > Notes for the executor:
+>
 > - The `--radix-collapsible-content-height` CSS var is provided automatically by Radix `CollapsibleContent` — do not set it yourself.
 > - `box-shadow:inset 2px 0 0 var(--accent)` gives the selected row a subtle left accent bar in the warm palette (no neutral grays).
 > - The unit tests render `VaultTree` without importing `global.css`, so these animations do **not** affect Radix's mount/unmount behavior in jsdom (Radix `Presence` sees no animation and removes content immediately). Do not "fix" the collapse test for animation — it should already pass.
@@ -301,7 +469,9 @@ Find the block starting at `/* tree breathing room + collapse */` (around line 1
 If you want plan-row icons to echo their status color (nice-to-have, keep subtle), add after `.row-icon`:
 
 ```css
-.trow:hover .row-icon { opacity:1; }
+.trow:hover .row-icon {
+  opacity: 1;
+}
 ```
 
 Skip if it doesn't improve the look. Do not add per-status icon colors that fight the existing `.rstat` dots.
@@ -333,12 +503,12 @@ fireEvent.click(screen.getByRole('button', { name: 'New folder' }))
 Add this test inside the `describe('VaultTree', ...)` block:
 
 ```tsx
-  it('renders folder and file icons', () => {
-    const { container } = render(<VaultTree {...base} />)
-    // file icon on a plan row, folder icon on a folder row
-    expect(container.querySelector('.trow-main .row-icon')).toBeInTheDocument()
-    expect(container.querySelector('.folder-toggle .folder-icon')).toBeInTheDocument()
-  })
+it('renders folder and file icons', () => {
+  const { container } = render(<VaultTree {...base} />)
+  // file icon on a plan row, folder icon on a folder row
+  expect(container.querySelector('.trow-main .row-icon')).toBeInTheDocument()
+  expect(container.querySelector('.folder-toggle .folder-icon')).toBeInTheDocument()
+})
 ```
 
 > Why query by class, not role: iconoir icons are decorative (`aria-hidden`), so they have no accessible role/name — class selectors are the correct, stable hook here.
@@ -374,6 +544,7 @@ npm run dev
 ```
 
 Confirm in the left rail:
+
 - Plan rows show a small file icon, the title, and the status pill; hovering reveals the `⋯` (MoreHoriz) actions icon.
 - Folders show a rotating chevron (points down when open, right when collapsed) + a folder icon in the indigo accent; the chevron animates on toggle.
 - Nested rows are indented with a faint vertical guide line down the left.
@@ -390,7 +561,7 @@ Only for visual consistency, and only if the tree result looks good. In `src/ren
 ```tsx
 import { Plus } from 'iconoir-react'
 // ...
-<Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
+;<Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
   <Plus width={14} height={14} aria-hidden />
   New plan
 </Button>

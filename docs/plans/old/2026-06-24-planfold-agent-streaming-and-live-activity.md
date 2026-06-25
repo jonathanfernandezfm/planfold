@@ -73,6 +73,7 @@ src/
 ## Task 1: Shared agent + IPC contracts
 
 **Files:**
+
 - Create: `src/shared/agent.ts`
 - Modify: `src/shared/ipc.ts`
 
@@ -107,17 +108,22 @@ export interface AgentEventMessage {
 - [ ] **Step 2: Extend `src/shared/ipc.ts`**
 
 Add the import at the top:
+
 ```ts
 import type { GenerateRequest, AgentEventMessage } from './agent'
 ```
+
 Add these methods to the `PlanfoldApi` interface (after `writePlan`):
+
 ```ts
   startGeneration(req: GenerateRequest): Promise<string>
   cancelGeneration(runId: string): Promise<void>
   onAgentEvent(callback: (message: AgentEventMessage) => void): () => void
   savePlan(title: string, raw: string): Promise<string>
 ```
+
 Add these channels to the `IPC` object (after `writePlan`):
+
 ```ts
   startGeneration: 'agent:start',
   cancelGeneration: 'agent:cancel',
@@ -142,6 +148,7 @@ git commit -m "feat(ipc): add agent streaming + savePlan contracts"
 ## Task 2: Claude event mapper
 
 **Files:**
+
 - Create: `src/main/agent/map.ts`, `src/main/agent/map.test.ts`, `src/main/agent/fixtures/sample-stream.jsonl`
 
 - [ ] **Step 1: Create the fixture `src/main/agent/fixtures/sample-stream.jsonl`**
@@ -299,6 +306,7 @@ git commit -m "feat(agent): map claude stream-json events to AgentEvents"
 ## Task 3: Line buffer
 
 **Files:**
+
 - Create: `src/main/agent/line-buffer.ts`, `src/main/agent/line-buffer.test.ts`
 
 stdout arrives in arbitrary chunks; this reassembles complete newline-delimited lines and holds the trailing partial.
@@ -378,6 +386,7 @@ git commit -m "feat(agent): add stdout line buffer"
 ## Task 4: Agent runner + plan contract
 
 **Files:**
+
 - Create: `src/main/agent/runner.ts`, `src/main/agent/runner.test.ts`, `src/main/agent/plan-contract.md`
 
 The runner spawns `claude`, pipes stdout through the line buffer + mapper, and calls `onEvent`. `spawn` is injectable so the unit test drives a fake child process with no real CLI.
@@ -394,8 +403,8 @@ document in a code fence.
 Begin with YAML frontmatter, then the plan body:
 
 ---
-status: doing
----
+
+## status: doing
 
 # <Short imperative title>
 
@@ -405,17 +414,18 @@ Then write the plan using these constructs:
 - For a genuine decision with alternatives, use a fork block:
 
 :::fork{q="The decision question?"}
+
 - option(id=short-id) First approach — one-line tradeoff
 - option(id=other-id, selected) Recommended approach — one-line tradeoff
 - option(id=third-id) Third approach — one-line tradeoff
-why: one sentence explaining the recommended choice
-:::
+  why: one sentence explaining the recommended choice
+  :::
 
 - For a simple flow or relationship, use a diagram block (arrow-separated nodes; mark
   the key node with a trailing asterisk):
 
 :::diagram{kind=flow}
-Input -> Transformer* -> Output
+Input -> Transformer\* -> Output
 :::
 
 - For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:
@@ -478,18 +488,26 @@ describe('runAgent', () => {
   it('passes the expected claude flags and cwd', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'T', contextDir: '/repo' }, () => {}, { spawn: spawn as never, contractPath: '/c.md' })
+    runAgent({ task: 'T', contextDir: '/repo' }, () => {}, {
+      spawn: spawn as never,
+      contractPath: '/c.md'
+    })
 
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('claude')
     expect(args).toEqual([
-      '-p', 'T',
-      '--output-format', 'stream-json',
+      '-p',
+      'T',
+      '--output-format',
+      'stream-json',
       '--verbose',
       '--include-partial-messages',
-      '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Read,Grep,Glob',
-      '--append-system-prompt-file', '/c.md'
+      '--permission-mode',
+      'dontAsk',
+      '--allowedTools',
+      'Read,Grep,Glob',
+      '--append-system-prompt-file',
+      '/c.md'
     ])
     expect(opts).toEqual({ cwd: '/repo' })
   })
@@ -537,13 +555,18 @@ export function runAgent(
   const contractPath = deps.contractPath ?? join(__dirname, 'plan-contract.md')
 
   const args = [
-    '-p', req.task,
-    '--output-format', 'stream-json',
+    '-p',
+    req.task,
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt-file', contractPath
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt-file',
+    contractPath
   ]
 
   const child = spawn('claude', args, { cwd: req.contextDir ?? process.cwd() })
@@ -590,6 +613,7 @@ git commit -m "feat(agent): add claude runner + plan contract"
 ## Task 5: Vault `uniquePlanPath`
 
 **Files:**
+
 - Modify: `src/main/vault.ts`, `src/main/vault.test.ts`
 
 Derives a collision-free `.md` path in the vault from a plan title.
@@ -597,6 +621,7 @@ Derives a collision-free `.md` path in the vault from a plan title.
 - [ ] **Step 1: Add the failing tests to `src/main/vault.test.ts`**
 
 Add this block (keep the existing tests; reuse the existing `dir` temp-dir setup):
+
 ```ts
 import { writeFileSync, existsSync } from 'fs'
 import { uniquePlanPath } from './vault'
@@ -629,6 +654,7 @@ Expected: FAIL — `uniquePlanPath` not exported.
 - [ ] **Step 3: Implement `uniquePlanPath` in `src/main/vault.ts`**
 
 Add at the end of the file:
+
 ```ts
 function slugify(title: string): string {
   const slug = title
@@ -659,6 +685,7 @@ async function fileExists(path: string): Promise<boolean> {
   }
 }
 ```
+
 (`fs` and `join` are already imported at the top of `vault.ts` from Plan 1.)
 
 - [ ] **Step 4: Run the tests to verify they pass**
@@ -678,6 +705,7 @@ git commit -m "feat(vault): add uniquePlanPath"
 ## Task 6: Main process — register agent IPC + savePlan
 
 **Files:**
+
 - Modify: `src/main/index.ts`
 
 - [ ] **Step 1: Add imports near the top of `src/main/index.ts`**
@@ -687,6 +715,7 @@ import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } fro
 import { runAgent, type AgentHandle } from './agent/runner'
 import type { GenerateRequest } from '../shared/agent'
 ```
+
 (Replace the existing `./vault` import line with the one above; it adds `uniquePlanPath`.)
 
 - [ ] **Step 2: Add run tracking state below `let mainWindow`**
@@ -699,28 +728,28 @@ let runCounter = 0
 - [ ] **Step 3: Add these handlers inside `registerIpc()` (after the `writePlan` handler)**
 
 ```ts
-  ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
-    const runId = `run-${++runCounter}`
-    const handle = runAgent(req, (event) => {
-      mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
-      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-    })
-    runs.set(runId, handle)
-    return runId
+ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
+  const runId = `run-${++runCounter}`
+  const handle = runAgent(req, (event) => {
+    mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+    if (event.type === 'done' || event.type === 'error') runs.delete(runId)
   })
+  runs.set(runId, handle)
+  return runId
+})
 
-  ipcMain.handle(IPC.cancelGeneration, (_event, runId: string) => {
-    runs.get(runId)?.cancel()
-    runs.delete(runId)
-  })
+ipcMain.handle(IPC.cancelGeneration, (_event, runId: string) => {
+  runs.get(runId)?.cancel()
+  runs.delete(runId)
+})
 
-  ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    const path = await uniquePlanPath(dir, title)
-    await writePlan(path, raw)
-    return path
-  })
+ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
+  const dir = await readVaultDir(configPath())
+  if (!dir) throw new Error('No vault selected')
+  const path = await uniquePlanPath(dir, title)
+  await writePlan(path, raw)
+  return path
+})
 ```
 
 - [ ] **Step 4: Verify typecheck**
@@ -740,6 +769,7 @@ git commit -m "feat(main): wire agent generation IPC + savePlan"
 ## Task 7: Preload — expose the streaming API
 
 **Files:**
+
 - Modify: `src/preload/index.ts`
 
 - [ ] **Step 1: Replace `src/preload/index.ts`**
@@ -786,6 +816,7 @@ git commit -m "feat(preload): expose agent streaming + savePlan"
 ## Task 8: Streaming-tolerant split
 
 **Files:**
+
 - Create: `src/renderer/src/streaming/stable-pending.ts`, `src/renderer/src/streaming/stable-pending.test.ts`
 
 Keeps a half-written `:::` block out of the parsed region so `PlanDocument` never renders a broken fork mid-stream.
@@ -871,6 +902,7 @@ git commit -m "feat(renderer): add streaming-tolerant split"
 ## Task 9: `useGeneration` hook
 
 **Files:**
+
 - Create: `src/renderer/src/streaming/useGeneration.ts`, `src/renderer/src/streaming/useGeneration.test.ts`
 
 Subscribes to agent events, accumulates streamed text into `raw`, collects activities, and tracks status. One generation at a time, so events are not runId-filtered.
@@ -909,7 +941,10 @@ describe('useGeneration', () => {
     act(() => {
       emit({ runId: 'run-1', event: { type: 'text', text: '# A' } })
       emit({ runId: 'run-1', event: { type: 'text', text: ' B' } })
-      emit({ runId: 'run-1', event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'a.ts' } } })
+      emit({
+        runId: 'run-1',
+        event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'a.ts' } }
+      })
     })
     expect(result.current.raw).toBe('# A B')
     expect(result.current.activities).toHaveLength(1)
@@ -1006,6 +1041,7 @@ git commit -m "feat(renderer): add useGeneration hook"
 ## Task 10: LiveActivityCard
 
 **Files:**
+
 - Create: `src/renderer/src/components/LiveActivityCard.tsx`, `src/renderer/src/components/LiveActivityCard.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -1081,6 +1117,7 @@ git commit -m "feat(renderer): add LiveActivityCard"
 ## Task 11: DraftBar
 
 **Files:**
+
 - Create: `src/renderer/src/components/DraftBar.tsx`, `src/renderer/src/components/DraftBar.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -1166,6 +1203,7 @@ git commit -m "feat(renderer): add DraftBar"
 ## Task 12: NewPlanComposer
 
 **Files:**
+
 - Create: `src/renderer/src/components/NewPlanComposer.tsx`, `src/renderer/src/components/NewPlanComposer.test.tsx`
 
 - [ ] **Step 1: Write the failing test**
@@ -1244,6 +1282,7 @@ git commit -m "feat(renderer): add NewPlanComposer"
 ## Task 13: StreamingPlanView
 
 **Files:**
+
 - Create: `src/renderer/src/components/StreamingPlanView.tsx`, `src/renderer/src/components/StreamingPlanView.test.tsx`
 
 Composes the stable parsed document, the typing tail for any half-written block, the activity card, and the draft bar.
@@ -1262,7 +1301,13 @@ describe('StreamingPlanView', () => {
   it('renders stable prose and keeps a half-written fork in the typing tail', () => {
     const raw = '# Title\n\nintro paragraph\n\n:::fork{q="Q?"}\n- option(id=a) A'
     render(
-      <StreamingPlanView raw={raw} activities={activities} status="drafting" model="m" onCancel={() => {}} />
+      <StreamingPlanView
+        raw={raw}
+        activities={activities}
+        status="drafting"
+        model="m"
+        onCancel={() => {}}
+      />
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Title' })).toBeInTheDocument()
     // the unterminated fork is shown as raw typing-tail text, not parsed into options
@@ -1335,6 +1380,7 @@ git commit -m "feat(renderer): add StreamingPlanView"
 ## Task 14: App wiring + streaming styles
 
 **Files:**
+
 - Modify: `src/renderer/src/App.tsx`, `src/renderer/src/App.test.tsx`, `src/renderer/src/theme/global.css`
 
 Adds a **New plan** button that opens the composer; submitting starts generation and shows the streaming view; on completion the plan is saved to the vault and opened normally.
@@ -1342,41 +1388,172 @@ Adds a **New plan** button that opens the composer; submitting starts generation
 - [ ] **Step 1: Append streaming styles to `src/renderer/src/theme/global.css`**
 
 ```css
-.newplan { margin:8px 6px 0; display:flex; align-items:center; gap:8px; padding:8px 10px;
-  border:1px dashed var(--line); border-radius:9px; color:var(--ink-soft); font-size:12.5px;
-  font-weight:500; cursor:pointer; background:none; width:calc(100% - 12px); font-family:var(--ui); }
+.newplan {
+  margin: 8px 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  background: none;
+  width: calc(100% - 12px);
+  font-family: var(--ui);
+}
 
-.composer { max-width:640px; margin:60px auto; padding:0 24px; }
-.composer-title { font-family:var(--read); font-size:26px; margin:0 0 16px; }
-.composer-input { width:100%; min-height:120px; padding:14px; border:1px solid var(--line);
-  border-radius:12px; font-family:var(--read); font-size:16px; resize:vertical; background:#fff; }
-.composer-go { margin-top:14px; font-family:var(--ui); font-size:14px; font-weight:500;
-  padding:10px 16px; border:none; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; }
-.composer-go:disabled { opacity:.45; cursor:default; }
+.composer {
+  max-width: 640px;
+  margin: 60px auto;
+  padding: 0 24px;
+}
+.composer-title {
+  font-family: var(--read);
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+.composer-input {
+  width: 100%;
+  min-height: 120px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-family: var(--read);
+  font-size: 16px;
+  resize: vertical;
+  background: #fff;
+}
+.composer-go {
+  margin-top: 14px;
+  font-family: var(--ui);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.composer-go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
-.streaming { max-width:720px; width:100%; padding:24px 28px 96px; }
-.typing-tail { font-family:var(--mono); font-size:13px; color:#46413a; white-space:pre-wrap;
-  background:#F6F4EF; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:6px 0; }
-.cursor { display:inline-block; width:2px; height:15px; background:var(--accent); vertical-align:-2px;
-  margin-left:1px; animation:blink 1s steps(2) infinite; }
-@keyframes blink { 50% { opacity:0; } }
+.streaming {
+  max-width: 720px;
+  width: 100%;
+  padding: 24px 28px 96px;
+}
+.typing-tail {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #46413a;
+  white-space: pre-wrap;
+  background: #f6f4ef;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 6px 0;
+}
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 15px;
+  background: var(--accent);
+  vertical-align: -2px;
+  margin-left: 1px;
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
 
-.actcard { margin:12px 0; border:1px solid #E7E4F4; border-radius:13px;
-  background:linear-gradient(180deg,#FBFAFF,#F6F4FE); padding:13px 14px; max-width:440px; }
-.trail { display:flex; flex-direction:column; gap:5px; }
-.act { display:flex; align-items:center; gap:8px; font-size:12px; }
-.act.done { color:#9a958c; } .act.now { color:#37327a; font-weight:500; }
-.act-kind { text-transform:uppercase; letter-spacing:.05em; font-size:10px; opacity:.7; }
-.act-detail { font-family:var(--mono); font-size:11px; }
+.actcard {
+  margin: 12px 0;
+  border: 1px solid #e7e4f4;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fbfaff, #f6f4fe);
+  padding: 13px 14px;
+  max-width: 440px;
+}
+.trail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.act.done {
+  color: #9a958c;
+}
+.act.now {
+  color: #37327a;
+  font-weight: 500;
+}
+.act-kind {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+  opacity: 0.7;
+}
+.act-detail {
+  font-family: var(--mono);
+  font-size: 11px;
+}
 
-.draftbar { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; margin-top:18px;
-  padding:9px 4px; border-top:1px solid var(--line); background:var(--paper); font-size:12px; color:var(--ink-soft); }
-.draftbar .g { width:7px; height:7px; border-radius:50%; background:var(--doing); }
-.draft-label { flex:0 0 auto; }
-.modelchip { margin-left:auto; font-family:var(--mono); font-size:11px; color:#37327a;
-  background:var(--accent-soft); border:1px solid #ddd9f6; border-radius:7px; padding:3px 8px; }
-.btn.stop { font-family:var(--ui); font-size:12px; font-weight:500; padding:5px 11px; border-radius:8px;
-  border:1px solid #eccaca; background:#fff; color:#a23b3b; cursor:pointer; }
+.draftbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 9px 4px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.draftbar .g {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--doing);
+}
+.draft-label {
+  flex: 0 0 auto;
+}
+.modelchip {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #37327a;
+  background: var(--accent-soft);
+  border: 1px solid #ddd9f6;
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.btn.stop {
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #eccaca;
+  background: #fff;
+  color: #a23b3b;
+  cursor: pointer;
+}
 ```
 
 - [ ] **Step 2: Replace `src/renderer/src/App.test.tsx`**
@@ -1428,13 +1605,19 @@ describe('App generation flow', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }))
 
-    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledWith({ task: 'migrate auth', contextDir: '/v' }))
+    await waitFor(() =>
+      expect(api.startGeneration).toHaveBeenCalledWith({ task: 'migrate auth', contextDir: '/v' })
+    )
 
     act_emit({ runId: 'run-1', event: { type: 'text', text: '# Migrate auth\n' } })
-    expect(await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })
+    ).toBeInTheDocument()
 
     act_emit({ runId: 'run-1', event: { type: 'done', ok: true } })
-    await waitFor(() => expect(api.savePlan).toHaveBeenCalledWith('Migrate auth', '# Migrate auth\n'))
+    await waitFor(() =>
+      expect(api.savePlan).toHaveBeenCalledWith('Migrate auth', '# Migrate auth\n')
+    )
   })
 })
 
@@ -1601,9 +1784,11 @@ Requires the `claude` CLI installed and authenticated (run `claude --version` fi
 - [ ] **Step 1: Sanity-check the CLI stream format**
 
 Run:
+
 ```bash
 claude -p "Say hello in one short sentence." --output-format stream-json --verbose --include-partial-messages
 ```
+
 Expected: newline-delimited JSON; you see `stream_event` lines with `content_block_delta` → `text_delta`, and a final `result` line. If field names differ from `src/main/agent/fixtures/sample-stream.jsonl`, update the fixture **and** `map.ts` together and re-run `npx vitest run src/main/agent/map.test.ts`.
 
 - [ ] **Step 2: Launch the app**
@@ -1614,10 +1799,11 @@ Expected: the Planfold window opens; choose the `examples/vault` folder if not a
 - [ ] **Step 3: Drive a real generation**
 
 1. Click **+ New plan**.
-2. Type a task, e.g., *"Plan adding a rate-limit middleware to the Express API."*
+2. Type a task, e.g., _"Plan adding a rate-limit middleware to the Express API."_
 3. Click **Generate plan**.
 
 Confirm:
+
 - Prose streams into the document with the reading typography as the agent writes.
 - A half-written `:::fork` (if any) appears in the monospace typing tail, then snaps into a rendered fork once closed.
 - The **live activity card** shows tool activity (e.g., `read`/`grep` with a path) while drafting.
@@ -1635,6 +1821,7 @@ Expected: it contains valid Planfold-format markdown (frontmatter + `#` title + 
 git add -A
 git commit -m "chore(agent): reconcile stream fixture with live claude output"
 ```
+
 (If Step 1 required no changes, skip this commit.)
 
 ---
@@ -1642,6 +1829,7 @@ git commit -m "chore(agent): reconcile stream fixture with live claude output"
 ## Self-Review
 
 **Spec coverage (against §3 live-agent transparency, §6 Agent Runner, §7 PlanGenerationController/DraftBar):**
+
 - Drive local `claude` CLI headlessly with streaming → Tasks 4, 6. ✓
 - Normalized event stream (text/activity/done/error) decoupling renderer from backend → Tasks 1–2. ✓
 - Stream text into the existing renderer as it writes → Tasks 9, 13, 14 (append to `raw`; `PlanDocument` re-parses). ✓

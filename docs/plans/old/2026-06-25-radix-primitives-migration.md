@@ -13,16 +13,19 @@
 ## Current Component Map
 
 **Already Radix-backed:**
+
 - `src/renderer/src/ui/DropdownMenu.tsx`
 - `src/renderer/src/ui/ContextMenu.tsx`
 - `src/renderer/src/ui/Dialog.tsx`
 - `src/renderer/src/ui/Tooltip.tsx`
 
 **Needs Radix foundation changes:**
+
 - `src/renderer/src/ui/Button.tsx` currently renders a native `<button>`.
 - No `@ui` wrappers exist for Radix `Primitive`, `Popover`, `Collapsible`, `ToggleGroup`, `Checkbox`, `Label`, text input, or textarea.
 
 **Feature components with native/custom controls:**
+
 - `src/renderer/src/App.tsx`: native buttons for vault picking and new plan.
 - `src/renderer/src/components/Composer.tsx`: native textarea, custom context popover, native send/remove/add buttons.
 - `src/renderer/src/components/VaultTree.tsx`: native rename inputs, native row/action buttons, custom fixed context menu, custom folder collapse state UI.
@@ -41,6 +44,7 @@ npm install @radix-ui/react-primitive@^2.1.6 @radix-ui/react-popover@^1.1.17 @ra
 ```
 
 Existing Radix packages already present:
+
 - `@radix-ui/react-context-menu`
 - `@radix-ui/react-dialog`
 - `@radix-ui/react-dropdown-menu`
@@ -49,6 +53,7 @@ Existing Radix packages already present:
 ## Task 1: Extend `@ui` with missing Radix primitive wrappers
 
 **Files:**
+
 - Modify: `package.json` and `package-lock.json` via `npm install`
 - Modify: `src/renderer/src/ui/Button.tsx`
 - Modify: `src/renderer/src/ui/Button.test.tsx`
@@ -74,6 +79,7 @@ Existing Radix packages already present:
 - [ ] **Step 1: Install missing Radix packages**
 
 Run:
+
 ```bash
 npm install @radix-ui/react-primitive@^2.1.6 @radix-ui/react-popover@^1.1.17 @radix-ui/react-collapsible@^1.1.14 @radix-ui/react-toggle-group@^1.1.13 @radix-ui/react-checkbox@^1.3.5 @radix-ui/react-label@^2.1.10
 ```
@@ -85,19 +91,20 @@ Expected: `package.json` gains the six packages and `npm` exits successfully.
 Append this test to `src/renderer/src/ui/Button.test.tsx`:
 
 ```tsx
-  it('supports Radix asChild composition', () => {
-    render(
-      <Button asChild>
-        <a href="#plan">Open plan</a>
-      </Button>
-    )
-    const link = screen.getByRole('link', { name: 'Open plan' })
-    expect(link).toHaveAttribute('href', '#plan')
-    expect(link.className).toContain('inline-flex')
-  })
+it('supports Radix asChild composition', () => {
+  render(
+    <Button asChild>
+      <a href="#plan">Open plan</a>
+    </Button>
+  )
+  const link = screen.getByRole('link', { name: 'Open plan' })
+  expect(link).toHaveAttribute('href', '#plan')
+  expect(link.className).toContain('inline-flex')
+})
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/Button.test.tsx
 ```
@@ -134,8 +141,7 @@ const button = cva(
 )
 
 export interface ButtonProps
-  extends React.ComponentPropsWithoutRef<typeof Primitive.button>,
-    VariantProps<typeof button> {}
+  extends React.ComponentPropsWithoutRef<typeof Primitive.button>, VariantProps<typeof button> {}
 
 export const Button = forwardRef<React.ElementRef<typeof Primitive.button>, ButtonProps>(
   function Button({ className, variant, size, type = 'button', ...props }, ref) {
@@ -152,6 +158,7 @@ export const Button = forwardRef<React.ElementRef<typeof Primitive.button>, Butt
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/Button.test.tsx
 ```
@@ -167,8 +174,7 @@ import { forwardRef } from 'react'
 import { Primitive } from '@radix-ui/react-primitive'
 import { cn } from './lib/cn'
 
-export interface TextFieldProps
-  extends React.ComponentPropsWithoutRef<typeof Primitive.input> {}
+export interface TextFieldProps extends React.ComponentPropsWithoutRef<typeof Primitive.input> {}
 
 export const TextField = forwardRef<React.ElementRef<typeof Primitive.input>, TextFieldProps>(
   function TextField({ className, ...props }, ref) {
@@ -210,8 +216,7 @@ import { forwardRef } from 'react'
 import { Primitive } from '@radix-ui/react-primitive'
 import { cn } from './lib/cn'
 
-export interface TextareaProps
-  extends React.ComponentPropsWithoutRef<typeof Primitive.textarea> {}
+export interface TextareaProps extends React.ComponentPropsWithoutRef<typeof Primitive.textarea> {}
 
 export const Textarea = forwardRef<React.ElementRef<typeof Primitive.textarea>, TextareaProps>(
   function Textarea({ className, ...props }, ref) {
@@ -248,6 +253,7 @@ describe('Textarea', () => {
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/TextField.test.tsx src/renderer/src/ui/Textarea.test.tsx
 ```
@@ -316,6 +322,7 @@ describe('Popover', () => {
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/Popover.test.tsx
 ```
@@ -359,6 +366,7 @@ describe('Collapsible', () => {
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/Collapsible.test.tsx
 ```
@@ -417,6 +425,7 @@ describe('ToggleGroup', () => {
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/ToggleGroup.test.tsx
 ```
@@ -494,6 +503,7 @@ export function Label({
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/Checkbox.test.tsx
 ```
@@ -571,6 +581,7 @@ describe('ui barrel', () => {
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui
 npm run typecheck
@@ -588,6 +599,7 @@ git commit -m "feat(ui): add missing Radix primitive wrappers"
 ## Task 2: Migrate simple feature components to `@ui`
 
 **Files:**
+
 - Modify: `src/renderer/src/App.tsx`
 - Modify: `src/renderer/src/App.test.tsx`
 - Modify: `src/renderer/src/components/DraftBar.tsx`
@@ -634,6 +646,7 @@ expect(screen.getByRole('button', { name: /thinking/i })).toHaveAttribute('aria-
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/components/blocks/TaskList.test.tsx src/renderer/src/components/InlineActivity.test.tsx
 ```
@@ -726,7 +739,11 @@ export function InlineActivity({
   const summary = current ? `${current.kind} ${current.detail || current.tool}` : 'thinking…'
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className={'inline-activity' + (open ? ' open' : '')}>
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className={'inline-activity' + (open ? ' open' : '')}
+    >
       <CollapsibleTrigger className="ia-line">
         <span className="ia-spark">✦</span>
         <span className="ia-summary">{summary}</span>
@@ -858,25 +875,26 @@ import { Primitive } from '@ui'
 Replace the outer editable `<div>` with:
 
 ```tsx
-    <Primitive.div
-      ref={ref}
-      className="prose editable-inline"
-      contentEditable
-      suppressContentEditableWarning
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          if (ref.current) ref.current.blur()
-        }
-      }}
-    >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
-    </Primitive.div>
+<Primitive.div
+  ref={ref}
+  className="prose editable-inline"
+  contentEditable
+  suppressContentEditableWarning
+  onBlur={commit}
+  onKeyDown={(e) => {
+    if (e.key === 'Escape') {
+      if (ref.current) ref.current.blur()
+    }
+  }}
+>
+  <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+</Primitive.div>
 ```
 
 - [ ] **Step 8: Run focused feature tests**
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/App.test.tsx src/renderer/src/components/DraftBar.test.tsx src/renderer/src/components/InlineActivity.test.tsx src/renderer/src/components/blocks/TaskList.test.tsx src/renderer/src/components/blocks/ForkBlock.test.tsx src/renderer/src/components/blocks/ProseEditable.test.tsx
 ```
@@ -893,6 +911,7 @@ git commit -m "feat(renderer): migrate simple controls to Radix-backed ui primit
 ## Task 3: Migrate Composer context controls to Popover, Textarea, and Button
 
 **Files:**
+
 - Modify: `src/renderer/src/components/Composer.tsx`
 - Modify: `src/renderer/src/components/Composer.test.tsx`
 
@@ -901,16 +920,17 @@ git commit -m "feat(renderer): migrate simple controls to Radix-backed ui primit
 In `src/renderer/src/components/Composer.test.tsx`, keep the existing context-folder test name and replace the body with:
 
 ```tsx
-  it('adds a context folder via the Radix popover', async () => {
-    const user = userEvent.setup()
-    render(<Composer mode="create" onSubmit={vi.fn()} />)
-    await user.click(screen.getByRole('button', { name: /Context/ }))
-    await user.click(await screen.findByRole('button', { name: 'Add folder…' }))
-    expect(await screen.findByText('/repo/x')).toBeInTheDocument()
-  })
+it('adds a context folder via the Radix popover', async () => {
+  const user = userEvent.setup()
+  render(<Composer mode="create" onSubmit={vi.fn()} />)
+  await user.click(screen.getByRole('button', { name: /Context/ }))
+  await user.click(await screen.findByRole('button', { name: 'Add folder…' }))
+  expect(await screen.findByText('/repo/x')).toBeInTheDocument()
+})
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/components/Composer.test.tsx
 ```
@@ -965,18 +985,18 @@ inside `submit()` to no statement; the popover will close through Radix outside-
 Replace the `<textarea ... />` element with:
 
 ```tsx
-        <Textarea
-          ref={taRef}
-          className="composer-text"
-          rows={1}
-          placeholder={placeholder}
-          value={task}
-          disabled={busy}
-          onChange={(e) => setTask(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit()
-          }}
-        />
+<Textarea
+  ref={taRef}
+  className="composer-text"
+  rows={1}
+  placeholder={placeholder}
+  value={task}
+  disabled={busy}
+  onChange={(e) => setTask(e.target.value)}
+  onKeyDown={(e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit()
+  }}
+/>
 ```
 
 Replace:
@@ -996,45 +1016,46 @@ with:
 Replace the full `<div className="ctl-wrap">...</div>` block for context directories with:
 
 ```tsx
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" className="ctl">
-                  + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="popover-wide">
-                {contextDirs.map((d) => (
-                  <div key={d} className="popover-dir">
-                    <span className="popover-dir-path">{d}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove ${d}`}
-                      onClick={() => removeDir(d)}
-                    >
-                      ×
-                    </Button>
-                  </div>
-                ))}
-                <Button type="button" variant="ghost" size="sm" className="popover-add" onClick={addDir}>
-                  Add folder…
-                </Button>
-              </PopoverContent>
-            </Popover>
+<Popover>
+  <PopoverTrigger asChild>
+    <Button type="button" variant="ghost" size="sm" className="ctl">
+      + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
+    </Button>
+  </PopoverTrigger>
+  <PopoverContent className="popover-wide">
+    {contextDirs.map((d) => (
+      <div key={d} className="popover-dir">
+        <span className="popover-dir-path">{d}</span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove ${d}`}
+          onClick={() => removeDir(d)}
+        >
+          ×
+        </Button>
+      </div>
+    ))}
+    <Button type="button" variant="ghost" size="sm" className="popover-add" onClick={addDir}>
+      Add folder…
+    </Button>
+  </PopoverContent>
+</Popover>
 ```
 
 Replace the send button with:
 
 ```tsx
-          <Button type="button" className="composer-send" disabled={!canSubmit} onClick={submit}>
-            {submitLabel}
-          </Button>
+<Button type="button" className="composer-send" disabled={!canSubmit} onClick={submit}>
+  {submitLabel}
+</Button>
 ```
 
 - [ ] **Step 6: Run Composer tests and typecheck**
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/components/Composer.test.tsx
 npm run typecheck
@@ -1052,6 +1073,7 @@ git commit -m "feat(composer): migrate context controls to Radix Popover"
 ## Task 4: Migrate VaultTree to Radix ContextMenu, Collapsible, TextField, and Button
 
 **Files:**
+
 - Modify: `src/renderer/src/ui/ContextMenu.tsx`
 - Modify: `src/renderer/src/ui/ContextMenu.test.tsx`
 - Modify: `src/renderer/src/components/VaultTree.tsx`
@@ -1091,22 +1113,21 @@ export function ContextMenuSubPanel({
 Add this test to `src/renderer/src/ui/ContextMenu.test.tsx`:
 
 ```tsx
-  it('exports submenu primitives', () => {
-    expect(ContextMenuSub).toBeDefined()
-    expect(ContextMenuSubTrigger).toBeDefined()
-    expect(ContextMenuSubPanel).toBeDefined()
-  })
+it('exports submenu primitives', () => {
+  expect(ContextMenuSub).toBeDefined()
+  expect(ContextMenuSubTrigger).toBeDefined()
+  expect(ContextMenuSubPanel).toBeDefined()
+})
 ```
 
 Update the import in that test file:
 
 ```tsx
-  ContextMenuSub,
-  ContextMenuSubTrigger,
-  ContextMenuSubPanel
+;(ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubPanel)
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/ui/ContextMenu.test.tsx
 ```
@@ -1130,15 +1151,15 @@ fireEvent.contextMenu(screen.getByText('Empty').closest('.folder-group')!)
 Add a submenu move test:
 
 ```tsx
-  it('moves a plan via the context menu submenu', async () => {
-    const user = userEvent.setup()
-    const onMove = vi.fn()
-    render(<VaultTree {...base} onMove={onMove} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
-    await user.hover(await screen.findByRole('menuitem', { name: 'Move to' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Portal' }))
-    expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
-  })
+it('moves a plan via the context menu submenu', async () => {
+  const user = userEvent.setup()
+  const onMove = vi.fn()
+  render(<VaultTree {...base} onMove={onMove} />)
+  fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+  await user.hover(await screen.findByRole('menuitem', { name: 'Move to' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Portal' }))
+  expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
+})
 ```
 
 Ensure `userEvent` is imported:
@@ -1148,6 +1169,7 @@ import userEvent from '@testing-library/user-event'
 ```
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/components/VaultTree.test.tsx
 ```
@@ -1199,17 +1221,17 @@ setMenu(null)
 Replace each `<input className="rename-input" ... />` and `<input className="rename-input folder-rename" ... />` with `<TextField ... />`, preserving the same props and className. Example:
 
 ```tsx
-          <TextField
-            className="rename-input"
-            autoFocus
-            value={renameText}
-            onChange={(ev) => setRenameText(ev.target.value)}
-            onBlur={commitRename}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter') commitRename()
-              if (ev.key === 'Escape') setRenaming(null)
-            }}
-          />
+<TextField
+  className="rename-input"
+  autoFocus
+  value={renameText}
+  onChange={(ev) => setRenameText(ev.target.value)}
+  onBlur={commitRename}
+  onKeyDown={(ev) => {
+    if (ev.key === 'Enter') commitRename()
+    if (ev.key === 'Escape') setRenaming(null)
+  }}
+/>
 ```
 
 - [ ] **Step 6: Replace renderRow with a Radix context menu**
@@ -1217,52 +1239,57 @@ Replace each `<input className="rename-input" ... />` and `<input className="ren
 Replace the non-renaming branch of `renderRow` with:
 
 ```tsx
-    const target: Menu = { kind: 'plan', path: e.path, title: e.title, folder: e.folder }
-    return (
-      <ContextMenu key={e.path}>
-        <ContextMenuTrigger asChild>
-          <div
-            className={'trow' + (e.path === selectedPath ? ' on' : '')}
-            draggable
-            onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
-          >
-            <Button type="button" variant="ghost" className="trow-main" onClick={() => onSelect(e.path)}>
-              <span className="name">{e.title}</span>
-              <span className={'rstat ' + e.status}>{e.status}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="trow-more"
-              aria-label={`Actions for ${e.title}`}
-            >
-              ⋯
-            </Button>
-          </div>
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
-          <ContextMenuSub>
-            <ContextMenuSubTrigger className="menu-sub-label">Move to</ContextMenuSubTrigger>
-            <ContextMenuSubPanel>
-              <ContextMenuItem onSelect={() => onMove(e.path, '')}>Root</ContextMenuItem>
-              {folders
-                .filter((f) => f !== e.folder)
-                .map((f) => (
-                  <ContextMenuItem key={f} onSelect={() => onMove(e.path, f)}>
-                    {f}
-                  </ContextMenuItem>
-                ))}
-            </ContextMenuSubPanel>
-          </ContextMenuSub>
-          <ContextMenuSeparator />
-          <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
-            Delete
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
-    )
+const target: Menu = { kind: 'plan', path: e.path, title: e.title, folder: e.folder }
+return (
+  <ContextMenu key={e.path}>
+    <ContextMenuTrigger asChild>
+      <div
+        className={'trow' + (e.path === selectedPath ? ' on' : '')}
+        draggable
+        onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
+      >
+        <Button
+          type="button"
+          variant="ghost"
+          className="trow-main"
+          onClick={() => onSelect(e.path)}
+        >
+          <span className="name">{e.title}</span>
+          <span className={'rstat ' + e.status}>{e.status}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="trow-more"
+          aria-label={`Actions for ${e.title}`}
+        >
+          ⋯
+        </Button>
+      </div>
+    </ContextMenuTrigger>
+    <ContextMenuContent>
+      <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
+      <ContextMenuSub>
+        <ContextMenuSubTrigger className="menu-sub-label">Move to</ContextMenuSubTrigger>
+        <ContextMenuSubPanel>
+          <ContextMenuItem onSelect={() => onMove(e.path, '')}>Root</ContextMenuItem>
+          {folders
+            .filter((f) => f !== e.folder)
+            .map((f) => (
+              <ContextMenuItem key={f} onSelect={() => onMove(e.path, f)}>
+                {f}
+              </ContextMenuItem>
+            ))}
+        </ContextMenuSubPanel>
+      </ContextMenuSub>
+      <ContextMenuSeparator />
+      <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
+        Delete
+      </ContextMenuItem>
+    </ContextMenuContent>
+  </ContextMenu>
+)
 ```
 
 - [ ] **Step 7: Replace renderFolder with Collapsible and Radix context menu**
@@ -1270,63 +1297,68 @@ Replace the non-renaming branch of `renderRow` with:
 Wrap the folder markup in:
 
 ```tsx
-      <ContextMenu key={node.path}>
-        <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)} asChild>
-          <div className="folder-group">
-            <ContextMenuTrigger asChild>
-              <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
-                <CollapsibleTrigger asChild>
-                  <Button type="button" variant="ghost" className="folder-toggle" aria-label={`Toggle ${node.name}`}>
-                    <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
-                    <span className="name">{node.name}</span>
-                  </Button>
-                </CollapsibleTrigger>
-                <span className="folder-count">{countEntries(node) || ''}</span>
-              </div>
-            </ContextMenuTrigger>
-            <CollapsibleContent className="children">
-              {node.entries.map(renderRow)}
-              {node.children.map(renderFolder)}
-              {newSubfolder === node.path && (
-                <TextField
-                  className="rename-input"
-                  autoFocus
-                  placeholder="Subfolder name"
-                  value={newSubfolderText}
-                  onChange={(e) => setNewSubfolderText(e.target.value)}
-                  onBlur={commitNewSubfolder}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') commitNewSubfolder()
-                    if (e.key === 'Escape') {
-                      setNewSubfolder(null)
-                      setNewSubfolderText('')
-                    }
-                  }}
-                />
-              )}
-            </CollapsibleContent>
-          </div>
-        </Collapsible>
-        <ContextMenuContent>
-          <ContextMenuItem onSelect={() => startRename(folderMenuTarget)}>Rename folder</ContextMenuItem>
-          <ContextMenuItem
-            onSelect={() => {
-              setCollapsed((prev) => {
-                const next = new Set(prev)
-                next.delete(node.path)
-                return next
-              })
-              setNewSubfolder(node.path)
+<ContextMenu key={node.path}>
+  <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)} asChild>
+    <div className="folder-group">
+      <ContextMenuTrigger asChild>
+        <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              className="folder-toggle"
+              aria-label={`Toggle ${node.name}`}
+            >
+              <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
+              <span className="name">{node.name}</span>
+            </Button>
+          </CollapsibleTrigger>
+          <span className="folder-count">{countEntries(node) || ''}</span>
+        </div>
+      </ContextMenuTrigger>
+      <CollapsibleContent className="children">
+        {node.entries.map(renderRow)}
+        {node.children.map(renderFolder)}
+        {newSubfolder === node.path && (
+          <TextField
+            className="rename-input"
+            autoFocus
+            placeholder="Subfolder name"
+            value={newSubfolderText}
+            onChange={(e) => setNewSubfolderText(e.target.value)}
+            onBlur={commitNewSubfolder}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitNewSubfolder()
+              if (e.key === 'Escape') {
+                setNewSubfolder(null)
+                setNewSubfolderText('')
+              }
             }}
-          >
-            New subfolder
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem danger onSelect={() => onDeleteFolder(node.path)}>
-            Delete folder
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
+          />
+        )}
+      </CollapsibleContent>
+    </div>
+  </Collapsible>
+  <ContextMenuContent>
+    <ContextMenuItem onSelect={() => startRename(folderMenuTarget)}>Rename folder</ContextMenuItem>
+    <ContextMenuItem
+      onSelect={() => {
+        setCollapsed((prev) => {
+          const next = new Set(prev)
+          next.delete(node.path)
+          return next
+        })
+        setNewSubfolder(node.path)
+      }}
+    >
+      New subfolder
+    </ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuItem danger onSelect={() => onDeleteFolder(node.path)}>
+      Delete folder
+    </ContextMenuItem>
+  </ContextMenuContent>
+</ContextMenu>
 ```
 
 - [ ] **Step 8: Replace new-folder control**
@@ -1334,24 +1366,26 @@ Wrap the folder markup in:
 Replace the bottom native input/button branch with:
 
 ```tsx
-      {newFolder ? (
-        <TextField
-          className="rename-input"
-          autoFocus
-          placeholder="Folder name"
-          value={newFolderText}
-          onChange={(e) => setNewFolderText(e.target.value)}
-          onBlur={commitNewFolder}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') commitNewFolder()
-            if (e.key === 'Escape') setNewFolder(false)
-          }}
-        />
-      ) : (
-        <Button type="button" variant="ghost" className="newfolder" onClick={() => setNewFolder(true)}>
-          + New folder
-        </Button>
-      )}
+{
+  newFolder ? (
+    <TextField
+      className="rename-input"
+      autoFocus
+      placeholder="Folder name"
+      value={newFolderText}
+      onChange={(e) => setNewFolderText(e.target.value)}
+      onBlur={commitNewFolder}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commitNewFolder()
+        if (e.key === 'Escape') setNewFolder(false)
+      }}
+    />
+  ) : (
+    <Button type="button" variant="ghost" className="newfolder" onClick={() => setNewFolder(true)}>
+      + New folder
+    </Button>
+  )
+}
 ```
 
 Delete the entire `{menu && (...)}` custom context menu JSX at the bottom of the component.
@@ -1359,6 +1393,7 @@ Delete the entire `{menu && (...)}` custom context menu JSX at the bottom of the
 - [ ] **Step 9: Run VaultTree tests and typecheck**
 
 Run:
+
 ```bash
 npm test -- src/renderer/src/components/VaultTree.test.tsx src/renderer/src/ui/ContextMenu.test.tsx
 npm run typecheck
@@ -1376,6 +1411,7 @@ git commit -m "feat(vault): migrate tree controls to Radix primitives"
 ## Task 5: Clean up old CSS selectors and verify the full app
 
 **Files:**
+
 - Modify: `src/renderer/src/theme/global.css`
 
 - [ ] **Step 1: Remove unused custom popover/context menu selectors**
@@ -1391,11 +1427,13 @@ Expected before editing: only `popover-wide`, `popover-dir`, and `popover-add` r
 - [ ] **Step 2: Verify no native interactive controls remain in renderer components outside `@ui` wrappers**
 
 Run:
+
 ```bash
 rg "<(button|input|textarea|select|dialog)\\b|role=\"menu\"|role='menu'|contentEditable" src/renderer/src --glob "!ui/**"
 ```
 
 Expected:
+
 - No `<button>`, `<input>`, or `<textarea>` in feature components.
 - `contentEditable` may appear only in `src/renderer/src/components/blocks/ProseEditable.tsx`, and it must be on `Primitive.div`.
 - `role="separator"` may remain in `App.tsx` for the rail resizer because Radix has no required primitive wrapper for this behavior in the selected dependency set.
@@ -1403,6 +1441,7 @@ Expected:
 - [ ] **Step 3: Run the full verification suite**
 
 Run:
+
 ```bash
 npm test
 npm run typecheck
@@ -1414,11 +1453,13 @@ Expected: all commands PASS.
 - [ ] **Step 4: Manually verify the app**
 
 Run:
+
 ```bash
 npm run dev
 ```
 
 Expected:
+
 - Composer model and effort dropdowns still open and select values.
 - Composer context folder popover opens, adds a folder, and removes a folder.
 - Vault tree row right-click menu opens, rename works, delete works, and move submenu works.

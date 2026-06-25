@@ -38,7 +38,9 @@ interface FolderNode {
   entries: VaultEntry[]
 }
 
-type Menu = { kind: 'plan'; path: string; title: string; folder: string } | { kind: 'folder'; folder: string }
+type Menu =
+  | { kind: 'plan'; path: string; title: string; folder: string }
+  | { kind: 'folder'; folder: string }
 
 const COLLAPSE_KEY = 'planfold.collapsedFolders'
 const STATUS_OPTIONS = [
@@ -55,7 +57,10 @@ function loadCollapsed(): Set<string> {
   }
 }
 
-function buildFolderTree(folders: string[], entries: VaultEntry[]): { roots: FolderNode[]; rootEntries: VaultEntry[] } {
+function buildFolderTree(
+  folders: string[],
+  entries: VaultEntry[]
+): { roots: FolderNode[]; rootEntries: VaultEntry[] } {
   const nodeMap = new Map<string, FolderNode>()
   for (const folder of folders) {
     const parts = folder.split('/')
@@ -90,7 +95,19 @@ function countEntries(node: FolderNode): number {
 }
 
 export function VaultTree(props: Props): JSX.Element {
-  const { entries, folders, selectedPath, onSelect, onMove, onRename, onDelete, onSetStatus, onNewFolder, onRenameFolder, onDeleteFolder } = props
+  const {
+    entries,
+    folders,
+    selectedPath,
+    onSelect,
+    onMove,
+    onRename,
+    onDelete,
+    onSetStatus,
+    onNewFolder,
+    onRenameFolder,
+    onDeleteFolder
+  } = props
   const [renaming, setRenaming] = useState<Menu | null>(null)
   const [renameText, setRenameText] = useState('')
   const [newFolder, setNewFolder] = useState(false)
@@ -114,11 +131,13 @@ export function VaultTree(props: Props): JSX.Element {
     })
 
   const allowDrop = (ev: React.DragEvent): void => ev.preventDefault()
-  const dropTo = (folder: string) => (ev: React.DragEvent): void => {
-    ev.preventDefault()
-    const path = ev.dataTransfer.getData('text/plain')
-    if (path) onMove(path, folder)
-  }
+  const dropTo =
+    (folder: string) =>
+    (ev: React.DragEvent): void => {
+      ev.preventDefault()
+      const path = ev.dataTransfer.getData('text/plain')
+      if (path) onMove(path, folder)
+    }
 
   const commitRename = (): void => {
     if (renaming && renameText.trim()) {
@@ -129,7 +148,8 @@ export function VaultTree(props: Props): JSX.Element {
   }
   const startRename = (target: Menu): void => {
     setRenaming(target)
-    const text = target.kind === 'plan' ? target.title : (target.folder.split('/').pop() ?? target.folder)
+    const text =
+      target.kind === 'plan' ? target.title : (target.folder.split('/').pop() ?? target.folder)
     setRenameText(text)
   }
   const commitNewFolder = (): void => {
@@ -138,7 +158,8 @@ export function VaultTree(props: Props): JSX.Element {
     setNewFolderText('')
   }
   const commitNewSubfolder = (): void => {
-    if (newSubfolder && newSubfolderText.trim()) onNewFolder(`${newSubfolder}/${newSubfolderText.trim()}`)
+    if (newSubfolder && newSubfolderText.trim())
+      onNewFolder(`${newSubfolder}/${newSubfolderText.trim()}`)
     setNewSubfolder(null)
     setNewSubfolderText('')
   }
@@ -189,7 +210,12 @@ export function VaultTree(props: Props): JSX.Element {
             onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
             onContextMenu={(ev) => ev.stopPropagation()}
           >
-            <Button type="button" variant="ghost" className="trow-main" onClick={() => onSelect(e.path)}>
+            <Button
+              type="button"
+              variant="ghost"
+              className="trow-main"
+              onClick={() => onSelect(e.path)}
+            >
               <Page className="row-icon" width={15} height={15} aria-hidden />
               <span className="name">{e.title}</span>
             </Button>
@@ -221,20 +247,13 @@ export function VaultTree(props: Props): JSX.Element {
           <ContextMenuSub>
             <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
             <ContextMenuSubPanel>
-              <ContextMenuItem
-                onClick={() => movePlan('')}
-                onSelect={() => movePlan('')}
-              >
+              <ContextMenuItem onClick={() => movePlan('')} onSelect={() => movePlan('')}>
                 Root
               </ContextMenuItem>
               {folders
                 .filter((f) => f !== e.folder)
                 .map((f) => (
-                  <ContextMenuItem
-                    key={f}
-                    onClick={() => movePlan(f)}
-                    onSelect={() => movePlan(f)}
-                  >
+                  <ContextMenuItem key={f} onClick={() => movePlan(f)} onSelect={() => movePlan(f)}>
                     {f}
                   </ContextMenuItem>
                 ))}
@@ -315,7 +334,12 @@ export function VaultTree(props: Props): JSX.Element {
             <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
               <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
                 <CollapsibleTrigger asChild>
-                  <Button type="button" variant="ghost" className="folder-toggle" aria-label={`Toggle ${node.name}`}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="folder-toggle"
+                    aria-label={`Toggle ${node.name}`}
+                  >
                     <span className={'chev' + (isCollapsed ? ' closed' : '')}>
                       <NavArrowRight width={14} height={14} aria-hidden />
                     </span>
@@ -400,7 +424,13 @@ export function VaultTree(props: Props): JSX.Element {
           }}
         />
       ) : (
-        <Button type="button" variant="ghost" className="newfolder" aria-label="New folder" onClick={() => setNewFolder(true)}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="newfolder"
+          aria-label="New folder"
+          onClick={() => setNewFolder(true)}
+        >
           <Plus width={14} height={14} aria-hidden />
           New folder
         </Button>

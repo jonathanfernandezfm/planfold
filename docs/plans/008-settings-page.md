@@ -49,19 +49,19 @@ inventing dead controls. The four sections that already have backing storage
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/App.tsx` | Top-level shell. Renders `.app` → `.rail` + `.stage`. Owns vault state, the `askAi` flow, and the inert Settings button in `.rail-footer`. **In scope** — add a `view` state, render `<SettingsView>` when active, consume `useSettings` for `askAi`. |
-| `src/renderer/src/components/Composer.tsx` | Command bar. Defines `MODELS`/`EFFORTS` inline and its own `loadDefaults()` reading `planfold.genDefaults`. **In scope** — extract constants, seed from `useSettings`, stop writing to localStorage. |
-| `src/renderer/src/theme/useTheme.ts` | `useTheme()` hook owning `planfold.theme` + the `<html data-theme>` side effect. **Out of scope (unchanged)** — the Appearance section *consumes* it, does not modify it. |
-| `src/renderer/src/theme/global.css` | All design tokens + unlayered hand-written CSS. **In scope** — add the settings-page CSS. |
-| `src/renderer/src/models.ts` | **CREATE.** Shared `MODELS` / `EFFORTS` / defaults / `modelLabel`. |
-| `src/renderer/src/settings/useSettings.ts` | **CREATE.** Typed `Settings` + `useSettings()` hook (localStorage-backed, migrates `planfold.genDefaults`). |
-| `src/renderer/src/settings/useSettings.test.ts` | **CREATE.** Tests for the hook. |
-| `src/renderer/src/components/settings/SettingsView.tsx` | **CREATE.** Full-screen shell + all section components (co-located). |
-| `src/renderer/src/components/settings/SettingsView.test.tsx` | **CREATE.** Tests for the shell + nav + working sections. |
-| `src/renderer/src/App.test.tsx` | Existing renderer tests. **In scope** — add one test that the Settings button opens the page. |
-| `src/shared/agent.ts` | Defines `Effort` (`'low'\|'medium'\|'high'\|'xhigh'\|'max'`). **Out of scope** — import the type only. |
+| File                                                         | Role                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/App.tsx`                                   | Top-level shell. Renders `.app` → `.rail` + `.stage`. Owns vault state, the `askAi` flow, and the inert Settings button in `.rail-footer`. **In scope** — add a `view` state, render `<SettingsView>` when active, consume `useSettings` for `askAi`. |
+| `src/renderer/src/components/Composer.tsx`                   | Command bar. Defines `MODELS`/`EFFORTS` inline and its own `loadDefaults()` reading `planfold.genDefaults`. **In scope** — extract constants, seed from `useSettings`, stop writing to localStorage.                                                  |
+| `src/renderer/src/theme/useTheme.ts`                         | `useTheme()` hook owning `planfold.theme` + the `<html data-theme>` side effect. **Out of scope (unchanged)** — the Appearance section _consumes_ it, does not modify it.                                                                             |
+| `src/renderer/src/theme/global.css`                          | All design tokens + unlayered hand-written CSS. **In scope** — add the settings-page CSS.                                                                                                                                                             |
+| `src/renderer/src/models.ts`                                 | **CREATE.** Shared `MODELS` / `EFFORTS` / defaults / `modelLabel`.                                                                                                                                                                                    |
+| `src/renderer/src/settings/useSettings.ts`                   | **CREATE.** Typed `Settings` + `useSettings()` hook (localStorage-backed, migrates `planfold.genDefaults`).                                                                                                                                           |
+| `src/renderer/src/settings/useSettings.test.ts`              | **CREATE.** Tests for the hook.                                                                                                                                                                                                                       |
+| `src/renderer/src/components/settings/SettingsView.tsx`      | **CREATE.** Full-screen shell + all section components (co-located).                                                                                                                                                                                  |
+| `src/renderer/src/components/settings/SettingsView.test.tsx` | **CREATE.** Tests for the shell + nav + working sections.                                                                                                                                                                                             |
+| `src/renderer/src/App.test.tsx`                              | Existing renderer tests. **In scope** — add one test that the Settings button opens the page.                                                                                                                                                         |
+| `src/shared/agent.ts`                                        | Defines `Effort` (`'low'\|'medium'\|'high'\|'xhigh'\|'max'`). **Out of scope** — import the type only.                                                                                                                                                |
 
 ### Path aliases (confirmed in `tsconfig.web.json:15-19`)
 
@@ -78,41 +78,39 @@ it up. The Help button beside it has since been wrapped in a `DropdownMenu` by
 plan 009 (already present in the working tree); leave that block untouched.
 
 ```tsx
-        <div className="rail-footer">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Settings"
-            title="Settings"
-          >
-            <Settings width={16} height={16} aria-hidden />
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="rail-foot-btn"
-                aria-label="Help"
-                title="Help"
-              >
-                <HelpCircle width={16} height={16} aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="start" sideOffset={6}>
-              <DropdownMenuItem>Keyboard shortcuts</DropdownMenuItem>
-              <DropdownMenuItem>Documentation</DropdownMenuItem>
-              <DropdownMenuItem>Feedback</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
-                Planfold v{APP_VERSION}
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+<div className="rail-footer">
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon"
+    className="rail-foot-btn"
+    aria-label="Settings"
+    title="Settings"
+  >
+    <Settings width={16} height={16} aria-hidden />
+  </Button>
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="rail-foot-btn"
+        aria-label="Help"
+        title="Help"
+      >
+        <HelpCircle width={16} height={16} aria-hidden />
+      </Button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent side="top" align="start" sideOffset={6}>
+      <DropdownMenuItem>Keyboard shortcuts</DropdownMenuItem>
+      <DropdownMenuItem>Documentation</DropdownMenuItem>
+      <DropdownMenuItem>Feedback</DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">Planfold v{APP_VERSION}</div>
+    </DropdownMenuContent>
+  </DropdownMenu>
+</div>
 ```
 
 The `Help` dropdown is **out of scope** — do not modify it (see plan 009).
@@ -141,25 +139,25 @@ function loadGenDefaults(): { model: string; effort: Effort; contextDirs: string
 It is consumed only in `askAi` — `src/renderer/src/App.tsx:167-185`:
 
 ```tsx
-  const askAi = async (instruction: string, focus: string): Promise<void> => {
-    if (!selectedPath) return
-    if (generatingPath !== null) return
-    const trimmed = instruction.trim()
-    if (!trimmed) return
-    const d = loadGenDefaults()
-    const contextDirs = d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
-    setStreamModel(d.model)
-    setReviseFallback(raw)
-    setGeneratingPath(selectedPath)
-    await gen.start({
-      task: buildScopedTask(trimmed, focus),
-      mode: 'revise',
-      currentPlan: raw,
-      model: d.model,
-      effort: d.effort,
-      contextDirs
-    })
-  }
+const askAi = async (instruction: string, focus: string): Promise<void> => {
+  if (!selectedPath) return
+  if (generatingPath !== null) return
+  const trimmed = instruction.trim()
+  if (!trimmed) return
+  const d = loadGenDefaults()
+  const contextDirs = d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
+  setStreamModel(d.model)
+  setReviseFallback(raw)
+  setGeneratingPath(selectedPath)
+  await gen.start({
+    task: buildScopedTask(trimmed, focus),
+    mode: 'revise',
+    currentPlan: raw,
+    model: d.model,
+    effort: d.effort,
+    contextDirs
+  })
+}
 ```
 
 This plan deletes `loadGenDefaults` and reads from `useSettings()` instead.
@@ -181,7 +179,11 @@ function modelLabel(id: string): string {
 function loadDefaults(): { model: string; effort: Effort; contextDirs: string[] } {
   try {
     const d = JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? '') as Partial<ComposerConfig>
-    return { model: d.model ?? 'claude-opus-4-8', effort: d.effort ?? 'medium', contextDirs: d.contextDirs ?? [] }
+    return {
+      model: d.model ?? 'claude-opus-4-8',
+      effort: d.effort ?? 'medium',
+      contextDirs: d.contextDirs ?? []
+    }
   } catch {
     return { model: 'claude-opus-4-8', effort: 'medium', contextDirs: [] }
   }
@@ -191,17 +193,17 @@ function loadDefaults(): { model: string; effort: Effort; contextDirs: string[] 
 And it persists on submit — `src/renderer/src/components/Composer.tsx:80-85`:
 
 ```tsx
-  const submit = (): void => {
-    if (!canSubmit) return
-    localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ model, effort, contextDirs }))
-    onSubmit({ task: trimmed, model, effort, contextDirs })
-    setTask('')
-  }
+const submit = (): void => {
+  if (!canSubmit) return
+  localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ model, effort, contextDirs }))
+  onSubmit({ task: trimmed, model, effort, contextDirs })
+  setTask('')
+}
 ```
 
 **Behavior change (intended):** after this plan, the Composer no longer
-persists its in-bar model/effort/context choices. Those become *per-generation
-overrides*; the **Settings page** is the only place defaults are set. This is
+persists its in-bar model/effort/context choices. Those become _per-generation
+overrides_; the **Settings page** is the only place defaults are set. This is
 cleaner (a one-off override no longer silently becomes the global default) and
 removes the duplicated loader + the two-writer bug surface. The legacy
 `planfold.genDefaults` key is read **once** for migration by `useSettings`.
@@ -248,16 +250,17 @@ For the settings nav you will use a few more. **Verify each name resolves via
 This project uses **npm** (lockfile is `package-lock.json`). Run from the repo
 root `E:\development\projects\planfold`.
 
-| Purpose   | Command          | Expected on success |
-|-----------|------------------|---------------------|
-| Typecheck | `npm run typecheck` | exit 0, no errors |
-| Tests     | `npm test`       | all pass |
-| Build     | `npm run build`  | completes, no errors |
-| Dev       | `npm run dev`    | app opens, no console errors |
+| Purpose   | Command             | Expected on success          |
+| --------- | ------------------- | ---------------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors            |
+| Tests     | `npm test`          | all pass                     |
+| Build     | `npm run build`     | completes, no errors         |
+| Dev       | `npm run dev`       | app opens, no console errors |
 
 ## Scope
 
 **In scope** (the only files you may create or modify):
+
 - `src/renderer/src/models.ts` (create)
 - `src/renderer/src/settings/useSettings.ts` (create)
 - `src/renderer/src/settings/useSettings.test.ts` (create)
@@ -270,6 +273,7 @@ root `E:\development\projects\planfold`.
 - `docs/plans/README.md` (update this plan's status row)
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/renderer/src/theme/useTheme.ts` — Appearance section consumes it; do not modify its logic or add a `'system'` theme.
 - The `Help` rail button — leave it inert. A help surface is a separate plan.
 - Any main-process / preload / IPC changes. Vault path display reuses the existing `getVault`/`pickVault` IPC (`src/shared/ipc.ts:13-14`). Do **not** add new IPC channels, a keychain store, CLI detection, or account/auth — those are future plans (the stubs exist precisely to stage them).
@@ -389,6 +393,7 @@ export function useSettings(): {
 ```
 
 Notes:
+
 - `loadSettings` runs in `useState`'s lazy initializer, so it reads once on
   mount (mirrors how `useTheme` works).
 - Spread-merging `null`-guarded partials avoids `undefined` clobbering defaults
@@ -474,24 +479,24 @@ import { MODELS, EFFORTS, modelLabel } from '../models'
 (`Composer.tsx:57-62`) with a read from the hook:
 
 ```ts
-  const { settings } = useSettings()
+const { settings } = useSettings()
 
-  useEffect(() => {
-    setModel(settings.defaultModel)
-    setEffort(settings.defaultEffort)
-    setContextDirs(settings.defaultContextDirs)
-  }, [settings.defaultModel, settings.defaultEffort, settings.defaultContextDirs])
+useEffect(() => {
+  setModel(settings.defaultModel)
+  setEffort(settings.defaultEffort)
+  setContextDirs(settings.defaultContextDirs)
+}, [settings.defaultModel, settings.defaultEffort, settings.defaultContextDirs])
 ```
 
 **4c.** In `submit` (`Composer.tsx:80-85`), **delete** the
 `localStorage.setItem(DEFAULTS_KEY, ...)` line. The submit becomes:
 
 ```ts
-  const submit = (): void => {
-    if (!canSubmit) return
-    onSubmit({ task: trimmed, model, effort, contextDirs })
-    setTask('')
-  }
+const submit = (): void => {
+  if (!canSubmit) return
+  onSubmit({ task: trimmed, model, effort, contextDirs })
+  setTask('')
+}
 ```
 
 The `DEFAULTS_KEY` reference is now gone — ensure no stray uses remain.
@@ -524,7 +529,13 @@ import { ArrowLeft } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, EFFORTS, modelLabel } from '../../models'
-import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@ui'
 
 type SectionId =
   | 'general'
@@ -549,23 +560,53 @@ interface NavItem {
 const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'General',
-    items: [{ id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }]
+    items: [
+      { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }
+    ]
   },
   {
     group: 'Preferences',
     items: [
       { id: 'appearance', label: 'Appearance', icon: <Sun width={16} height={16} aria-hidden /> },
-      { id: 'models', label: 'Models & generation', icon: <Cpu width={16} height={16} aria-hidden /> },
-      { id: 'context', label: 'Default context', icon: <Folder width={16} height={16} aria-hidden /> }
+      {
+        id: 'models',
+        label: 'Models & generation',
+        icon: <Cpu width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'context',
+        label: 'Default context',
+        icon: <Folder width={16} height={16} aria-hidden />
+      }
     ]
   },
   {
     group: 'Advanced',
     items: [
-      { id: 'developer', label: 'Developer', icon: <Code width={16} height={16} aria-hidden />, stub: true },
-      { id: 'integrations', label: 'Integrations', icon: <Plug width={16} height={16} aria-hidden />, stub: true },
-      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden />, stub: true },
-      { id: 'experimentals', label: 'Experimentals', icon: <Flask width={16} height={16} aria-hidden />, stub: true }
+      {
+        id: 'developer',
+        label: 'Developer',
+        icon: <Code width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'integrations',
+        label: 'Integrations',
+        icon: <Plug width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'account',
+        label: 'Account',
+        icon: <User width={16} height={16} aria-hidden />,
+        stub: true
+      },
+      {
+        id: 'experimentals',
+        label: 'Experimentals',
+        icon: <Flask width={16} height={16} aria-hidden />,
+        stub: true
+      }
     ]
   }
 ]
@@ -591,7 +632,12 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
   return (
     <div className="settings-root">
       <header className="settings-header">
-        <button type="button" className="settings-back" onClick={onBack} aria-label="Back to workspace">
+        <button
+          type="button"
+          className="settings-back"
+          onClick={onBack}
+          aria-label="Back to workspace"
+        >
           <ArrowLeft width={16} height={16} aria-hidden />
           Back
         </button>
@@ -606,7 +652,11 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
                 <button
                   key={item.id}
                   type="button"
-                  className={'settings-nav-item' + (section === item.id ? ' on' : '') + (item.stub ? ' disabled' : '')}
+                  className={
+                    'settings-nav-item' +
+                    (section === item.id ? ' on' : '') +
+                    (item.stub ? ' disabled' : '')
+                  }
                   aria-current={section === item.id ? 'true' : undefined}
                   onClick={() => setSection(item.id)}
                 >
@@ -620,7 +670,9 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
         </nav>
         <main className="settings-content">
           <div className="settings-panel">
-            {section === 'general' && <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />}
+            {section === 'general' && (
+              <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
+            )}
             {section === 'appearance' && <AppearanceSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
@@ -645,7 +697,13 @@ calls `onChangeVault` (which is `App.pickVault`, already wired to the OS dialog
 via `IPC.pickVault`):
 
 ```tsx
-function GeneralSection({ vaultDir, onChangeVault }: { vaultDir: string | null; onChangeVault: () => void }): JSX.Element {
+function GeneralSection({
+  vaultDir,
+  onChangeVault
+}: {
+  vaultDir: string | null
+  onChangeVault: () => void
+}): JSX.Element {
   return (
     <>
       <h2 className="settings-panel-h">General</h2>
@@ -655,13 +713,19 @@ function GeneralSection({ vaultDir, onChangeVault }: { vaultDir: string | null; 
           <div className="setting-row-label">Vault folder</div>
           <div className="setting-row-desc">Plans are stored as .md files in this folder.</div>
           {vaultDir ? (
-            <div className="settings-path" style={{ marginTop: 8 }}>{vaultDir}</div>
+            <div className="settings-path" style={{ marginTop: 8 }}>
+              {vaultDir}
+            </div>
           ) : (
-            <div className="setting-row-desc" style={{ marginTop: 8 }}>No vault selected.</div>
+            <div className="setting-row-desc" style={{ marginTop: 8 }}>
+              No vault selected.
+            </div>
           )}
         </div>
         <div className="setting-row-control">
-          <Button variant="ghost" size="sm" onClick={onChangeVault}>Change…</Button>
+          <Button variant="ghost" size="sm" onClick={onChangeVault}>
+            Change…
+          </Button>
         </div>
       </div>
     </>
@@ -685,7 +749,9 @@ function AppearanceSection(): JSX.Element {
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Theme</div>
-          <div className="setting-row-desc">Choose light or dark. (System theme is coming later.)</div>
+          <div className="setting-row-desc">
+            Choose light or dark. (System theme is coming later.)
+          </div>
         </div>
         <div className="setting-row-control">
           <div className="settings-seg" role="radiogroup" aria-label="Theme">
@@ -718,11 +784,15 @@ function ModelsSection(): JSX.Element {
   return (
     <>
       <h2 className="settings-panel-h">Models &amp; generation</h2>
-      <p className="settings-panel-sub">Defaults used when starting a new plan or asking the AI to revise.</p>
+      <p className="settings-panel-sub">
+        Defaults used when starting a new plan or asking the AI to revise.
+      </p>
       <div className="setting-row">
         <div className="setting-row-info">
           <div className="setting-row-label">Default model</div>
-          <div className="setting-row-desc">The planning model selected by default in the composer.</div>
+          <div className="setting-row-desc">
+            The planning model selected by default in the composer.
+          </div>
         </div>
         <div className="setting-row-control">
           <DropdownMenu>
@@ -796,18 +866,29 @@ function ContextSection(): JSX.Element {
       <div className="setting-row" style={{ alignItems: 'stretch' }}>
         <div className="setting-row-info">
           {dirs.length === 0 ? (
-            <div className="setting-row-desc">No default context folders. The vault is always included when this is empty.</div>
+            <div className="setting-row-desc">
+              No default context folders. The vault is always included when this is empty.
+            </div>
           ) : (
             dirs.map((d) => (
               <div key={d} className="settings-dir-row">
                 <span className="settings-dir-path">{d}</span>
-                <Button variant="ghost" size="icon" aria-label={`Remove ${d}`} onClick={() => removeDir(d)}>×</Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Remove ${d}`}
+                  onClick={() => removeDir(d)}
+                >
+                  ×
+                </Button>
               </div>
             ))
           )}
         </div>
         <div className="setting-row-control">
-          <Button variant="ghost" size="sm" onClick={addDir}>Add folder…</Button>
+          <Button variant="ghost" size="sm" onClick={addDir}>
+            Add folder…
+          </Button>
         </div>
       </div>
     </>
@@ -823,7 +904,11 @@ honest about what is deferred:
 const STUB_COPY: Record<string, { title: string; planned: string[] }> = {
   developer: {
     title: 'Developer',
-    planned: ['Developer mode toggle', 'Branch & repository selection', 'Advanced agent configuration']
+    planned: [
+      'Developer mode toggle',
+      'Branch & repository selection',
+      'Advanced agent configuration'
+    ]
   },
   integrations: {
     title: 'Integrations',
@@ -939,56 +1024,221 @@ Every value references an existing token so dark mode works automatically.
 
 ```css
 /* ===== Settings (full-screen) ===== */
-.settings-root { display:flex; flex-direction:column; height:100vh; background:var(--paper); }
-.settings-header { display:flex; align-items:center; gap:12px; padding:14px 22px;
-  border-bottom:1px solid var(--line); flex:0 0 auto; }
-.settings-back { all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
-  font-family:var(--ui); font-size:13px; color:var(--ink-soft); border-radius:8px;
-  padding:5px 8px; transition:background .12s, color .12s; }
-.settings-back:hover { background:var(--hover-bg); color:var(--ink); }
-.settings-title { font-family:var(--read); font-weight:600; font-size:20px; }
-.settings-body { flex:1; min-height:0; display:flex; overflow:hidden; }
-.settings-nav { flex:0 0 220px; border-right:1px solid var(--line); background:var(--rail-bg);
-  padding:14px 8px; overflow-y:auto; }
-.settings-nav-sec { font-size:10px; text-transform:uppercase; letter-spacing:.08em;
-  color:var(--ink-soft); margin:14px 10px 4px; }
-.settings-nav-sec:first-child { margin-top:2px; }
-.settings-nav-item { all:unset; cursor:pointer; display:flex; align-items:center; gap:9px; width:100%;
-  text-align:left; font-family:var(--ui); font-size:13px; color:var(--ink);
-  padding:7px 10px; border-radius:8px; transition:background .12s, color .12s; }
-.settings-nav-item:hover { background:var(--hover-bg); }
-.settings-nav-item.on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
-.settings-nav-item svg { color:inherit; opacity:.85; }
-.settings-nav-item .badge { margin-left:auto; font-size:10px; text-transform:uppercase;
-  letter-spacing:.06em; color:var(--ink-soft); }
-.settings-content { flex:1; overflow-y:auto; }
-.settings-panel { max-width:680px; padding:28px 32px 80px; }
-.settings-panel-h { font-family:var(--read); font-weight:600; font-size:22px; margin:0 0 4px; }
-.settings-panel-sub { font-size:13px; color:var(--ink-soft); margin:0 0 22px; }
-.setting-row { display:flex; align-items:flex-start; gap:14px; padding:14px 0;
-  border-bottom:1px solid var(--line); }
-.setting-row:last-child { border-bottom:none; }
-.setting-row-info { flex:1; min-width:0; }
-.setting-row-label { font-size:13.5px; font-weight:500; color:var(--ink); }
-.setting-row-desc { font-size:12px; color:var(--ink-soft); margin-top:2px; line-height:1.45; }
-.setting-row-control { flex:0 0 auto; }
-.settings-path { font-family:var(--mono); font-size:12px; color:var(--ink-soft);
-  background:var(--code-bg); border:1px solid var(--line); border-radius:8px;
-  padding:6px 9px; word-break:break-all; }
-.settings-stub { border:1px dashed var(--line); border-radius:14px; background:var(--subtle-bg);
-  padding:24px; color:var(--ink-soft); font-size:13px; }
-.settings-stub h3 { font-family:var(--ui); font-size:14px; color:var(--ink); margin:0 0 6px; }
-.settings-stub ul { margin:10px 0 0; padding-left:18px; }
-.settings-seg { display:inline-flex; border:1px solid var(--line); border-radius:9px;
-  padding:2px; background:var(--card); gap:2px; }
-.settings-seg button { all:unset; cursor:pointer; font-family:var(--ui); font-size:12.5px;
-  padding:5px 12px; border-radius:7px; color:var(--ink-soft);
-  transition:background .12s, color .12s; }
-.settings-seg button:hover { color:var(--ink); }
-.settings-seg button.on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
-.settings-dir-row { display:flex; align-items:center; gap:8px; padding:5px 0;
-  font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); }
-.settings-dir-path { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.settings-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--paper);
+}
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.settings-back {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  padding: 5px 8px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-back:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+.settings-title {
+  font-family: var(--read);
+  font-weight: 600;
+  font-size: 20px;
+}
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.settings-nav {
+  flex: 0 0 220px;
+  border-right: 1px solid var(--line);
+  background: var(--rail-bg);
+  padding: 14px 8px;
+  overflow-y: auto;
+}
+.settings-nav-sec {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin: 14px 10px 4px;
+}
+.settings-nav-sec:first-child {
+  margin-top: 2px;
+}
+.settings-nav-item {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+  padding: 7px 10px;
+  border-radius: 8px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-nav-item:hover {
+  background: var(--hover-bg);
+}
+.settings-nav-item.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.settings-nav-item svg {
+  color: inherit;
+  opacity: 0.85;
+}
+.settings-nav-item .badge {
+  margin-left: auto;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.settings-content {
+  flex: 1;
+  overflow-y: auto;
+}
+.settings-panel {
+  max-width: 680px;
+  padding: 28px 32px 80px;
+}
+.settings-panel-h {
+  font-family: var(--read);
+  font-weight: 600;
+  font-size: 22px;
+  margin: 0 0 4px;
+}
+.settings-panel-sub {
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin: 0 0 22px;
+}
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-row-info {
+  flex: 1;
+  min-width: 0;
+}
+.setting-row-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.setting-row-desc {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.setting-row-control {
+  flex: 0 0 auto;
+}
+.settings-path {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 9px;
+  word-break: break-all;
+}
+.settings-stub {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--subtle-bg);
+  padding: 24px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.settings-stub h3 {
+  font-family: var(--ui);
+  font-size: 14px;
+  color: var(--ink);
+  margin: 0 0 6px;
+}
+.settings-stub ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+.settings-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 2px;
+  background: var(--card);
+  gap: 2px;
+}
+.settings-seg button {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  color: var(--ink-soft);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.settings-seg button:hover {
+  color: var(--ink);
+}
+.settings-seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 500;
+}
+.settings-dir-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.settings-dir-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 ```
 
 **Verify**: `npm run typecheck` → exit 0 (build-chain sanity).
@@ -1008,8 +1258,8 @@ hook + the view state inside `App` (place near the other `useState` calls around
 `App.tsx:61-72`):
 
 ```tsx
-  const [view, setView] = useState<'workspace' | 'settings'>('workspace')
-  const { settings } = useSettings()
+const [view, setView] = useState<'workspace' | 'settings'>('workspace')
+const { settings } = useSettings()
 ```
 
 **8c.** Update `askAi` (`App.tsx:167-185`) to read from `settings` instead of
@@ -1017,43 +1267,43 @@ hook + the view state inside `App` (place near the other `useState` calls around
 references to `d.model` / `d.effort` / `d.contextDirs`:
 
 ```tsx
-  const askAi = async (instruction: string, focus: string): Promise<void> => {
-    if (!selectedPath) return
-    if (generatingPath !== null) return
-    const trimmed = instruction.trim()
-    if (!trimmed) return
-    const contextDirs = settings.defaultContextDirs.length
-      ? settings.defaultContextDirs
-      : vaultDir
-        ? [vaultDir]
-        : []
-    setStreamModel(settings.defaultModel)
-    setReviseFallback(raw)
-    setGeneratingPath(selectedPath)
-    await gen.start({
-      task: buildScopedTask(trimmed, focus),
-      mode: 'revise',
-      currentPlan: raw,
-      model: settings.defaultModel,
-      effort: settings.defaultEffort,
-      contextDirs
-    })
-  }
+const askAi = async (instruction: string, focus: string): Promise<void> => {
+  if (!selectedPath) return
+  if (generatingPath !== null) return
+  const trimmed = instruction.trim()
+  if (!trimmed) return
+  const contextDirs = settings.defaultContextDirs.length
+    ? settings.defaultContextDirs
+    : vaultDir
+      ? [vaultDir]
+      : []
+  setStreamModel(settings.defaultModel)
+  setReviseFallback(raw)
+  setGeneratingPath(selectedPath)
+  await gen.start({
+    task: buildScopedTask(trimmed, focus),
+    mode: 'revise',
+    currentPlan: raw,
+    model: settings.defaultModel,
+    effort: settings.defaultEffort,
+    contextDirs
+  })
+}
 ```
 
 **8d.** Render the SettingsView. Immediately **before** the final
 `return ( <div className="app">` block (`App.tsx:260`), add an early return:
 
 ```tsx
-  if (view === 'settings') {
-    return (
-      <SettingsView
-        vaultDir={vaultDir}
-        onChangeVault={pickVault}
-        onBack={() => setView('workspace')}
-      />
-    )
-  }
+if (view === 'settings') {
+  return (
+    <SettingsView
+      vaultDir={vaultDir}
+      onChangeVault={pickVault}
+      onBack={() => setView('workspace')}
+    />
+  )
+}
 ```
 
 **8e.** Wire the inert Settings button. In `.rail-footer`
@@ -1180,7 +1430,7 @@ Stop and report back (do not improvise) if:
   "Developer" / "Integrations" plans that will replace the stub sections.
 - **One source of truth for generation defaults**: after this plan, do not
   re-introduce per-component localStorage reads for model/effort/context. New
-  code reads `useSettings()`. The Composer's in-bar controls are *overrides*
+  code reads `useSettings()`. The Composer's in-bar controls are _overrides_
   and intentionally do not persist.
 - **Theme stays separate**: `useTheme` owns `planfold.theme` and the DOM side
   effect; the Appearance section only consumes it. If a `'system'` option is

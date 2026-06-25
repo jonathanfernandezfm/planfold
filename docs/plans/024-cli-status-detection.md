@@ -37,20 +37,21 @@ NOT spawn login flows (user chose "Detect + guidance text only") — it just
 probes the PATH for the binary and checks the well-known auth marker files,
 then returns a typed status object the UI can render as a badge + next-step
 instruction. The detection module is built around dependency injection (fs
-+ `which` seams) so it is fully unit-testable without real CLIs installed.
+
+- `which` seams) so it is fully unit-testable without real CLIs installed.
 
 ## Current state
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/shared/ipc.ts` | Declares `PlanfoldApi`, the `IPC` channel map, and the global `Window.planfold` augmentation. **In scope** — add `providerStatus()` method + `IPC.providerStatus` channel + result types. |
-| `src/preload/index.ts` | Bridges each API method to `ipcRenderer.invoke`. **In scope** — add the `providerStatus` bridge. |
-| `src/main/index.ts` | Registers all `ipcMain.handle` routes. **In scope** — register `IPC.providerStatus`. |
-| `src/main/providers/status.ts` | **CREATE.** The detection logic: `detectProviderStatus(providerId, deps) → Promise<ProviderStatus>`. Pure-ish; all I/O via injected deps. |
-| `src/main/providers/status.test.ts` | **CREATE.** Unit tests with mocked fs + which. |
-| `src/shared/providers.ts` | Created by plan 023. **Out of scope** — import `Provider`, `ProviderId`, `PROVIDER_LIST` from it. |
+| File                                | Role                                                                                                                                                                                      |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/shared/ipc.ts`                 | Declares `PlanfoldApi`, the `IPC` channel map, and the global `Window.planfold` augmentation. **In scope** — add `providerStatus()` method + `IPC.providerStatus` channel + result types. |
+| `src/preload/index.ts`              | Bridges each API method to `ipcRenderer.invoke`. **In scope** — add the `providerStatus` bridge.                                                                                          |
+| `src/main/index.ts`                 | Registers all `ipcMain.handle` routes. **In scope** — register `IPC.providerStatus`.                                                                                                      |
+| `src/main/providers/status.ts`      | **CREATE.** The detection logic: `detectProviderStatus(providerId, deps) → Promise<ProviderStatus>`. Pure-ish; all I/O via injected deps.                                                 |
+| `src/main/providers/status.test.ts` | **CREATE.** Unit tests with mocked fs + which.                                                                                                                                            |
+| `src/shared/providers.ts`           | Created by plan 023. **Out of scope** — import `Provider`, `ProviderId`, `PROVIDER_LIST` from it.                                                                                         |
 
 ### The IPC + preload pattern — `src/shared/ipc.ts:12-31`
 
@@ -95,15 +96,17 @@ the portable source. Do not call `app.getPath('home')` — it does not exist; us
 ### Detection target facts (per provider)
 
 These are the well-known, documented locations. The detection module checks
-them; it never reads token *values*, only existence + non-empty size.
+them; it never reads token _values_, only existence + non-empty size.
 
 **Claude** (Anthropic `claude` CLI):
+
 - Binary name: `claude` (`PROVIDERS.claude.binary` from plan 023).
 - Auth marker: `~/.claude/.credentials.json` (written by `claude login`).
 - The marker is a JSON file with an access/refresh token; we check **existence
   and non-zero size only**, never parse or log its contents.
 
 **Codex** (OpenAI `codex` CLI):
+
 - Binary name: `codex`.
 - Auth markers (any one counts as "logged in"):
   1. `~/.codex/auth.json` (written by `codex login` — ChatGPT OAuth), OR
@@ -115,6 +118,7 @@ them; it never reads token *values*, only existence + non-empty size.
 ### PATH lookup approach
 
 Cross-platform "is the binary on PATH?":
+
 - Use `which` (`npm i -D @types/which` not needed — we inject it). Actually we
   will **not add a dependency**: Node's `child_process.spawnSync` with
   `{ shell: true }` running `where <bin>` (Windows) / `command -v <bin>` (unix)
@@ -139,15 +143,16 @@ Cross-platform "is the binary on PATH?":
 
 ## Commands you will need
 
-| Purpose   | Command            | Expected on success |
-|-----------|--------------------|---------------------|
-| Typecheck | `npm run typecheck` | exit 0, no errors |
-| Tests     | `npm test`         | all pass |
-| Build     | `npm run build`    | completes, no errors |
+| Purpose   | Command             | Expected on success  |
+| --------- | ------------------- | -------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors    |
+| Tests     | `npm test`          | all pass             |
+| Build     | `npm run build`     | completes, no errors |
 
 ## Scope
 
 **In scope** (the only files you may create or modify):
+
 - `src/main/providers/status.ts` (create)
 - `src/main/providers/status.test.ts` (create)
 - `src/shared/ipc.ts` (add `ProviderStatus` types, `providerStatus` API method, `IPC.providerStatus` channel)
@@ -156,7 +161,8 @@ Cross-platform "is the binary on PATH?":
 - `docs/plans/README.md` (update this plan's status row)
 
 **Out of scope** (do NOT touch, even though they look related):
-- Any renderer file — the Settings UI that *consumes* this status is plan 025.
+
+- Any renderer file — the Settings UI that _consumes_ this status is plan 025.
 - Any change to the runner, mappers, or `GenerateRequest` (plan 023).
 - Login flows — no spawning `codex login` / `claude login`. Detection only.
 - Reading, parsing, logging, or transmitting any token value. Existence + size only.
@@ -206,6 +212,7 @@ Add to the `IPC` map:
 ```
 
 Notes:
+
 - The method returns **all** providers' statuses in one call (a `ProviderStatus[]`)
   so the UI renders the whole providers grid from a single round-trip. The main
   handler iterates `PROVIDER_LIST` from plan 023.
@@ -310,6 +317,7 @@ function defaultLookupBinary(binary: string): boolean {
 ```
 
 Design notes:
+
 - Top-level ESM imports (`os`, `spawnSync`) are used because the repo is ESM
   (`"type": "module"` in `package.json`) — `require(...)` would throw
   `ReferenceError: require is not defined` at runtime in the main process.
@@ -337,9 +345,7 @@ import type { ProviderStatus } from '../../shared/ipc'
 
 function fakeFs(files: Set<string>): { fs: any; stat: any } {
   const stat = (p: string) =>
-    files.has(p)
-      ? Promise.resolve({ size: 128 })
-      : Promise.reject(new Error('ENOENT'))
+    files.has(p) ? Promise.resolve({ size: 128 }) : Promise.reject(new Error('ENOENT'))
   return { fs: { stat } as any, stat }
 }
 
@@ -352,7 +358,12 @@ describe('detectProviderStatus', () => {
       lookupBinary: () => false,
       env: {}
     })
-    expect(s).toMatchObject({ provider: 'codex', installed: false, loggedIn: false, state: 'not-installed' })
+    expect(s).toMatchObject({
+      provider: 'codex',
+      installed: false,
+      loggedIn: false,
+      state: 'not-installed'
+    })
     expect(s.hint).toContain('npm i -g @openai/codex')
   })
 
@@ -436,7 +447,7 @@ import { detectAllProviderStatuses } from './providers/status'
 e.g. after the `cancelGeneration` handler at `src/main/index.ts:94-97`):
 
 ```ts
-  ipcMain.handle(IPC.providerStatus, () => detectAllProviderStatuses())
+ipcMain.handle(IPC.providerStatus, () => detectAllProviderStatuses())
 ```
 
 That is the entire main-side wiring. The handler takes no arguments and returns

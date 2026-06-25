@@ -26,14 +26,14 @@ npm run dev
 
 ## Scripts
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Start Electron + Vite dev session |
-| `npm run build` | Build main / preload / renderer (electron-vite) |
-| `npm start` | Preview a production build |
-| `npm test` | Run the Vitest suite |
-| `npm run test:watch` | Run Vitest in watch mode |
-| `npm run typecheck` | Typecheck web + node projects (`tsc --noEmit`) |
+| Command              | Purpose                                         |
+| -------------------- | ----------------------------------------------- |
+| `npm run dev`        | Start Electron + Vite dev session               |
+| `npm run build`      | Build main / preload / renderer (electron-vite) |
+| `npm start`          | Preview a production build                      |
+| `npm test`           | Run the Vitest suite                            |
+| `npm run test:watch` | Run Vitest in watch mode                        |
+| `npm run typecheck`  | Typecheck web + node projects (`tsc --noEmit`)  |
 
 ## Architecture overview
 
@@ -55,11 +55,11 @@ and `vitest.config.ts`.
 
 ## Where things live
 
-| Path | Contents |
-|---|---|
-| `docs/plans/` | Implementation plans (index in `docs/plans/README.md`) |
-| `docs/specs/` | Design specification documents |
-| `docs/to-do.md` | Informal roadmap and future intent |
+| Path            | Contents                                               |
+| --------------- | ------------------------------------------------------ |
+| `docs/plans/`   | Implementation plans (index in `docs/plans/README.md`) |
+| `docs/specs/`   | Design specification documents                         |
+| `docs/to-do.md` | Informal roadmap and future intent                     |
 
 ## Contributing / agents
 

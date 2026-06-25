@@ -41,11 +41,11 @@ a visual affordance hint, not a behavior change.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/App.tsx` | Renders the rail footer incl. the Help `DropdownMenu`. **In scope** — add two icon imports, one new `DropdownMenuItem`, and trailing icons on two items. |
-| `src/renderer/src/App.test.tsx` | Has one test for the Help menu (lines 117–127). **In scope** — extend it to cover the Changelog item. |
-| `docs/plans/README.md` | Plans index. **In scope** — add + update the status row for plan 016 when done. |
+| File                            | Role                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/App.tsx`      | Renders the rail footer incl. the Help `DropdownMenu`. **In scope** — add two icon imports, one new `DropdownMenuItem`, and trailing icons on two items. |
+| `src/renderer/src/App.test.tsx` | Has one test for the Help menu (lines 117–127). **In scope** — extend it to cover the Changelog item.                                                    |
+| `docs/plans/README.md`          | Plans index. **In scope** — add + update the status row for plan 016 when done.                                                                          |
 
 Everything below is **out of scope** — do not modify: `src/renderer/src/ui/DropdownMenu.tsx`
 (its `DropdownMenuItem` already supports everything needed), `ui/Button.tsx`,
@@ -72,24 +72,22 @@ glyph is `OpenNewWindow` (also present) — do not switch to it unless
 ### Current Help menu body — `src/renderer/src/App.tsx:317-334`
 
 ```tsx
-            <DropdownMenuContent side="top" align="start" sideOffset={6}>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <ShortcutSquare width={14} height={14} aria-hidden />
-                Keyboard shortcuts
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <Book width={14} height={14} aria-hidden />
-                Documentation
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <ChatLines width={14} height={14} aria-hidden />
-                Feedback
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
-                Planfold v{APP_VERSION}
-              </div>
-            </DropdownMenuContent>
+<DropdownMenuContent side="top" align="start" sideOffset={6}>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <ShortcutSquare width={14} height={14} aria-hidden />
+    Keyboard shortcuts
+  </DropdownMenuItem>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <Book width={14} height={14} aria-hidden />
+    Documentation
+  </DropdownMenuItem>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <ChatLines width={14} height={14} aria-hidden />
+    Feedback
+  </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">Planfold v{APP_VERSION}</div>
+</DropdownMenuContent>
 ```
 
 ### How `DropdownMenuItem` renders — `src/renderer/src/ui/DropdownMenu.tsx:33-48`
@@ -114,6 +112,7 @@ export function DropdownMenuItem({
 ```
 
 Two facts that matter for this plan:
+
 - `className` is **merged** onto the Radix `Item`, so the existing per-item
   `flex items-center gap-2` classes work. Keep using exactly that pattern.
 - The bare label text (e.g. `Documentation`) is already a flex child. Adding a
@@ -141,20 +140,22 @@ match after this change. No existing assertion breaks.
 This project uses **npm** (lockfile `package-lock.json`). Run from the repo
 root `E:\development\projects\planfold`.
 
-| Purpose   | Command            | Expected on success |
-|-----------|--------------------|---------------------|
-| Typecheck | `npm run typecheck`| exit 0, no errors   |
-| Tests     | `npm test`         | all pass (same count — one test is extended in place, not added) |
-| Build     | `npm run build`    | completes, no errors |
+| Purpose   | Command             | Expected on success                                              |
+| --------- | ------------------- | ---------------------------------------------------------------- |
+| Typecheck | `npm run typecheck` | exit 0, no errors                                                |
+| Tests     | `npm test`          | all pass (same count — one test is extended in place, not added) |
+| Build     | `npm run build`     | completes, no errors                                             |
 
 ## Scope
 
 **In scope** (the only files you may modify):
+
 - `src/renderer/src/App.tsx` — extend the iconoir-react import (Step 1) and edit the Help `DropdownMenuContent` body (Step 2).
 - `src/renderer/src/App.test.tsx` — extend the existing Help-menu test (Step 3).
 - `docs/plans/README.md` — add the plan-016 row now, then set its status when done.
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/renderer/src/ui/DropdownMenu.tsx`, `ui/Button.tsx`, `ui/index.ts` — already support everything.
 - `src/renderer/src/version.ts`, `src/renderer/src/theme/global.css`.
 - Any component under `src/renderer/src/components/` (Composer, VaultTree, WorkspaceHeader, …).
@@ -182,7 +183,16 @@ import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines } from 'ico
 to:
 
 ```tsx
-import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines, ClockRotateRight, ArrowUpRight } from 'iconoir-react'
+import {
+  Plus,
+  Settings,
+  HelpCircle,
+  ShortcutSquare,
+  Book,
+  ChatLines,
+  ClockRotateRight,
+  ArrowUpRight
+} from 'iconoir-react'
 ```
 
 **Verify**: `npm run typecheck` → exit 0 (confirms both `ClockRotateRight` and
@@ -199,33 +209,32 @@ In `src/renderer/src/App.tsx`, replace the entire `DropdownMenuContent` body
 (currently lines 317–334 — see "Current Help menu body" above) with this block:
 
 ```tsx
-            <DropdownMenuContent side="top" align="start" sideOffset={6}>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <ShortcutSquare width={14} height={14} aria-hidden />
-                Keyboard shortcuts
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <Book width={14} height={14} aria-hidden />
-                Documentation
-                <ArrowUpRight width={14} height={14} aria-hidden />
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <ClockRotateRight width={14} height={14} aria-hidden />
-                Changelog
-                <ArrowUpRight width={14} height={14} aria-hidden />
-              </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
-                <ChatLines width={14} height={14} aria-hidden />
-                Feedback
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
-                Planfold v{APP_VERSION}
-              </div>
-            </DropdownMenuContent>
+<DropdownMenuContent side="top" align="start" sideOffset={6}>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <ShortcutSquare width={14} height={14} aria-hidden />
+    Keyboard shortcuts
+  </DropdownMenuItem>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <Book width={14} height={14} aria-hidden />
+    Documentation
+    <ArrowUpRight width={14} height={14} aria-hidden />
+  </DropdownMenuItem>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <ClockRotateRight width={14} height={14} aria-hidden />
+    Changelog
+    <ArrowUpRight width={14} height={14} aria-hidden />
+  </DropdownMenuItem>
+  <DropdownMenuItem className="flex items-center gap-2">
+    <ChatLines width={14} height={14} aria-hidden />
+    Feedback
+  </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">Planfold v{APP_VERSION}</div>
+</DropdownMenuContent>
 ```
 
 Notes for the executor:
+
 - **Item order** is now: Keyboard shortcuts, Documentation, Changelog,
   Feedback. Documentation and Changelog are adjacent so the two
   webpage-indicator items sit together. Keep this exact order — the test
@@ -249,17 +258,17 @@ Notes for the executor:
 The existing test at `src/renderer/src/App.test.tsx:117-127` is:
 
 ```tsx
-  it('opens the Help menu showing the version and the inert items', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    // Wait until the vault has loaded and the rail (incl. footer) is rendered.
-    await screen.findByRole('button', { name: 'Plan A todo' })
-    await user.click(screen.getByRole('button', { name: 'Help' }))
-    expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
-    expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
-  })
+it('opens the Help menu showing the version and the inert items', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  // Wait until the vault has loaded and the rail (incl. footer) is rendered.
+  await screen.findByRole('button', { name: 'Plan A todo' })
+  await user.click(screen.getByRole('button', { name: 'Help' }))
+  expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
+  expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
+})
 ```
 
 Replace that whole `it(...)` block with this expanded version (adds the Changelog
@@ -267,26 +276,27 @@ assertion, plus a structural check that the webpage indicator icons are present
 on exactly the two redirect items and not the others):
 
 ```tsx
-  it('opens the Help menu showing the Changelog item and webpage indicators', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    // Wait until the vault has loaded and the rail (incl. footer) is rendered.
-    await screen.findByRole('button', { name: 'Plan A todo' })
-    await user.click(screen.getByRole('button', { name: 'Help' }))
-    const docs = await screen.findByRole('menuitem', { name: 'Documentation' })
-    const changelog = screen.getByRole('menuitem', { name: 'Changelog' })
-    const shortcuts = screen.getByRole('menuitem', { name: 'Keyboard shortcuts' })
-    expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
-    expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
-    // Documentation and Changelog each have a leading icon + a trailing webpage indicator (2 svgs).
-    expect(docs.querySelectorAll('svg').length).toBe(2)
-    expect(changelog.querySelectorAll('svg').length).toBe(2)
-    // Keyboard shortcuts has only its leading icon (no webpage indicator).
-    expect(shortcuts.querySelectorAll('svg').length).toBe(1)
-  })
+it('opens the Help menu showing the Changelog item and webpage indicators', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  // Wait until the vault has loaded and the rail (incl. footer) is rendered.
+  await screen.findByRole('button', { name: 'Plan A todo' })
+  await user.click(screen.getByRole('button', { name: 'Help' }))
+  const docs = await screen.findByRole('menuitem', { name: 'Documentation' })
+  const changelog = screen.getByRole('menuitem', { name: 'Changelog' })
+  const shortcuts = screen.getByRole('menuitem', { name: 'Keyboard shortcuts' })
+  expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
+  expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
+  // Documentation and Changelog each have a leading icon + a trailing webpage indicator (2 svgs).
+  expect(docs.querySelectorAll('svg').length).toBe(2)
+  expect(changelog.querySelectorAll('svg').length).toBe(2)
+  // Keyboard shortcuts has only its leading icon (no webpage indicator).
+  expect(shortcuts.querySelectorAll('svg').length).toBe(1)
+})
 ```
 
 Notes for the executor:
+
 - Keep the existing test's name override is **not** required, but the new name
   better reflects the expanded assertions. If you prefer to keep the old name,
   that is acceptable — the assertions are what matter.

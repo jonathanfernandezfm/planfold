@@ -42,17 +42,18 @@ verification signal in CI.
 
 ## Commands you will need
 
-| Purpose    | Command                  | Expected on success |
-|------------|--------------------------|---------------------|
-| Install    | `npm install`            | exit 0              |
-| Typecheck  | `npm run typecheck`      | exit 0              |
-| Tests      | `npm test`               | all pass            |
-| Lint (new) | `npm run lint`           | exit 0              |
-| Build      | `npm run build`          | exit 0              |
+| Purpose    | Command             | Expected on success |
+| ---------- | ------------------- | ------------------- |
+| Install    | `npm install`       | exit 0              |
+| Typecheck  | `npm run typecheck` | exit 0              |
+| Tests      | `npm test`          | all pass            |
+| Lint (new) | `npm run lint`      | exit 0              |
+| Build      | `npm run build`     | exit 0              |
 
 ## Scope
 
 **In scope**:
+
 - `package.json` — add `lint`, `lint:fix`, `format`, `format:check` scripts and the new devDependencies.
 - `eslint.config.js` (create, flat config).
 - `.prettierrc.json` (create).
@@ -61,6 +62,7 @@ verification signal in CI.
 - Whitespace/format fixes that the formatter flags as safe (see Step 5). Keep this minimal.
 
 **Out of scope**:
+
 - Do NOT introduce strict lint rules that mass-rewrite logic. Seed LENIENT rules (warn, not error, for most things; turn OFF rules that would touch many files). The goal is a regression gate, not a style overhaul.
 - Do NOT add commit hooks (husky/lefthook) in this plan — CI is the gate; hooks are a separate choice.
 - Do NOT add `stylelint` or Tailwind-specific linting.
@@ -108,12 +110,20 @@ export default tseslint.config(
     plugins: { react, 'react-hooks': reactHooks },
     languageOptions: {
       parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: { window: 'readonly', document: 'readonly', localStorage: 'readonly', console: 'readonly' }
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+        localStorage: 'readonly',
+        console: 'readonly'
+      }
     },
     rules: {
       // Lenient baseline — warn, don't error, so CI stays green while we tighten over time.
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ],
       'react/jsx-key': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
@@ -125,6 +135,7 @@ export default tseslint.config(
 ```
 
 Notes:
+
 - `react-hooks/rules-of-hooks` and `react/jsx-key` as `error` are the high-value, low-noise rules worth enforcing from day one.
 - Keep `no-explicit-any` and `exhaustive-deps` as `warn` so the first run doesn't flood.
 - Ignore `.claude/` (agent worktrees/state) and `*.tsbuildinfo`.
@@ -187,6 +198,7 @@ jobs:
 ```
 
 Notes:
+
 - Use `npm ci` (the repo has `package-lock.json`).
 - Electron install on Linux CI is fine for typecheck/test/build; `npm test` runs Vitest (jsdom, no Electron runtime needed). If `npm run build` needs Electron's binary and fails on CI due to download, add `ELECTRON_SKIP_BINARY_DOWNLOAD` handling or drop `build` from CI — but try it first.
 - Do NOT gate on `format:check` in this first workflow (Step 5 may not reformat every file); add it in a follow-up once the tree is formatted.
@@ -200,6 +212,7 @@ Run `npm run format`. Review the diff. If it touches a large number of files in 
 Run `npm run lint:fix` for auto-fixable lint issues (e.g. unused imports). Review the diff; reject any auto-fix that changes behavior.
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 - `npm run lint` → exit 0.

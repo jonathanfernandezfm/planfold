@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Polish the planning loop: configurable generation (model / thinking effort / multiple context folders), per-paragraph editing plus a bottom chat box that revises the whole plan via the agent, plan organization (rename / move / delete / new folder via an actions menu *and* drag-and-drop), drafts that appear in the tree the moment generation starts, a cleaner root (no `(root)` label), and a redesigned full-width inline "what the agent is doing" line that expands to show thinking and the full action log.
+**Goal:** Polish the planning loop: configurable generation (model / thinking effort / multiple context folders), per-paragraph editing plus a bottom chat box that revises the whole plan via the agent, plan organization (rename / move / delete / new folder via an actions menu _and_ drag-and-drop), drafts that appear in the tree the moment generation starts, a cleaner root (no `(root)` label), and a redesigned full-width inline "what the agent is doing" line that expands to show thinking and the full action log.
 
 **Architecture:** Leaf pieces first, each TDD-tested in isolation (shared types → plan-format mutation → agent mapper → runner → vault ops → IPC → main → preload → hook → components), then one App integration task that wires them and one manual-verification task. Streaming reuses the existing controlled `PlanDocument` (append to `raw`, re-parse). Revision is the same agent pipeline in `mode: 'revise'` with the current plan in the prompt. Drafts are created as a real `.md` stub at generation start so they appear in the tree and are movable while streaming.
 
@@ -101,7 +101,10 @@ import { withProseEdit } from './mutations'
 
 describe('withProseEdit', () => {
   it('replaces a prose block markdown without mutating the input', () => {
-    const doc = { meta: { status: 'todo' }, blocks: [{ kind: 'prose', markdown: '# Old' } as const] }
+    const doc = {
+      meta: { status: 'todo' },
+      blocks: [{ kind: 'prose', markdown: '# Old' } as const]
+    }
     const next = withProseEdit(doc, 0, '# New\n\nbody')
     expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# New\n\nbody' })
     expect(doc.blocks[0]).toEqual({ kind: 'prose', markdown: '# Old' })
@@ -158,7 +161,11 @@ describe('mapClaudeEvent thinking', () => {
   it('maps a thinking_delta to a thinking event', () => {
     const line = {
       type: 'stream_event',
-      event: { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: 'considering…' } }
+      event: {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'thinking_delta', thinking: 'considering…' }
+      }
     }
     expect(mapClaudeEvent(line)).toEqual([{ type: 'thinking', text: 'considering…' }])
   })
@@ -170,16 +177,16 @@ describe('mapClaudeEvent thinking', () => {
 - [ ] **Step 3: Extend the `content_block_delta` branch in `map.ts`** — replace that branch body with:
 
 ```ts
-  if (obj.type === 'stream_event' && obj.event?.type === 'content_block_delta') {
-    const delta = obj.event.delta
-    if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
-      return [{ type: 'text', text: delta.text }]
-    }
-    if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
-      return [{ type: 'thinking', text: delta.thinking }]
-    }
-    return []
+if (obj.type === 'stream_event' && obj.event?.type === 'content_block_delta') {
+  const delta = obj.event.delta
+  if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
+    return [{ type: 'text', text: delta.text }]
   }
+  if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
+    return [{ type: 'thinking', text: delta.thinking }]
+  }
+  return []
+}
 ```
 
 - [ ] **Step 4: Run** — `npx vitest run src/main/agent/map.test.ts` — Expected: PASS (existing text/activity tests still green).
@@ -250,13 +257,18 @@ function buildPrompt(req: GenerateRequest): string {
 
 function buildArgs(req: GenerateRequest, contract: string): string[] {
   const args = [
-    '-p', buildPrompt(req),
-    '--output-format', 'stream-json',
+    '-p',
+    buildPrompt(req),
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt', contract
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    contract
   ]
   if (req.model) args.push('--model', req.model)
   if (req.effort) args.push('--effort', req.effort)
@@ -271,7 +283,8 @@ export function runAgent(
   deps: RunnerDeps = {}
 ): AgentHandle {
   const spawn = deps.spawn ?? nodeSpawn
-  const contract = deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
+  const contract =
+    deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
   const child = spawn('claude', buildArgs(req, contract), { cwd: dirs[0] ?? process.cwd() })
 
@@ -305,7 +318,11 @@ export function runAgent(
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
     if (code === 0) settle({ type: 'done', ok: true })
-    else settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
+    else
+      settle({
+        type: 'error',
+        message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}`
+      })
   })
   child.on('error', (err: Error) => settle({ type: 'error', message: err.message }))
 
@@ -321,55 +338,62 @@ export function runAgent(
 - [ ] **Step 2: Update the flags test in `src/main/agent/runner.test.ts`** — replace the existing "passes the expected claude flags and cwd" test with these two (they use `contextDirs` and cover the new flags):
 
 ```ts
-  it('passes base flags and uses the first context dir as cwd', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, { spawn: spawn as never, contractContent: 'C' })
-    const [cmd, args, opts] = spawn.mock.calls[0]
-    expect(cmd).toBe('claude')
-    expect(args.slice(0, 12)).toEqual([
-      '-p', 'T',
-      '--output-format', 'stream-json',
-      '--verbose',
-      '--include-partial-messages',
-      '--permission-mode', 'dontAsk',
-      '--allowedTools', 'Read,Grep,Glob',
-      '--append-system-prompt', 'C'
-    ])
-    expect(opts).toEqual({ cwd: '/repo' })
+it('passes base flags and uses the first context dir as cwd', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, {
+    spawn: spawn as never,
+    contractContent: 'C'
   })
+  const [cmd, args, opts] = spawn.mock.calls[0]
+  expect(cmd).toBe('claude')
+  expect(args.slice(0, 12)).toEqual([
+    '-p',
+    'T',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt',
+    'C'
+  ])
+  expect(opts).toEqual({ cwd: '/repo' })
+})
 
-  it('adds --model, --effort, and --add-dir for extra dirs', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    runAgent(
-      { task: 'T', model: 'claude-opus-4-8', effort: 'high', contextDirs: ['/a', '/b', '/c'] },
-      () => {},
-      { spawn: spawn as never, contractContent: 'C' }
-    )
-    const args = spawn.mock.calls[0][1] as string[]
-    expect(args).toContain('--model')
-    expect(args[args.indexOf('--model') + 1]).toBe('claude-opus-4-8')
-    expect(args[args.indexOf('--effort') + 1]).toBe('high')
-    expect(args.filter((a) => a === '--add-dir')).toHaveLength(2)
-    expect(args).toContain('/b')
-    expect(args).toContain('/c')
-    expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a' })
-  })
+it('adds --model, --effort, and --add-dir for extra dirs', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  runAgent(
+    { task: 'T', model: 'claude-opus-4-8', effort: 'high', contextDirs: ['/a', '/b', '/c'] },
+    () => {},
+    { spawn: spawn as never, contractContent: 'C' }
+  )
+  const args = spawn.mock.calls[0][1] as string[]
+  expect(args).toContain('--model')
+  expect(args[args.indexOf('--model') + 1]).toBe('claude-opus-4-8')
+  expect(args[args.indexOf('--effort') + 1]).toBe('high')
+  expect(args.filter((a) => a === '--add-dir')).toHaveLength(2)
+  expect(args).toContain('/b')
+  expect(args).toContain('/c')
+  expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a' })
+})
 
-  it('in revise mode includes the current plan in the prompt', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    runAgent(
-      { task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' },
-      () => {},
-      { spawn: spawn as never, contractContent: 'C' }
-    )
-    const args = spawn.mock.calls[0][1] as string[]
-    const prompt = args[args.indexOf('-p') + 1]
-    expect(prompt).toContain('make it shorter')
-    expect(prompt).toContain('# Existing')
+it('in revise mode includes the current plan in the prompt', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  runAgent({ task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' }, () => {}, {
+    spawn: spawn as never,
+    contractContent: 'C'
   })
+  const args = spawn.mock.calls[0][1] as string[]
+  const prompt = args[args.indexOf('-p') + 1]
+  expect(prompt).toContain('make it shorter')
+  expect(prompt).toContain('# Existing')
+})
 ```
 
 - [ ] **Step 3: Run** — `npx vitest run src/main/agent/runner.test.ts` — Expected: PASS (the existing stream/close/error tests are unchanged and still pass).
@@ -449,11 +473,13 @@ describe('createFolder', () => {
 - [ ] **Step 3: Edit `src/main/vault.ts`** — extend the `path` import and append the functions.
 
 Change the path import line to:
+
 ```ts
 import { basename, dirname, extname, join, relative, resolve, sep } from 'path'
 ```
 
 Append at the end of the file:
+
 ```ts
 async function ensureUnique(path: string): Promise<string> {
   if (!(await fileExists(path))) return path
@@ -482,7 +508,11 @@ export async function createPlan(vaultDir: string, title: string): Promise<strin
   return path
 }
 
-export async function movePlan(vaultDir: string, filePath: string, folder: string): Promise<string> {
+export async function movePlan(
+  vaultDir: string,
+  filePath: string,
+  folder: string
+): Promise<string> {
   assertInsideVault(vaultDir, filePath)
   const destDir = folder ? join(vaultDir, folder) : vaultDir
   assertInsideVault(vaultDir, destDir)
@@ -494,7 +524,11 @@ export async function movePlan(vaultDir: string, filePath: string, folder: strin
   return dest
 }
 
-export async function renamePlan(vaultDir: string, filePath: string, title: string): Promise<string> {
+export async function renamePlan(
+  vaultDir: string,
+  filePath: string,
+  title: string
+): Promise<string> {
   assertInsideVault(vaultDir, filePath)
   const raw = await fs.readFile(filePath, 'utf8')
   const updated = setH1(raw, title)
@@ -589,27 +623,33 @@ import {
 - [ ] **Step 2: Add these handlers inside `registerIpc()`** (after the `savePlan` handler):
 
 ```ts
-  ipcMain.handle(IPC.pickDirectory, async () => {
-    if (!mainWindow) return null
-    const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
-    return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
-  })
+ipcMain.handle(IPC.pickDirectory, async () => {
+  if (!mainWindow) return null
+  const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
+  return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
+})
 
-  const requireVault = async (): Promise<string> => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    return dir
-  }
+const requireVault = async (): Promise<string> => {
+  const dir = await readVaultDir(configPath())
+  if (!dir) throw new Error('No vault selected')
+  return dir
+}
 
-  ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await requireVault(), title))
-  ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
-    movePlan(await requireVault(), path, folder)
-  )
-  ipcMain.handle(IPC.renamePlan, async (_event, path: string, title: string) =>
-    renamePlan(await requireVault(), path, title)
-  )
-  ipcMain.handle(IPC.deletePlan, async (_event, path: string) => deletePlan(await requireVault(), path))
-  ipcMain.handle(IPC.createFolder, async (_event, folder: string) => createFolder(await requireVault(), folder))
+ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
+  createPlan(await requireVault(), title)
+)
+ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
+  movePlan(await requireVault(), path, folder)
+)
+ipcMain.handle(IPC.renamePlan, async (_event, path: string, title: string) =>
+  renamePlan(await requireVault(), path, title)
+)
+ipcMain.handle(IPC.deletePlan, async (_event, path: string) =>
+  deletePlan(await requireVault(), path)
+)
+ipcMain.handle(IPC.createFolder, async (_event, folder: string) =>
+  createFolder(await requireVault(), folder)
+)
 ```
 
 - [ ] **Step 3: Typecheck** — Run: `npm run typecheck` — Expected: no errors in `main/`.
@@ -656,9 +696,9 @@ git commit -m "feat(preload): expose pickDirectory + organize methods"
 - [ ] **Step 1: Add a failing assertion to `useGeneration.test.ts`** — inside the existing "accumulates text and activities" test, after the activity emit, add:
 
 ```ts
-    act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'hmm ' } }))
-    act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'ok' } }))
-    expect(result.current.thinking).toBe('hmm ok')
+act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'hmm ' } }))
+act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'ok' } }))
+expect(result.current.thinking).toBe('hmm ok')
 ```
 
 - [ ] **Step 2: Run** — `npx vitest run src/renderer/src/streaming/useGeneration.test.ts` — Expected: FAIL (`thinking` undefined).
@@ -666,28 +706,39 @@ git commit -m "feat(preload): expose pickDirectory + organize methods"
 - [ ] **Step 3: Edit `useGeneration.ts`** — add `thinking` to the interface, state, apply, reset, and return.
 
 Add to `GenerationState`:
+
 ```ts
-  thinking: string
+thinking: string
 ```
+
 Add state (next to the others):
+
 ```ts
-  const [thinking, setThinking] = useState('')
+const [thinking, setThinking] = useState('')
 ```
+
 In `apply`, add a branch (before `activity`):
+
 ```ts
-      if (event.type === 'thinking') setThinking((t) => t + event.text)
+if (event.type === 'thinking') setThinking((t) => t + event.text)
 ```
+
 In `start`, reset it (alongside `setRaw('')`):
+
 ```ts
-      setThinking('')
+setThinking('')
 ```
+
 In `cancel`, reset it (alongside `setRaw('')`):
+
 ```ts
-      setThinking('')
+setThinking('')
 ```
+
 Add `thinking` to the returned object:
+
 ```ts
-  return { raw, thinking, activities, status, start, cancel }
+return { raw, thinking, activities, status, start, cancel }
 ```
 
 - [ ] **Step 4: Run** — `npx vitest run src/renderer/src/streaming/useGeneration.test.ts` — Expected: PASS.
@@ -744,7 +795,11 @@ function loadDefaults(): Defaults {
   }
 }
 
-export function NewPlanComposer({ onSubmit }: { onSubmit: (config: ComposerConfig) => void }): JSX.Element {
+export function NewPlanComposer({
+  onSubmit
+}: {
+  onSubmit: (config: ComposerConfig) => void
+}): JSX.Element {
   const [task, setTask] = useState('')
   const [model, setModel] = useState('claude-opus-4-8')
   const [effort, setEffort] = useState<Effort>('medium')
@@ -843,7 +898,9 @@ describe('NewPlanComposer', () => {
     render(<NewPlanComposer onSubmit={onSubmit} />)
     const go = screen.getByRole('button', { name: 'Generate plan' })
     expect(go).toBeDisabled()
-    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: '  migrate auth  ' } })
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), {
+      target: { value: '  migrate auth  ' }
+    })
     expect(go).toBeEnabled()
     fireEvent.click(go)
     expect(onSubmit).toHaveBeenCalledWith({
@@ -970,6 +1027,7 @@ export function InlineActivity({
 ```bash
 git rm src/renderer/src/components/LiveActivityCard.tsx src/renderer/src/components/LiveActivityCard.test.tsx
 ```
+
 (It is replaced by `InlineActivity`; `StreamingPlanView` is updated in Task 15 to use it.)
 
 - [ ] **Step 6: Commit**
@@ -1049,7 +1107,12 @@ export function PlanChatBox({
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit()
         }}
       />
-      <button type="button" className="chatbox-go" disabled={disabled || trimmed === ''} onClick={submit}>
+      <button
+        type="button"
+        className="chatbox-go"
+        disabled={disabled || trimmed === ''}
+        onClick={submit}
+      >
         Send
       </button>
     </div>
@@ -1163,6 +1226,7 @@ export function EditableProse({
 - [ ] **Step 5: Update `PlanDocument.tsx`** — add an `editable` prop (default `true`), use `EditableProse` for prose when editable, and wire `withProseEdit`.
 
 Replace the imports + signature + prose case:
+
 ```tsx
 import { useMemo } from 'react'
 import {
@@ -1199,6 +1263,7 @@ export function PlanDocument({
 ```
 
 Replace the `case 'prose':` return with:
+
 ```tsx
           case 'prose':
             return editable ? (
@@ -1223,6 +1288,7 @@ it('emits updated raw after editing a prose block', () => {
   expect(onChange.mock.calls[0][0] as string).toContain('new body')
 })
 ```
+
 (Ensure `fireEvent` and `vi` are imported in the test file.)
 
 - [ ] **Step 7: Run** — `npx vitest run src/renderer/src/components/PlanDocument.test.tsx src/renderer/src/components/blocks/EditableProse.test.tsx` — Expected: PASS (existing PlanDocument tests still green: prose renders inside `EditableProse`).
@@ -1258,7 +1324,8 @@ interface Props {
 }
 
 export function VaultTree(props: Props): JSX.Element {
-  const { entries, selectedPath, folders, onSelect, onMove, onRename, onDelete, onNewFolder } = props
+  const { entries, selectedPath, folders, onSelect, onMove, onRename, onDelete, onNewFolder } =
+    props
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [renameText, setRenameText] = useState('')
@@ -1275,11 +1342,13 @@ export function VaultTree(props: Props): JSX.Element {
   }
 
   const allowDrop = (ev: React.DragEvent): void => ev.preventDefault()
-  const dropTo = (folder: string) => (ev: React.DragEvent): void => {
-    ev.preventDefault()
-    const path = ev.dataTransfer.getData('text/plain')
-    if (path) onMove(path, folder)
-  }
+  const dropTo =
+    (folder: string) =>
+    (ev: React.DragEvent): void => {
+      ev.preventDefault()
+      const path = ev.dataTransfer.getData('text/plain')
+      if (path) onMove(path, folder)
+    }
 
   const commitRename = (path: string): void => {
     if (renameText.trim()) onRename(path, renameText.trim())
@@ -1427,7 +1496,13 @@ import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
 
 const entries: VaultEntry[] = [
-  { path: '/v/Portal/auth.md', relPath: 'Portal/auth.md', folder: 'Portal', title: 'Auth', status: 'doing' },
+  {
+    path: '/v/Portal/auth.md',
+    relPath: 'Portal/auth.md',
+    folder: 'Portal',
+    title: 'Auth',
+    status: 'doing'
+  },
   { path: '/v/loose.md', relPath: 'loose.md', folder: '', title: 'Loose', status: 'todo' }
 ]
 const noop = (): void => {}
@@ -1711,8 +1786,16 @@ export default function App(): JSX.Element {
     streamTargetRef.current = selectedPath
     setStreamModel(d.model ?? 'claude-opus-4-8')
     setMode('stream')
-    const contextDirs = d.contextDirs && d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
-    await gen.start({ task: instruction, mode: 'revise', currentPlan: raw, model: d.model, effort: d.effort, contextDirs })
+    const contextDirs =
+      d.contextDirs && d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
+    await gen.start({
+      task: instruction,
+      mode: 'revise',
+      currentPlan: raw,
+      model: d.model,
+      effort: d.effort,
+      contextDirs
+    })
   }
 
   const onMove = async (path: string, folder: string): Promise<void> => {
@@ -1847,27 +1930,40 @@ describe('App new-plan flow', () => {
     render(<App />)
 
     fireEvent.click(await screen.findByRole('button', { name: /New plan/ }))
-    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'migrate auth' } })
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), {
+      target: { value: 'migrate auth' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }))
 
     // draft file created up front (so it shows in the tree and is movable)
     await waitFor(() => expect(api.createPlan).toHaveBeenCalledWith('migrate auth'))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    expect(req).toMatchObject({ task: 'migrate auth', model: 'claude-opus-4-8', effort: 'medium', contextDirs: ['/v'] })
+    expect(req).toMatchObject({
+      task: 'migrate auth',
+      model: 'claude-opus-4-8',
+      effort: 'medium',
+      contextDirs: ['/v']
+    })
 
     act(() => emit({ runId: 'run-1', event: { type: 'text', text: '# Migrate auth\n' } }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Migrate auth' })
+    ).toBeInTheDocument()
 
     act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
-    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n'))
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n')
+    )
   })
 
   it('revises the current plan via the chat box', async () => {
     const api = installApi()
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /My Plan/ }))
-    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'shorten it' } })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'shorten it' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
@@ -1881,63 +1977,291 @@ describe('App new-plan flow', () => {
 
 ```css
 /* composer config */
-.composer-row { display:flex; gap:14px; margin-top:14px; }
-.field { display:flex; flex-direction:column; gap:5px; }
-.field-label { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); }
-.field select { font-family:var(--ui); font-size:13px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-.composer-dirs { margin-top:14px; display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
-.dir-chip { display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11.5px;
-  border:1px solid var(--line); border-radius:8px; padding:4px 8px; background:#fff; }
-.dir-chip button { all:unset; cursor:pointer; color:var(--ink-soft); }
-.dir-add { all:unset; cursor:pointer; font-size:12.5px; color:var(--accent); font-weight:500; }
+.composer-row {
+  display: flex;
+  gap: 14px;
+  margin-top: 14px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+}
+.field select {
+  font-family: var(--ui);
+  font-size: 13px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.composer-dirs {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.dir-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #fff;
+}
+.dir-chip button {
+  all: unset;
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+.dir-add {
+  all: unset;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--accent);
+  font-weight: 500;
+}
 
 /* inline activity */
-.inline-activity { margin:8px 0 2px; border-top:1px solid var(--line); }
-.ia-line { display:flex; align-items:center; gap:8px; width:100%; padding:7px 0; background:none; border:none;
-  cursor:pointer; font-family:var(--ui); font-size:12.5px; color:var(--ink-soft); text-align:left; }
-.ia-spark { color:var(--accent); } .ia-summary { flex:1; font-family:var(--mono); font-size:11.5px; color:#46413a; }
-.ia-chevron { color:var(--ink-soft); }
-.ia-panel { padding:6px 0 10px; }
-.ia-section { margin-bottom:10px; }
-.ia-h { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); margin-bottom:5px; }
-.ia-thinking { font-family:var(--read); font-style:italic; font-size:13.5px; color:#4a4660; white-space:pre-wrap;
-  max-height:180px; overflow:auto; margin:0; background:#FBFAFF; border:1px solid #E7E4F4; border-radius:8px; padding:10px; }
-.ia-actions { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; }
-.ia-actions li { font-size:12px; font-family:var(--mono); color:#46413a; }
-.ia-kind { text-transform:uppercase; font-size:10px; letter-spacing:.05em; opacity:.6; margin-right:6px; }
+.inline-activity {
+  margin: 8px 0 2px;
+  border-top: 1px solid var(--line);
+}
+.ia-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  text-align: left;
+}
+.ia-spark {
+  color: var(--accent);
+}
+.ia-summary {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #46413a;
+}
+.ia-chevron {
+  color: var(--ink-soft);
+}
+.ia-panel {
+  padding: 6px 0 10px;
+}
+.ia-section {
+  margin-bottom: 10px;
+}
+.ia-h {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+}
+.ia-thinking {
+  font-family: var(--read);
+  font-style: italic;
+  font-size: 13.5px;
+  color: #4a4660;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  background: #fbfaff;
+  border: 1px solid #e7e4f4;
+  border-radius: 8px;
+  padding: 10px;
+}
+.ia-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ia-actions li {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: #46413a;
+}
+.ia-kind {
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  opacity: 0.6;
+  margin-right: 6px;
+}
 
 /* bottom chat box */
-.chatbox { position:sticky; bottom:0; display:flex; gap:8px; align-items:flex-end; max-width:720px; width:100%;
-  margin:0 auto; padding:12px 28px 18px; background:linear-gradient(180deg, rgba(252,251,249,0), var(--paper) 30%); }
-.chatbox-input { flex:1; min-height:42px; max-height:160px; resize:vertical; padding:10px 12px; font-family:var(--ui);
-  font-size:14px; border:1px solid var(--line); border-radius:12px; background:#fff; }
-.chatbox-go { font-family:var(--ui); font-size:13px; font-weight:500; padding:10px 16px; border:none; border-radius:10px;
-  background:var(--accent); color:#fff; cursor:pointer; }
-.chatbox-go:disabled { opacity:.45; cursor:default; }
+.chatbox {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 12px 28px 18px;
+  background: linear-gradient(180deg, rgba(252, 251, 249, 0), var(--paper) 30%);
+}
+.chatbox-input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 160px;
+  resize: vertical;
+  padding: 10px 12px;
+  font-family: var(--ui);
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+.chatbox-go {
+  font-family: var(--ui);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.chatbox-go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
 /* per-paragraph editing */
-.editable-prose { border-radius:8px; }
-.editable-prose:hover { background:rgba(124,140,255,.05); }
-.prose-editor { width:100%; min-height:120px; font-family:var(--mono); font-size:13.5px; line-height:1.55;
-  padding:12px; border:1px solid var(--accent); border-radius:10px; background:#fff; resize:vertical; }
+.editable-prose {
+  border-radius: 8px;
+}
+.editable-prose:hover {
+  background: rgba(124, 140, 255, 0.05);
+}
+.prose-editor {
+  width: 100%;
+  min-height: 120px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.55;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: #fff;
+  resize: vertical;
+}
 
 /* tree organize */
-.tree-root { min-height:6px; }
-.trow { position:relative; }
-.trow-main { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
-  text-align:left; cursor:pointer; font-family:var(--ui); font-size:13px; color:var(--ink); padding:0; }
-.trow-more { all:unset; cursor:pointer; padding:0 6px; color:var(--ink-soft); opacity:0; }
-.trow:hover .trow-more { opacity:1; }
-.menu { position:absolute; right:6px; top:26px; z-index:20; background:#fff; border:1px solid var(--line);
-  border-radius:10px; box-shadow:0 12px 30px rgba(0,0,0,.12); padding:5px; min-width:150px; display:flex; flex-direction:column; }
-.menu button { all:unset; cursor:pointer; font-size:12.5px; padding:6px 9px; border-radius:7px; color:var(--ink); }
-.menu button:hover { background:#F1EEE8; }
-.menu-sub { border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:4px 0; padding:5px 0; }
-.menu-sub-label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); padding:2px 9px; }
-.menu-danger { color:#a23b3b; }
-.rename-input { width:100%; font-family:var(--ui); font-size:13px; padding:5px 8px; border:1px solid var(--accent);
-  border-radius:7px; background:#fff; }
-.newfolder { all:unset; cursor:pointer; margin:8px 8px 0; font-size:12px; color:var(--ink-soft); }
+.tree-root {
+  min-height: 6px;
+}
+.trow {
+  position: relative;
+}
+.trow-main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+  padding: 0;
+}
+.trow-more {
+  all: unset;
+  cursor: pointer;
+  padding: 0 6px;
+  color: var(--ink-soft);
+  opacity: 0;
+}
+.trow:hover .trow-more {
+  opacity: 1;
+}
+.menu {
+  position: absolute;
+  right: 6px;
+  top: 26px;
+  z-index: 20;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+  padding: 5px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+}
+.menu button {
+  all: unset;
+  cursor: pointer;
+  font-size: 12.5px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.menu button:hover {
+  background: #f1eee8;
+}
+.menu-sub {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin: 4px 0;
+  padding: 5px 0;
+}
+.menu-sub-label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-soft);
+  padding: 2px 9px;
+}
+.menu-danger {
+  color: #a23b3b;
+}
+.rename-input {
+  width: 100%;
+  font-family: var(--ui);
+  font-size: 13px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: #fff;
+}
+.newfolder {
+  all: unset;
+  cursor: pointer;
+  margin: 8px 8px 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
 ```
 
 - [ ] **Step 4: Run the full suite + typecheck**
@@ -1964,19 +2288,19 @@ git commit -m "feat(app): config generation, draft-at-start, revise chat, organi
   1. Click **+ New plan**.
   2. Set **Model** (e.g. Sonnet 4.6), **Thinking** (e.g. high), and **Add folder** to attach one or more context repos.
   3. Type a task, click **Generate plan**.
-  Confirm: the draft appears in the tree immediately (status `doing`) **before** streaming finishes; streaming begins.
+     Confirm: the draft appears in the tree immediately (status `doing`) **before** streaming finishes; streaming begins.
 
 - [ ] **Step 3: Inline activity + thinking**
-  Confirm: a single **full-width line** sits just below the streamed text and moves down as the plan is written; clicking it expands a panel showing **Thinking** (when effort is high enough) and the full **Actions** log.
+      Confirm: a single **full-width line** sits just below the streamed text and moves down as the plan is written; clicking it expands a panel showing **Thinking** (when effort is high enough) and the full **Actions** log.
 
 - [ ] **Step 4: Move a draft while it streams**
-  Drag the streaming draft into a folder (or use ⋯ → Move to). Confirm it relocates and, on completion, the finished plan is written to its **current** location.
+      Drag the streaming draft into a folder (or use ⋯ → Move to). Confirm it relocates and, on completion, the finished plan is written to its **current** location.
 
 - [ ] **Step 5: Editing**
-  Open a finished plan. Double-click a paragraph → edit → blur; confirm the file updates. Then use the **bottom chat box**: type "make the steps more detailed" and Send; confirm the plan re-streams a revised version and saves back to the same file.
+      Open a finished plan. Double-click a paragraph → edit → blur; confirm the file updates. Then use the **bottom chat box**: type "make the steps more detailed" and Send; confirm the plan re-streams a revised version and saves back to the same file.
 
 - [ ] **Step 6: Organize**
-  Confirm there is **no `(root)` label** and root plans sit flush. Use ⋯ → **Rename**, ⋯ → **Move to**, ⋯ → **Delete**, and **+ New folder**; confirm each reflects on disk under `examples/vault/`.
+      Confirm there is **no `(root)` label** and root plans sit flush. Use ⋯ → **Rename**, ⋯ → **Move to**, ⋯ → **Delete**, and **+ New folder**; confirm each reflects on disk under `examples/vault/`.
 
 - [ ] **Step 7: Commit any reconciliation** (only if live CLI output required tweaks to `map.ts`/fixtures)
 
@@ -1990,6 +2314,7 @@ git commit -m "chore(agent): reconcile thinking/model output with live CLI"
 ## Self-Review
 
 **Coverage of the six requests:**
+
 1. Configurable model / thinking / multiple context folders → Tasks 1, 4, 6–8, 10, 16 (composer config → `GenerateRequest` → `--model`/`--effort`/`--add-dir`). ✓
 2. Plans editable + movable between folders → per-paragraph edit (Tasks 2, 13) + bottom chat-box whole-doc revise (Tasks 4, 12, 16) + move/rename/delete (Tasks 5–8, 14, 16). ✓
 3. Draft visible in tree during creation + movable → `createPlan` at start + `streamTargetRef` (Tasks 5, 16); movable via Task 14. ✓
@@ -2001,5 +2326,4 @@ git commit -m "chore(agent): reconcile thinking/model output with live CLI"
 
 **Type consistency:** `GenerateRequest` (`task`/`mode`/`currentPlan`/`model`/`effort`/`contextDirs`) is defined once (Task 1) and used identically in runner (4), useGeneration/App (9, 16); the old `contextDir` is removed everywhere (runner + runner test in Task 4, App in Task 16). `ComposerConfig` (Task 10) matches `submitTask` (Task 16). New `PlanfoldApi` methods (Task 6) are implemented in main (7) + preload (8) and consumed in App (16). `editable?: boolean` on `PlanDocument` (Task 13) is passed `false` only by `StreamingPlanView` (Task 15). `gen.thinking` (Task 9) flows to `StreamingPlanView` → `InlineActivity` (Tasks 15, 11). ✓
 
-**Known follow-ups (out of scope, noted):** drag-and-drop reorder *within* a folder (only cross-folder move is implemented); the revise flow re-streams the whole plan rather than diffing; thinking only appears on models/effort that emit it. None block the six requests.
-
+**Known follow-ups (out of scope, noted):** drag-and-drop reorder _within_ a folder (only cross-folder move is implemented); the revise flow re-streams the whole plan rather than diffing; thinking only appears on models/effort that emit it. None block the six requests.

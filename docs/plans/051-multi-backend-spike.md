@@ -52,20 +52,22 @@ the grounded design options.
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope (spike deliverables)**:
+
 - A design doc at `docs/specs/2026-06-25-multi-backend-agent-design.md` (new) capturing: the extracted `AgentBackend` interface, the event-normalization contract, the per-backend config shape, the keychain/storage decision for API keys, and the selected first API adapter with rationale.
 - A minimal, NON-shipped refactor of `src/main/agent/runner.ts` extracting an `AgentBackend` interface — keep the existing `claude` CLI path as the first implementation. This refactor MAY ship if it is behavior-preserving and fully covered by Plan 041's tests + `runner.test.ts`; otherwise it lands in the follow-on build plan.
 - A throwaway prototype branch demonstrating one API adapter (Anthropic recommended — same event vocabulary as `claude`'s stream-json) driving the existing `AgentEvent` stream end-to-end against a fake/echo transport. This need not be merged.
 
 **Out of scope**:
+
 - Do NOT ship a production API adapter or pull in the Anthropic/OpenAI SDK as a runtime dependency in this plan.
 - Do NOT build the API-key UI or keychain integration (specify it; implement in the follow-on).
 - Do NOT change `GenerateRequest`'s wire shape.
@@ -93,16 +95,19 @@ Define an interface that both a CLI and an API adapter can satisfy. Sketch (to r
 
 ```ts
 export interface AgentBackend {
-  readonly id: string                                  // 'claude-cli' | 'anthropic-api' | …
+  readonly id: string // 'claude-cli' | 'anthropic-api' | …
   start(req: GenerateRequest, onEvent: (e: AgentEvent) => void): AgentHandle
 }
 
-export interface AgentHandle { cancel(): void }
+export interface AgentHandle {
+  cancel(): void
+}
 ```
 
 Keep the EXISTING `runAgent` signature intact (it is tested); wrap it as the `claude-cli` backend's `start`. The main process's `startGeneration` handler (`src/main/index.ts:80-97`) then resolves a backend by id (from settings) instead of calling `runAgent` directly.
 
 Address in the doc:
+
 - Where backend selection lives (main process; fed by `useSettings`).
 - How `contextDirs` map onto each backend kind (CLI: `cwd` + `--add-dir`; API: a fixed toolset the runner loop calls — `read_file`/`grep`/`list_dir` per the design spec `:107`).
 - How the API adapter runs Planfold's OWN agent loop with the fixed toolset (this is the hard part; outline the loop: send system+user → stream deltas → dispatch tool_use → feed tool_result → repeat until stop).
@@ -124,6 +129,7 @@ On a side branch, implement `AnthropicApiBackend` against a fake transport (a st
 ### Step 5: Open questions for the maintainer
 
 Record these explicitly in the design doc (do not decide unilaterally):
+
 1. Which adapter ships first (Anthropic API is recommended: same model family as the existing `claude` default, same event vocabulary).
 2. Where API keys live — OS keychain (`keytar`/Electron `safeStorage`) is strongly preferred over localStorage; the existing `useSettings` (renderer localStorage) must NOT store secrets. This is a hard requirement, not open.
 3. Whether the CLI allowlist (`Read,Grep,Glob`) becomes a per-backend config or stays fixed.

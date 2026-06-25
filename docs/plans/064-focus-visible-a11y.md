@@ -62,19 +62,21 @@ new section; do not scatter it.
 
 ## Commands you will need
 
-| Purpose   | Command                                | Expected on success |
-|-----------|----------------------------------------|---------------------|
-| Typecheck | `npm run typecheck`                    | exit 0              |
-| Tests     | `npm test`                             | all pass            |
+| Purpose   | Command                                               | Expected on success          |
+| --------- | ----------------------------------------------------- | ---------------------------- |
+| Typecheck | `npm run typecheck`                                   | exit 0                       |
+| Tests     | `npm test`                                            | all pass                     |
 | Grep      | `rg -n "all:unset" src/renderer/src/theme/global.css` | lists the affected selectors |
-| Manual    | `npm run dev`                          | focus ring visible on Tab |
+| Manual    | `npm run dev`                                         | focus ring visible on Tab    |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/theme/global.css` — add `:focus-visible` rules for the affected selectors.
 
 **Out of scope** (do NOT touch):
+
 - Any component file. Any color value. Any other CSS rule.
 - The library `<Button>` / `<TextField>` etc. (they already retain the default
   focus outline / will get `focus-visible:ring` via Tailwind in 062/065–067).
@@ -115,6 +117,7 @@ removed it — check with `rg "settings-seg" src/renderer/src/theme/global.css`)
 ```
 
 Rationale:
+
 - `outline` (not `box-shadow`) so it does not collide with existing
   `background`/`box-shadow` transitions and survives rounded shapes.
 - `:focus-visible` (not `:focus`) so mouse clicks do not show a ring — only
@@ -128,6 +131,7 @@ Rationale:
   fiddling per-element.
 
 **Verify**:
+
 - `rg -n "all:unset" src/renderer/src/theme/global.css` → the affected selectors are known.
 - `npm run typecheck` → exit 0. `npm test` → all pass (CSS change, no behavior test affected).
 

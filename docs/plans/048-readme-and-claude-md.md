@@ -46,18 +46,20 @@ coding agents.
 
 ## Commands you will need
 
-| Purpose   | Command              | Expected on success |
-|-----------|----------------------|---------------------|
-| Verify scripts | `npm run typecheck && npm test && npm run build` | all exit 0 |
-| Markdown lint  | (none configured)    | n/a                 |
+| Purpose        | Command                                          | Expected on success |
+| -------------- | ------------------------------------------------ | ------------------- |
+| Verify scripts | `npm run typecheck && npm test && npm run build` | all exit 0          |
+| Markdown lint  | (none configured)                                | n/a                 |
 
 ## Scope
 
 **In scope**:
+
 - `README.md` (create at repo root).
 - `CLAUDE.md` (expand in place; keep the existing "## Plans" section verbatim).
 
 **Out of scope**:
+
 - Do NOT create a `CONTRIBUTING.md`, `CHANGELOG.md`, or `.env.example` in this plan (a future plan can add them; the README can mention "to be added"). Add `.env.example` ONLY if you find env vars actually used at runtime — currently `runner.ts` uses none, so skip it.
 - Do NOT add a license file (separate decision).
 - Do NOT alter the design specs or existing plan docs.
@@ -115,20 +117,21 @@ Append new sections AFTER the existing "## Plans" section (keep that section byt
 ## Stack
 
 Electron 31 + electron-vite + React 18 + TypeScript + Vitest + Tailwind v4
-+ Radix UI. The main process spawns the `claude` CLI to generate/revise
-plan documents; the renderer (React) talks to main over a typed IPC bridge.
+
+- Radix UI. The main process spawns the `claude` CLI to generate/revise
+  plan documents; the renderer (React) talks to main over a typed IPC bridge.
 
 ## Verification commands
 
 Run from the repo root with **npm** (there is a `package-lock.json`; do not
 use pnpm):
 
-| Command | Purpose |
-|---|---|
-| `npm run typecheck` | `tsc --noEmit` on web + node projects |
-| `npm test` | Vitest suite |
-| `npm run build` | electron-vite build (main/preload/renderer) |
-| `npm run dev` | dev session |
+| Command             | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `npm run typecheck` | `tsc --noEmit` on web + node projects       |
+| `npm test`          | Vitest suite                                |
+| `npm run build`     | electron-vite build (main/preload/renderer) |
+| `npm run dev`       | dev session                                 |
 
 ## Layout
 
@@ -156,6 +159,7 @@ Do not duplicate the plans-convention warning already present at the top.
 ### Step 3: Cross-check
 
 Re-read both files and confirm:
+
 - Every script name in both files exists in `package.json:7-13`.
 - No claim of a lint/format/CI command (those do not exist yet — Plan 049).
 - The "npm, not pnpm" statement matches `docs/plans/README.md:62-76`.

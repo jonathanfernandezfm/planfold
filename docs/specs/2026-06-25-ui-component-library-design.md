@@ -14,7 +14,7 @@ popovers).
 ## Context
 
 - **Stack:** Electron + React 18 + TypeScript + `electron-vite` (Vite 5). Tests via Vitest
-  + `@testing-library/react` (jsdom for `*.tsx`).
+  - `@testing-library/react` (jsdom for `*.tsx`).
 - **Current styling:** A single `src/renderer/src/theme/global.css` with a `:root` block of
   CSS custom-property design tokens (`--paper`, `--ink`, `--ink-soft`, `--line`, `--card`,
   `--accent`, `--accent-soft`, `--doing`, `--done`, `--todo`, fonts `--ui`/`--read`/`--mono`).
@@ -28,15 +28,15 @@ popovers).
 
 ## Decisions (from brainstorming)
 
-| Decision | Choice |
-|----------|--------|
-| Styling strategy | Tailwind CSS |
-| Tailwind version | v4 (CSS-first `@theme`, `@tailwindcss/vite` plugin, no JS config) |
-| Authoring pattern | shadcn-style: Radix wrappers + cva + `cn()` (clsx + tailwind-merge) |
-| Radix packaging | Individual `@radix-ui/react-*` packages (documented norm, predictable tree-shaking) |
-| Components (first cut) | Button, DropdownMenu, ContextMenu, Dialog, Tooltip |
-| Migration scope | Build all five + migrate ONE proof (Composer model & effort popovers) |
-| Location | In-app folder `src/renderer/src/ui` with `@ui` alias and barrel export |
+| Decision               | Choice                                                                              |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| Styling strategy       | Tailwind CSS                                                                        |
+| Tailwind version       | v4 (CSS-first `@theme`, `@tailwindcss/vite` plugin, no JS config)                   |
+| Authoring pattern      | shadcn-style: Radix wrappers + cva + `cn()` (clsx + tailwind-merge)                 |
+| Radix packaging        | Individual `@radix-ui/react-*` packages (documented norm, predictable tree-shaking) |
+| Components (first cut) | Button, DropdownMenu, ContextMenu, Dialog, Tooltip                                  |
+| Migration scope        | Build all five + migrate ONE proof (Composer model & effort popovers)               |
+| Location               | In-app folder `src/renderer/src/ui` with `@ui` alias and barrel export              |
 
 ## Architecture
 

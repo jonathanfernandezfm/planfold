@@ -32,6 +32,8 @@ describe('WorkspaceHeader', () => {
     const user = userEvent.setup()
     render(<WorkspaceHeader entry={entry} raw={raw} onSetStatus={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: /Change status/ }))
-    expect((await screen.findByRole('menuitem', { name: 'Doing' })).className).toContain('text-accent')
+    expect((await screen.findByRole('menuitem', { name: 'Doing' })).className).toContain(
+      'text-accent'
+    )
   })
 })

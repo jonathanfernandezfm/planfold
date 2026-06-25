@@ -48,21 +48,23 @@ The IPC handlers fall into three groups:
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
-| One suite | `npm test -- src/main/ipc.test.ts` | passes |
+| Purpose   | Command                            | Expected on success |
+| --------- | ---------------------------------- | ------------------- |
+| Install   | `npm install`                      | exit 0              |
+| Typecheck | `npm run typecheck`                | exit 0              |
+| Tests     | `npm test`                         | all pass            |
+| One suite | `npm test -- src/main/ipc.test.ts` | passes              |
 
 ## Scope
 
 **In scope**:
+
 - `src/main/index.ts` — ONLY to export `registerIpc` (and the `runs` map accessor if needed) for testability. No behavior change.
 - `src/main/ipc.test.ts` (create) — characterization tests.
 - `src/shared/ipc.test.ts` (create) — contract test that preload API surface matches the `IPC` channels and `PlanfoldApi`.
 
 **Out of scope**:
+
 - Do NOT change handler behavior or fix bugs here. Security hardening is Plan 042; lifecycle fixes are Plan 046. This plan ONLY adds tests + the minimal export.
 - Do NOT test the real `claude` subprocess (that is the separate TESTCOV-02 gap; out of scope here — keep using the existing `deps.spawn` seam in `runner.test.ts`).
 - Do NOT add an Electron test runner or `spectron`/`playwright-electron`. Fake the channels in-process.
@@ -93,7 +95,9 @@ export interface IpcDeps {
   configPath: () => string
 }
 
-export function registerIpc(deps: IpcDeps): void { /* ... */ }
+export function registerIpc(deps: IpcDeps): void {
+  /* ... */
+}
 ```
 
 Then the default wiring at the `app.whenReady()` call site builds `deps` from the real `electron` import. Move the `mainWindow` capture and `runs` map conceptually into `deps` or closure scope as needed.
@@ -126,8 +130,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [] }
 }))
 
-const invoke = (ch: string, ...args: unknown[]) =>
-  handlers.get(ch)!(undefined, ...args)
+const invoke = (ch: string, ...args: unknown[]) => handlers.get(ch)!(undefined, ...args)
 ```
 
 If you used Approach A, instead construct `registerIpc({ ipcMain: fake, dialog: fake, send: (c,p) => sent.push({channel:c, payload:p}), spawnAgent: fakeRunner, configPath: () => tmpConfigPath })`.

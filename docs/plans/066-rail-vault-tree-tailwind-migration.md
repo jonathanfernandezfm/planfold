@@ -40,6 +40,7 @@ reviewed independently of 065 (Composer) and 067 (Settings).
 > Re-confirm line numbers against `global.css`, `App.tsx`, `VaultTree.tsx`.
 
 The two components and the CSS that styles them:
+
 - `src/renderer/src/App.tsx:259-362` — the rail `<aside className="rail">`, `.brand`, `.theme-toggle`, `<Button className="newplan">`, `.rail-body`, `.rail-footer`, two `<Button className="rail-foot-btn">`, `.rail-resizer`, `.stage`, `.stage-scroll`, `.welcome`. (The empty state `.empty` is at `App.tsx:235-243`.)
 - `src/renderer/src/components/VaultTree.tsx` — `<nav className="tree">`, `.tree-root`, `.folder-group`, `.trow` (+ `.on`, `.folder`), `<Button className="trow-main">`, `.row-icon`, `<Button className="trow-more">`, `.menu-sub-label`, `<TextField className="rename-input">`, `<Button className="newfolder">`, `<TextField className="newfolder-input">`, `.folder-toggle`, `.chev` (+ `.closed`), `.folder-count`, `.children`, `.name`, `.rstat`.
 - `src/renderer/src/theme/global.css` — the rules are scattered across lines ~33-56, 98-102, 183-277, 284-285.
@@ -47,82 +48,218 @@ The two components and the CSS that styles them:
 **Load-bearing excerpts (the ambiguous ones — convert exactly these ways):**
 
 `.trow` and its selected state (`global.css:251-257`):
+
 ```css
-.trow { position:relative; display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:8px;
-  font-size:13px; color:var(--ink); background:none; border:none; width:100%; text-align:left;
-  cursor:pointer; font-family:var(--ui); transition:background .12s; }
-.trow:hover { background:var(--hover-bg); }
-.trow.on { background:var(--accent-soft); }
-.trow.on .name { color:var(--accent); font-weight:500; }
+.trow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  background: none;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--ui);
+  transition: background 0.12s;
+}
+.trow:hover {
+  background: var(--hover-bg);
+}
+.trow.on {
+  background: var(--accent-soft);
+}
+.trow.on .name {
+  color: var(--accent);
+  font-weight: 500;
+}
 ```
+
 Becomes (on the `<div>` / via `cn()`):
+
 ```
 cn('relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] text-ink transition-colors duration-100 hover:bg-[var(--hover-bg)]',
    selected && 'bg-accent-soft')
 ```
+
 and the `.name` span gets `cn('flex-1 truncate …', selected && 'font-medium text-accent')` (`truncate` = `overflow:hidden; text-overflow:ellipsis; white-space:nowrap`).
 
 `.rail-foot-btn` override on `<Button>` (`global.css:43-47`) — `all:unset` strips the Button; after migration drop `all:unset` entirely and express the icon-button look on the ghost/icon Button:
+
 ```css
-.rail-foot-btn { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-  width:30px; height:30px; border-radius:8px; color:var(--ink-soft); transition:background .12s, color .12s; }
-.rail-foot-btn:hover { background:var(--hover-bg); color:var(--ink); }
+.rail-foot-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.rail-foot-btn:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
 ```
+
 Becomes `<Button variant="ghost" size="icon" className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink">` (drop `rail-foot-btn`). Plan 064's `.rail-foot-btn:focus-visible` rule becomes dead here and should be removed in this plan's CSS cleanup.
 
 `.newplan` override on `<Button variant="ghost">` (`global.css:98-102`) — a dashed full-width row:
+
 ```css
-.newplan { margin:8px 6px 0; display:flex; align-items:center; gap:8px; padding:8px 10px;
-  border:1px dashed var(--line); border-radius:9px; color:var(--ink-soft); font-size:12.5px;
-  font-weight:500; cursor:pointer; background:none; width:calc(100% - 12px); font-family:var(--ui); }
-.newplan:hover { background:#F1EEE8; color:var(--ink); border-color:var(--ink-soft); }
+.newplan {
+  margin: 8px 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  background: none;
+  width: calc(100% - 12px);
+  font-family: var(--ui);
+}
+.newplan:hover {
+  background: #f1eee8;
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
 ```
+
 Becomes `<Button variant="ghost" className="mx-1.5 mt-2 flex w-[calc(100%-12px)] items-center gap-2 rounded-[9px] border-dashed border-line bg-transparent px-2.5 py-2 font-ui text-[12.5px] font-medium text-ink-soft hover:border-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink">` (note: override the ghost variant's solid border with `border-dashed`; tailwind-merge keeps `border` from ghost and swaps line-style). The literal `#F1EEE8` in the original `:hover` is the same value as `var(--hover-bg)` — use `bg-[var(--hover-bg)]` (single source of truth; this also fixes a latent inconsistency noted in plan 001's maintenance note).
 
 `.children` + Radix collapse animation (`global.css:260-277`) — **KEEP as CSS residue** (keyframes + `prefers-reduced-motion` are genuinely CSS; do not port to Tailwind):
+
 ```css
-.children { position:relative; margin-left:15px; padding-left:9px; margin-top:0; border-left:1px solid var(--line); overflow:hidden; }
-.children[data-state='open'] { animation:tree-expand 160ms ease-out; }
-.children[data-state='closed'] { animation:tree-collapse 140ms ease-out; }
-@keyframes tree-expand { from { height:0; opacity:.4; } to { height:var(--radix-collapsible-content-height); opacity:1; } }
-@keyframes tree-collapse { from { height:var(--radix-collapsible-content-height); opacity:1; } to { height:0; opacity:.4; } }
-@media (prefers-reduced-motion: reduce) { .chev, .trow, .trow-more { transition:none; } .children[data-state='open'], .children[data-state='closed'] { animation:none; } }
+.children {
+  position: relative;
+  margin-left: 15px;
+  padding-left: 9px;
+  margin-top: 0;
+  border-left: 1px solid var(--line);
+  overflow: hidden;
+}
+.children[data-state='open'] {
+  animation: tree-expand 160ms ease-out;
+}
+.children[data-state='closed'] {
+  animation: tree-collapse 140ms ease-out;
+}
+@keyframes tree-expand {
+  from {
+    height: 0;
+    opacity: 0.4;
+  }
+  to {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+}
+@keyframes tree-collapse {
+  from {
+    height: var(--radix-collapsible-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chev,
+  .trow,
+  .trow-more {
+    transition: none;
+  }
+  .children[data-state='open'],
+  .children[data-state='closed'] {
+    animation: none;
+  }
+}
 ```
+
 You MAY move the layout part of `.children` to a `className` on `<CollapsibleContent>` (`relative ml-[15px] mt-0 border-l border-line pl-[9px] overflow-hidden`) and keep ONLY the three animation/keyframe rules + the reduced-motion block as residue. The reduced-motion selectors that reference `.chev`/`.trow`/`.trow-more` become no-ops once those classes are gone — simplify that block to just the `.children[data-state]` animation cancel.
 
 `.rstat` + `::before` dots (`global.css:51-56`) — **KEEP as CSS residue** (shared by VaultTree, WorkspaceHeader, and the status menus; `::before` dot is pseudo-element decoration):
+
 ```css
-.name { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }   /* port to .name className: truncate + flex-1; then DELETE this rule */
-.rstat { display:inline-flex; align-items:center; flex-shrink:0; padding-right:2px; }
-.rstat::before { content:""; width:9px; height:9px; border-radius:50%; }
-.rstat.todo { color:var(--ink-soft); } .rstat.todo::before { background:var(--todo); }
-.rstat.doing { color:var(--rstat-doing-text); } .rstat.doing::before { background:var(--doing); }
-.rstat.done { color:var(--rstat-done-text); } .rstat.done::before { background:var(--done); }
+.name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+} /* port to .name className: truncate + flex-1; then DELETE this rule */
+.rstat {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding-right: 2px;
+}
+.rstat::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.rstat.todo {
+  color: var(--ink-soft);
+}
+.rstat.todo::before {
+  background: var(--todo);
+}
+.rstat.doing {
+  color: var(--rstat-doing-text);
+}
+.rstat.doing::before {
+  background: var(--doing);
+}
+.rstat.done {
+  color: var(--rstat-done-text);
+}
+.rstat.done::before {
+  background: var(--done);
+}
 ```
+
 Keep `.rstat`/`.rstat::before`/`.rstat.<status>` rules (used in 3 places). Port `.name` to a `truncate flex-1` className and delete the `.name` CSS rule.
 
 **Token mapping (bridged by Plan 061):** `var(--line)`→`border-line`; `var(--ink)`→`text-ink`; `var(--ink-soft)`→`text-ink-soft`; `var(--accent)`→`text-accent`/`bg-accent`; `var(--accent-soft)`→`bg-accent-soft`; `var(--card)`→`bg-card`; `var(--rail-bg)`→`bg-[var(--rail-bg)]`; `var(--paper)`→`bg-paper`; `var(--hover-bg)`→`bg-[var(--hover-bg)]`; `var(--ui)`→`font-ui`; `var(--mono)`→`font-mono`. Convert each remaining class's CSS values to utilities by direct analogy (`padding:6px 8px`→`px-2 py-1.5`; `border-radius:8px`→`rounded-lg`; etc.).
 
 ## Commands you will need
 
-| Purpose   | Command                | Expected on success |
-|-----------|------------------------|---------------------|
-| Typecheck | `npm run typecheck`    | exit 0              |
-| Tests     | `npm test`             | all pass            |
-| VaultTree | `npm test -- src/renderer/src/components/VaultTree.test.tsx` | pass (10) |
-| App       | `npm test -- src/renderer/src/App.test.tsx` | pass (5)  |
-| Build     | `npm run build`        | exit 0              |
-| Grep      | `rg -n "<classname>" src/` | (per-step removal check) |
+| Purpose   | Command                                                      | Expected on success      |
+| --------- | ------------------------------------------------------------ | ------------------------ |
+| Typecheck | `npm run typecheck`                                          | exit 0                   |
+| Tests     | `npm test`                                                   | all pass                 |
+| VaultTree | `npm test -- src/renderer/src/components/VaultTree.test.tsx` | pass (10)                |
+| App       | `npm test -- src/renderer/src/App.test.tsx`                  | pass (5)                 |
+| Build     | `npm run build`                                              | exit 0                   |
+| Grep      | `rg -n "<classname>" src/`                                   | (per-step removal check) |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/App.tsx` — port every rail/stage classname to utilities; drop the `rail-foot-btn`/`newplan` override classNames from the `<Button>`s (express them as utilities on the Button).
 - `src/renderer/src/components/VaultTree.tsx` — port every tree classname to utilities (via `cn()`); drop the `trow-main`/`trow-more`/`folder-toggle`/`newfolder` override classNames from the `<Button>`s.
 - `src/renderer/src/theme/global.css` — delete the ported rules; KEEP the residue (`.rstat` + `::before`/status dots; `.children` layout may be ported but the keyframes + reduced-motion stay).
 
 **Out of scope** (do NOT touch):
-- The status-menu / move-menu *behavior* and `ContextMenu` markup in VaultTree.
+
+- The status-menu / move-menu _behavior_ and `ContextMenu` markup in VaultTree.
 - `.rstat` and the collapse/expand keyframes (kept as residue).
 - WorkspaceHeader (`.topbar`/`.pill`/`.chip`), the plan blocks (`.fork`/`.task`/`.vblock`/`.prose`/`.doc`), and the streaming/activity surface (`.streaming`/`.typing-tail`/`.draftbar`/`.ia-*`) — these are **follow-up surfaces**: migrate them with the identical pattern in a later plan. Note this in the index.
 - `src/renderer/src/ui/*`. Any color value. Any behavior.
@@ -159,6 +296,7 @@ KEEP: `.rstat`, `.rstat::before`, `.rstat.todo|doing|done`, `.rstat.<status>::be
 Also run `rg -n "\.box\b|box-done|box-doing" src/` — if `.box`/`.box-done`/`.box-doing` (`global.css:83-85`) have no references (the tasks use `<Checkbox>` now), delete them as dead CSS. Report what you find either way.
 
 **Verify**:
+
 - `npm run typecheck` → exit 0. `npm test` → all pass. `npm run build` → exit 0.
 - `rg -n "\btrow\b|\bnewplan\b|\brail-foot-btn\b|\bfolder-toggle\b" src/renderer/src/` → no matches except residue-free `global.css` (should be none).
 

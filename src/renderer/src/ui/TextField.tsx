@@ -2,8 +2,7 @@ import { forwardRef } from 'react'
 import { Primitive } from '@radix-ui/react-primitive'
 import { cn } from './lib/cn'
 
-export interface TextFieldProps
-  extends React.ComponentPropsWithoutRef<typeof Primitive.input> {}
+export interface TextFieldProps extends React.ComponentPropsWithoutRef<typeof Primitive.input> {}
 
 export const TextField = forwardRef<React.ElementRef<typeof Primitive.input>, TextFieldProps>(
   function TextField({ className, ...props }, ref) {

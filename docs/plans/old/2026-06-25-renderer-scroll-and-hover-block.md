@@ -3,6 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Two small, independent renderer refinements:
+
 1. The window must no longer scroll as a whole. Only the workspace (the plan document area) scrolls; the navigation rail stays pinned in place.
 2. The hover highlight on an editable prose section currently hugs the text with no breathing room. Add padding so the highlight reads as a deliberate hoverable block.
 
@@ -35,7 +36,7 @@ The app shell is defined in `src/renderer/src/App.tsx` and styled in `src/render
 
 **The bug (issue 1):** `.app` is set to `min-height:100vh`, not a fixed height. With no height cap, the whole document grows past the viewport when a plan is long, so the **window** scrolls — dragging the rail and composer along with it. `.stage-scroll { overflow:auto }` never actually engages because its flex ancestry has no bounded height. The fix is to cap `.app` at the viewport height so the internal `overflow:auto` becomes the real (and only) scroll region.
 
-**Issue 2:** Editable prose blocks are rendered by `src/renderer/src/components/blocks/ProseEditable.tsx` as `<div className="prose editable-inline" contentEditable>`. The hover rule `.editable-inline:hover { background: rgba(124,140,255,.05) }` paints a highlight that has `border-radius` but **no padding**, so the color stops exactly at the text box edges and looks cramped rather than block-like. (Non-editable `Prose` and the streaming view use `.prose` *without* `.editable-inline`, so this change only affects the editable document — which is exactly the "section" the user hovers.)
+**Issue 2:** Editable prose blocks are rendered by `src/renderer/src/components/blocks/ProseEditable.tsx` as `<div className="prose editable-inline" contentEditable>`. The hover rule `.editable-inline:hover { background: rgba(124,140,255,.05) }` paints a highlight that has `border-radius` but **no padding**, so the color stops exactly at the text box edges and looks cramped rather than block-like. (Non-editable `Prose` and the streaming view use `.prose` _without_ `.editable-inline`, so this change only affects the editable document — which is exactly the "section" the user hovers.)
 
 ---
 
@@ -48,13 +49,20 @@ The app shell is defined in `src/renderer/src/App.tsx` and styled in `src/render
 Find this rule (currently near line 12):
 
 ```css
-.app { display:flex; min-height:100vh; }
+.app {
+  display: flex;
+  min-height: 100vh;
+}
 ```
 
 Replace it with:
 
 ```css
-.app { display:flex; height:100vh; overflow:hidden; }
+.app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
 ```
 
 - `height:100vh` (instead of `min-height`) caps the shell at exactly the viewport height. Electron renders in a fixed window, so `100vh` is correct and stable here.
@@ -65,13 +73,26 @@ Replace it with:
 Find this rule (currently near line 17):
 
 ```css
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+}
 ```
 
 Replace it with:
 
 ```css
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; overflow-y:auto; }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+  overflow-y: auto;
+}
 ```
 
 **Why `overflow-y:auto` on the rail rather than nothing:** once `.app` is capped and clips overflow (Step 1.1), a long plan tree would otherwise be clipped and unreachable. `overflow-y:auto` means the rail scrolls **within itself** only when its content exceeds the height — the page never scrolls, and the rail scroll is fully independent of the workspace. In the common case (a short tree) the rail shows no scrollbar and appears completely static, which is the requested behavior. Do **not** use `overflow-y:scroll` (that would show a permanent track) or `overflow:hidden` (that would clip long trees).
@@ -97,18 +118,35 @@ Find these two rules at the bottom of the file (currently near lines 170–173):
 
 ```css
 /* inline editing: identical to .prose, only a faint hover + no focus outline */
-.editable-inline { border-radius:6px; }
-.editable-inline:hover { background:rgba(124,140,255,.05); }
-.editable-inline:focus, .editable-inline:focus-visible { outline:none; }
+.editable-inline {
+  border-radius: 6px;
+}
+.editable-inline:hover {
+  background: rgba(124, 140, 255, 0.05);
+}
+.editable-inline:focus,
+.editable-inline:focus-visible {
+  outline: none;
+}
 ```
 
 Replace the `.editable-inline` base rule (only that one line) so it reads:
 
 ```css
 /* inline editing: identical to .prose, only a faint hover + no focus outline */
-.editable-inline { border-radius:8px; padding:4px 12px; margin:0 -12px; transition:background .12s ease; }
-.editable-inline:hover { background:rgba(124,140,255,.05); }
-.editable-inline:focus, .editable-inline:focus-visible { outline:none; }
+.editable-inline {
+  border-radius: 8px;
+  padding: 4px 12px;
+  margin: 0 -12px;
+  transition: background 0.12s ease;
+}
+.editable-inline:hover {
+  background: rgba(124, 140, 255, 0.05);
+}
+.editable-inline:focus,
+.editable-inline:focus-visible {
+  outline: none;
+}
 ```
 
 What each addition does and why it is safe:

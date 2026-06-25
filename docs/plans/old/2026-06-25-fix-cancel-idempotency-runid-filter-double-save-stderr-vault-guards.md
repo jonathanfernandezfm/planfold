@@ -12,23 +12,25 @@
 
 ## File Map
 
-| File | Change |
-|------|--------|
-| `src/main/agent/runner.ts` | Add `settled` flag (C1+I1), stderr buffering + non-zero exit emits error (I2) |
-| `src/renderer/src/streaming/useGeneration.ts` | Subscribe after `startGeneration` resolves, filter by `runId` (C2+I5), reset raw/activities in `cancel()` (I6) |
-| `src/renderer/src/App.tsx` | Add `savingRef` guard against double-save (C3) |
-| `src/main/index.ts` | Validate `contextDir` inside vault (I3), assert inside vault for `savePlan` path (I4) |
-| `src/main/agent/runner.test.ts` | Update test: non-zero close now emits `error`, not `done`. Add cancelled path test. |
-| `src/renderer/src/streaming/useGeneration.test.ts` | Add test: stale runId events are filtered |
+| File                                               | Change                                                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/main/agent/runner.ts`                         | Add `settled` flag (C1+I1), stderr buffering + non-zero exit emits error (I2)                                  |
+| `src/renderer/src/streaming/useGeneration.ts`      | Subscribe after `startGeneration` resolves, filter by `runId` (C2+I5), reset raw/activities in `cancel()` (I6) |
+| `src/renderer/src/App.tsx`                         | Add `savingRef` guard against double-save (C3)                                                                 |
+| `src/main/index.ts`                                | Validate `contextDir` inside vault (I3), assert inside vault for `savePlan` path (I4)                          |
+| `src/main/agent/runner.test.ts`                    | Update test: non-zero close now emits `error`, not `done`. Add cancelled path test.                            |
+| `src/renderer/src/streaming/useGeneration.test.ts` | Add test: stale runId events are filtered                                                                      |
 
 ---
 
 ## Task 1: Fix runner.ts — `settled` flag + stderr buffering (C1, I1, I2)
 
 **Files:**
+
 - Modify: `src/main/agent/runner.ts`
 
 **What this fixes:**
+
 - C1/I1: `child.kill()` triggers `close`, which currently always emits `{ type: 'done', ok: false }`. A `settled` flag prevents the `close` handler from firing after cancel.
 - I2: stderr is silently discarded. Non-zero exits should emit `{ type: 'error', message: 'Exit N: <stderr>' }` instead of `{ type: 'done', ok: false }`.
 
@@ -65,13 +67,18 @@ export function runAgent(
   const contractPath = deps.contractPath ?? join(__dirname, 'plan-contract.md')
 
   const args = [
-    '-p', req.task,
-    '--output-format', 'stream-json',
+    '-p',
+    req.task,
+    '--output-format',
+    'stream-json',
     '--verbose',
     '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt-file', contractPath
+    '--permission-mode',
+    'dontAsk',
+    '--allowedTools',
+    'Read,Grep,Glob',
+    '--append-system-prompt-file',
+    contractPath
   ]
 
   const child = spawn('claude', args, { cwd: req.contextDir ?? process.cwd() })
@@ -102,7 +109,9 @@ export function runAgent(
   child.stdout?.on('data', (chunk: string) => handleLines(buffer.push(chunk)))
 
   child.stderr?.setEncoding('utf8')
-  child.stderr?.on('data', (chunk: string) => { stderrBuf += chunk })
+  child.stderr?.on('data', (chunk: string) => {
+    stderrBuf += chunk
+  })
 
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
@@ -130,6 +139,7 @@ export function runAgent(
 ## Task 2: Update runner.test.ts (C1, I1, I2)
 
 **Files:**
+
 - Modify: `src/main/agent/runner.test.ts`
 
 **What this fixes:** The existing test `'streams text + activity events then a done event on close'` drives `close` with code 0, which is the non-cancelled path — it still emits `done`. But there's now a new behavior: `close` with non-zero code emits `error`, and cancel prevents any terminal event. Add tests for those two new paths. Also, the existing `error` test must still work (process-error event still emits `error` via `settle`).
@@ -143,25 +153,28 @@ Path: `src/main/agent/runner.test.ts` (already read — 73 lines).
 Add these two `it` blocks inside the existing `describe('runAgent', ...)` block, after the existing `'emits an error event when the process errors'` test:
 
 ```ts
-  it('emits error with exit code when process exits non-zero', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    const events: AgentEvent[] = []
-    runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
-    child.emit('close', 1)
-    expect(events).toEqual([{ type: 'error', message: 'Exit 1' }])
-  })
+it('emits error with exit code when process exits non-zero', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  const events: AgentEvent[] = []
+  runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
+  child.emit('close', 1)
+  expect(events).toEqual([{ type: 'error', message: 'Exit 1' }])
+})
 
-  it('emits nothing after cancel()', () => {
-    const child = fakeChild()
-    const spawn = vi.fn().mockReturnValue(child)
-    const events: AgentEvent[] = []
-    const handle = runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
-    handle.cancel()
-    child.emit('close', null) // kill() triggers close with null
-    expect(events).toHaveLength(0)
-    expect(child.kill).toHaveBeenCalledOnce()
+it('emits nothing after cancel()', () => {
+  const child = fakeChild()
+  const spawn = vi.fn().mockReturnValue(child)
+  const events: AgentEvent[] = []
+  const handle = runAgent({ task: 'T' }, (e) => events.push(e), {
+    spawn: spawn as never,
+    contractPath: '/c.md'
   })
+  handle.cancel()
+  child.emit('close', null) // kill() triggers close with null
+  expect(events).toHaveLength(0)
+  expect(child.kill).toHaveBeenCalledOnce()
+})
 ```
 
 Note: `fakeChild` does not have a `stderr` property. The runner code accesses `child.stderr?.setEncoding` and `child.stderr?.on` using optional chaining, so a missing `stderr` is safe. No change to `fakeChild` is needed.
@@ -179,9 +192,11 @@ Expected: all tests pass (original 3 + 2 new = 5 total).
 ## Task 3: Fix useGeneration.ts — runId filter + cancel reset (C2, I5, I6)
 
 **Files:**
+
 - Modify: `src/renderer/src/streaming/useGeneration.ts`
 
 **What this fixes:**
+
 - C2/I5: `onAgentEvent` is subscribed before `startGeneration` resolves, so `runId` isn't yet known. A stale `done` from a cancelled run-1 arrives before run-2 even starts, and the listener has no runId check to reject it. Fix: subscribe after `startGeneration` resolves, then filter by `runId`.
 - I6: `cancel()` leaves stale `raw` and `activities` visible. Fix: reset them in `cancel()`.
 
@@ -263,6 +278,7 @@ export function useGeneration(): GenerationState {
 ## Task 4: Update useGeneration.test.ts (C2, I5, I6)
 
 **Files:**
+
 - Modify: `src/renderer/src/streaming/useGeneration.test.ts`
 
 **What this fixes:** The existing test now needs to work with the new subscription timing (subscribe after `startGeneration` resolves). The existing test already uses `await act(async () => { await result.current.start(...) })`, so the subscription will have been created by the time `emit` is called. The test is already passing `runId: 'run-1'` which matches the mock `startGeneration` return value. Add a test for stale runId filtering and a test for `cancel()` clearing state.
@@ -276,42 +292,45 @@ Path: `src/renderer/src/streaming/useGeneration.test.ts` (already read — 41 li
 Append these two `it` blocks inside the existing `describe('useGeneration', ...)` block:
 
 ```ts
-  it('ignores events for a different runId', async () => {
-    const { result } = renderHook(() => useGeneration())
+it('ignores events for a different runId', async () => {
+  const { result } = renderHook(() => useGeneration())
 
-    await act(async () => {
-      await result.current.start({ task: 'plan it' })
-    })
-
-    act(() => {
-      emit({ runId: 'run-99', event: { type: 'text', text: 'stale text' } })
-      emit({ runId: 'run-99', event: { type: 'done', ok: false } })
-    })
-
-    expect(result.current.raw).toBe('')
-    expect(result.current.status).toBe('drafting')
+  await act(async () => {
+    await result.current.start({ task: 'plan it' })
   })
 
-  it('cancel() resets raw and activities to empty', async () => {
-    const { result } = renderHook(() => useGeneration())
-
-    await act(async () => {
-      await result.current.start({ task: 'plan it' })
-    })
-
-    act(() => {
-      emit({ runId: 'run-1', event: { type: 'text', text: '# Hello' } })
-      emit({ runId: 'run-1', event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'f.ts' } } })
-    })
-    expect(result.current.raw).toBe('# Hello')
-    expect(result.current.activities).toHaveLength(1)
-
-    act(() => result.current.cancel())
-
-    expect(result.current.raw).toBe('')
-    expect(result.current.activities).toHaveLength(0)
-    expect(result.current.status).toBe('idle')
+  act(() => {
+    emit({ runId: 'run-99', event: { type: 'text', text: 'stale text' } })
+    emit({ runId: 'run-99', event: { type: 'done', ok: false } })
   })
+
+  expect(result.current.raw).toBe('')
+  expect(result.current.status).toBe('drafting')
+})
+
+it('cancel() resets raw and activities to empty', async () => {
+  const { result } = renderHook(() => useGeneration())
+
+  await act(async () => {
+    await result.current.start({ task: 'plan it' })
+  })
+
+  act(() => {
+    emit({ runId: 'run-1', event: { type: 'text', text: '# Hello' } })
+    emit({
+      runId: 'run-1',
+      event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'f.ts' } }
+    })
+  })
+  expect(result.current.raw).toBe('# Hello')
+  expect(result.current.activities).toHaveLength(1)
+
+  act(() => result.current.cancel())
+
+  expect(result.current.raw).toBe('')
+  expect(result.current.activities).toHaveLength(0)
+  expect(result.current.status).toBe('idle')
+})
 ```
 
 - [ ] **Step 3: Run only useGeneration tests**
@@ -327,6 +346,7 @@ Expected: all tests pass (original 1 + 2 new = 3 total).
 ## Task 5: Fix App.tsx — double-save guard (C3)
 
 **Files:**
+
 - Modify: `src/renderer/src/App.tsx`
 
 **What this fixes:** The `useEffect` watching `gen.status === 'done'` has no in-flight guard. Re-renders before `setMode('view')` completes can trigger a second call to `savePlan`, creating a duplicate file. A `savingRef` prevents re-entry.
@@ -342,7 +362,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 Then, after `const gen = useGeneration()` (line 23), add:
 
 ```ts
-  const savingRef = useRef(false)
+const savingRef = useRef(false)
 ```
 
 - [ ] **Step 2: Update the auto-save useEffect**
@@ -350,35 +370,35 @@ Then, after `const gen = useGeneration()` (line 23), add:
 Replace the existing auto-save `useEffect` (lines 37–46):
 
 ```ts
-  // when a streaming run finishes, save it to the vault and open it
-  useEffect(() => {
-    if (mode !== 'stream' || gen.status !== 'done') return
-    const title = titleFromRaw(gen.raw, task || 'Untitled plan')
-    window.planfold.savePlan(title, gen.raw).then(async (path) => {
-      await refresh()
-      setSelectedPath(path)
-      setRaw(gen.raw)
-      setMode('view')
-    })
-  }, [mode, gen.status, gen.raw, task, refresh])
+// when a streaming run finishes, save it to the vault and open it
+useEffect(() => {
+  if (mode !== 'stream' || gen.status !== 'done') return
+  const title = titleFromRaw(gen.raw, task || 'Untitled plan')
+  window.planfold.savePlan(title, gen.raw).then(async (path) => {
+    await refresh()
+    setSelectedPath(path)
+    setRaw(gen.raw)
+    setMode('view')
+  })
+}, [mode, gen.status, gen.raw, task, refresh])
 ```
 
 with:
 
 ```ts
-  // when a streaming run finishes, save it to the vault and open it
-  useEffect(() => {
-    if (mode !== 'stream' || gen.status !== 'done' || savingRef.current) return
-    savingRef.current = true
-    const title = titleFromRaw(gen.raw, task || 'Untitled plan')
-    window.planfold.savePlan(title, gen.raw).then(async (path) => {
-      savingRef.current = false
-      await refresh()
-      setSelectedPath(path)
-      setRaw(gen.raw)
-      setMode('view')
-    })
-  }, [mode, gen.status, gen.raw, task, refresh])
+// when a streaming run finishes, save it to the vault and open it
+useEffect(() => {
+  if (mode !== 'stream' || gen.status !== 'done' || savingRef.current) return
+  savingRef.current = true
+  const title = titleFromRaw(gen.raw, task || 'Untitled plan')
+  window.planfold.savePlan(title, gen.raw).then(async (path) => {
+    savingRef.current = false
+    await refresh()
+    setSelectedPath(path)
+    setRaw(gen.raw)
+    setMode('view')
+  })
+}, [mode, gen.status, gen.raw, task, refresh])
 ```
 
 ---
@@ -386,9 +406,11 @@ with:
 ## Task 6: Fix main/index.ts — vault guards (I3, I4)
 
 **Files:**
+
 - Modify: `src/main/index.ts`
 
 **What this fixes:**
+
 - I3: `startGeneration` accepts `req.contextDir` from the renderer (untrusted) without validating it is inside the vault.
 - I4: `savePlan` derives a path with `uniquePlanPath` (which always generates vault-relative paths) but doesn't call `assertInsideVault` for consistency and belt-and-suspenders safety.
 
@@ -397,33 +419,33 @@ with:
 Replace the `startGeneration` handler in `src/main/index.ts` (lines 65–73):
 
 ```ts
-  ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
-    const runId = `run-${++runCounter}`
-    const handle = runAgent(req, (event) => {
-      mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
-      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-    })
-    runs.set(runId, handle)
-    return runId
+ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
+  const runId = `run-${++runCounter}`
+  const handle = runAgent(req, (event) => {
+    mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+    if (event.type === 'done' || event.type === 'error') runs.delete(runId)
   })
+  runs.set(runId, handle)
+  return runId
+})
 ```
 
 with:
 
 ```ts
-  ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
-    if (req.contextDir) {
-      const dir = await readVaultDir(configPath())
-      if (dir) assertInsideVault(dir, req.contextDir)
-    }
-    const runId = `run-${++runCounter}`
-    const handle = runAgent(req, (event) => {
-      mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
-      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-    })
-    runs.set(runId, handle)
-    return runId
+ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
+  if (req.contextDir) {
+    const dir = await readVaultDir(configPath())
+    if (dir) assertInsideVault(dir, req.contextDir)
+  }
+  const runId = `run-${++runCounter}`
+  const handle = runAgent(req, (event) => {
+    mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+    if (event.type === 'done' || event.type === 'error') runs.delete(runId)
   })
+  runs.set(runId, handle)
+  return runId
+})
 ```
 
 - [ ] **Step 2: Fix `savePlan` to assert path inside vault**
@@ -431,26 +453,26 @@ with:
 Replace the `savePlan` handler in `src/main/index.ts` (lines 80–86):
 
 ```ts
-  ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    const path = await uniquePlanPath(dir, title)
-    await writePlan(path, raw)
-    return path
-  })
+ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
+  const dir = await readVaultDir(configPath())
+  if (!dir) throw new Error('No vault selected')
+  const path = await uniquePlanPath(dir, title)
+  await writePlan(path, raw)
+  return path
+})
 ```
 
 with:
 
 ```ts
-  ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    const path = await uniquePlanPath(dir, title)
-    assertInsideVault(dir, path)
-    await writePlan(path, raw)
-    return path
-  })
+ipcMain.handle(IPC.savePlan, async (_event, title: string, raw: string) => {
+  const dir = await readVaultDir(configPath())
+  if (!dir) throw new Error('No vault selected')
+  const path = await uniquePlanPath(dir, title)
+  assertInsideVault(dir, path)
+  await writePlan(path, raw)
+  return path
+})
 ```
 
 ---
@@ -498,6 +520,7 @@ Expected: commit succeeds with the 6 changed files.
 ## Self-Review
 
 **Spec coverage:**
+
 - C1 + I1 (spurious `done` after cancel) → Task 1 (`settled` flag + cancel sets `settled = true` before `kill()`)
 - C2 + I5 (stale `done` from cancelled run kills next generation) → Task 3 (subscribe after `startGeneration`, filter by `runId`)
 - C3 (double-save) → Task 5 (`savingRef` guard)
@@ -511,6 +534,7 @@ All 6 findings covered. No gaps.
 **Placeholder scan:** No "TBD", "TODO", "implement later", "fill in details", "add appropriate error handling", or "similar to Task N" found. All code steps are complete.
 
 **Type consistency:**
+
 - `settle` is called with `AgentEvent` union members (`{ type: 'done', ok: true }`, `{ type: 'error', message: string }`) — matches `AgentEvent` type in `src/shared/agent.ts`.
 - `runIdRef.current` is `string | null` — `currentRunId` from `startGeneration` is `string` — filter `msg.runId !== currentRunId` is valid (comparing `string` to `string`).
 - `savingRef` is `useRef(false)` → `MutableRefObject<boolean>` — `.current` is `boolean`, used correctly.

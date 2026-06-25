@@ -15,20 +15,21 @@ Then create a PR in github with the changes.
 ## Stack
 
 Electron 31 + electron-vite + React 18 + TypeScript + Vitest + Tailwind v4
-+ Radix UI. The main process spawns the `claude` CLI to generate/revise
-plan documents; the renderer (React) talks to main over a typed IPC bridge.
+
+- Radix UI. The main process spawns the `claude` CLI to generate/revise
+  plan documents; the renderer (React) talks to main over a typed IPC bridge.
 
 ## Verification commands
 
 Run from the repo root with **npm** (there is a `package-lock.json`; do not
 use pnpm):
 
-| Command | Purpose |
-|---|---|
-| `npm run typecheck` | `tsc --noEmit` on web + node projects |
-| `npm test` | Vitest suite |
-| `npm run build` | electron-vite build (main/preload/renderer) |
-| `npm run dev` | dev session |
+| Command             | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `npm run typecheck` | `tsc --noEmit` on web + node projects       |
+| `npm test`          | Vitest suite                                |
+| `npm run build`     | electron-vite build (main/preload/renderer) |
+| `npm run dev`       | dev session                                 |
 
 ## Layout
 

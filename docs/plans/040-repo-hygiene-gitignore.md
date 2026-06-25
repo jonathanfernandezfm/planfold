@@ -47,19 +47,21 @@ worktree into a commit. Both are pure noise/risk with zero functional value.
 
 ## Commands you will need
 
-| Purpose   | Command              | Expected on success |
-|-----------|----------------------|---------------------|
+| Purpose   | Command              | Expected on success  |
+| --------- | -------------------- | -------------------- |
 | Status    | `git status --short` | clean (after commit) |
-| Typecheck | `npm run typecheck`  | exit 0              |
-| Tests     | `npm test`           | all pass            |
+| Typecheck | `npm run typecheck`  | exit 0               |
+| Tests     | `npm test`           | all pass             |
 
 ## Scope
 
 **In scope**:
+
 - `.gitignore`
 - Removing the two `*.tsbuildinfo` files from the git index (NOT from disk).
 
 **Out of scope**:
+
 - Any source file.
 - `out/` (already ignored). Do not touch tracked source/config.
 - Do NOT delete `.claude/worktrees/` from disk — those are live agent worktrees.
@@ -90,6 +92,7 @@ Rationale: `*.tsbuildinfo` covers both tracked cache files and future project co
 ### Step 2: Untrack the build cache files (keep on disk)
 
 Run:
+
 ```
 git rm --cached tsconfig.web.tsbuildinfo tsconfig.node.tsbuildinfo
 ```
@@ -105,6 +108,7 @@ This stages deletion from the index but leaves the files on disk so the next typ
 ### Step 4: Verify the app still builds/tests clean with the cache regenerated
 
 **Verify**:
+
 - `npm run typecheck` → exit 0 (it will regenerate `tsconfig.web.tsbuildinfo` / `tsconfig.node.tsbuildinfo` on disk; they now stay untracked).
 - `npm test` → all pass.
 - `git status --short` after typecheck shows the two `*.tsbuildinfo` files as ignored (NOT as untracked/addable).

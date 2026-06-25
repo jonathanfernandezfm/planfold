@@ -5,7 +5,13 @@ import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
 
 const entries: VaultEntry[] = [
-  { path: '/v/Portal/auth.md', relPath: 'Portal/auth.md', folder: 'Portal', title: 'Auth', status: 'doing' },
+  {
+    path: '/v/Portal/auth.md',
+    relPath: 'Portal/auth.md',
+    folder: 'Portal',
+    title: 'Auth',
+    status: 'doing'
+  },
   { path: '/v/loose.md', relPath: 'loose.md', folder: '', title: 'Loose', status: 'todo' }
 ]
 const nestedEntries: VaultEntry[] = [
@@ -34,7 +40,12 @@ const base = {
 }
 function dataTransfer(init: Record<string, string> = {}) {
   const store = { ...init }
-  return { getData: (k: string) => store[k] ?? '', setData: (k: string, v: string) => { store[k] = v } }
+  return {
+    getData: (k: string) => store[k] ?? '',
+    setData: (k: string, v: string) => {
+      store[k] = v
+    }
+  }
 }
 
 beforeEach(() => localStorage.clear())
@@ -101,16 +112,14 @@ describe('VaultTree', () => {
 
   it('preserves nested folder rendering, recursive counts, and nested collapse state', () => {
     render(
-      <VaultTree
-        {...base}
-        entries={nestedEntries}
-        folders={['Empty', 'Portal', 'Portal/API']}
-      />
+      <VaultTree {...base} entries={nestedEntries} folders={['Empty', 'Portal', 'Portal/API']} />
     )
 
     expect(screen.getByText('API')).toBeInTheDocument()
     expect(screen.getByText('Routes')).toBeInTheDocument()
-    expect(screen.getByText('Portal').closest('.folder')?.querySelector('.folder-count')).toHaveTextContent('2')
+    expect(
+      screen.getByText('Portal').closest('.folder')?.querySelector('.folder-count')
+    ).toHaveTextContent('2')
 
     fireEvent.click(screen.getByRole('button', { name: 'Toggle API' }))
     expect(screen.queryByText('Routes')).not.toBeInTheDocument()

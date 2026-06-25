@@ -59,7 +59,9 @@ export function PlanDocument({
                   />
                 )
               case 'tasks':
-                return <TaskList items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
+                return (
+                  <TaskList items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
+                )
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
             }
@@ -67,7 +69,9 @@ export function PlanDocument({
           return (
             <BlockShell
               key={i}
-              onAsk={onAskAi ? (instruction) => onAskAi(instruction, serializeBlock(block)) : undefined}
+              onAsk={
+                onAskAi ? (instruction) => onAskAi(instruction, serializeBlock(block)) : undefined
+              }
             >
               {inner}
             </BlockShell>

@@ -45,21 +45,23 @@ checking `rangeCount`. An error boundary turns these into a recoverable
 
 ## Commands you will need
 
-| Purpose   |Command                   | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/components/ErrorBoundary.tsx` (create) — a class component error boundary.
 - `src/renderer/src/components/ErrorBoundary.test.tsx` (create).
 - `src/renderer/src/main.tsx` — wrap `<App />` with the boundary.
 - Optionally `src/renderer/src/components/StreamingPlanView.tsx:30` — drop the redundant `as string` cast if still present.
 
 **Out of scope**:
+
 - Do NOT add per-subtree boundaries around every component in this plan (one top-level boundary is the minimum viable; a second one around `StreamingPlanView`/`PlanDocument` is an optional enhancement noted in Step 4 — only add it if trivial).
 - Do NOT change `ProseEditable`, `SelectionAsk`, `PlanDocument` rendering logic, or ReactMarkdown usage. Those are the throw sites; the boundary catches them.
 - Do NOT add error reporting/telemetry (no backend for it yet) — local fallback UI only.
@@ -81,8 +83,12 @@ Create `src/renderer/src/components/ErrorBoundary.tsx` as a class component (err
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@ui'
 
-interface Props { children: ReactNode }
-interface State { error: Error | null }
+interface Props {
+  children: ReactNode
+}
+interface State {
+  error: Error | null
+}
 
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null }
@@ -138,7 +144,9 @@ Create `src/renderer/src/components/ErrorBoundary.test.tsx`:
 
 - Render the boundary with a child component that throws during render. Use a child like:
   ```tsx
-  function Bomb(): never { throw new Error('boom') }
+  function Bomb(): never {
+    throw new Error('boom')
+  }
   ```
   (React Testing Library requires `expect(...).toThrow` / spy on `console.error` to suppress noise — `vi.spyOn(console, 'error').mockImplementation(() => {})`.)
 - Assert the fallback "Something went wrong rendering this view." text appears and the `Reload` button is present.
@@ -157,6 +165,7 @@ If the existing structure makes it a one-line change, wrap the `StreamingPlanVie
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 

@@ -49,7 +49,11 @@ export function useSettings(): { settings: Settings; update: (patch: Partial<Set
   const update = useCallback((patch: Partial<Settings>): void => {
     setSettings((prev) => {
       const next = { ...prev, ...patch }
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)) } catch { /* ignore */ }
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
       return next
     })
   }, [])
@@ -66,12 +70,15 @@ export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : ''
     localStorage.setItem(STORAGE_KEY, theme)
   }, [theme])
-  function setTheme(t: Theme): void { setThemeState(t) }
+  function setTheme(t: Theme): void {
+    setThemeState(t)
+  }
   return { theme, setTheme }
 }
 ```
 
 Callers (each instantiates independently):
+
 - `App.tsx:55` `const { settings } = useSettings()` — feeds `askAi` at `App.tsx:158-173`.
 - `App.tsx:58` `const { theme, setTheme } = useTheme()` — rail toggle at `App.tsx:267`.
 - `Composer.tsx` (reads default model/effort/context — verify exact line in the live file).
@@ -85,21 +92,23 @@ Conventions: React 18.3 (so `useSyncExternalStore` is available from `react` dir
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/settings/useSettings.ts` — rewrite to a module-level store backing `useSyncExternalStore`. Keep the exported `Settings`/`SETTINGS_KEY`/`DEFAULT_SETTINGS` types/values and the `useSettings()` signature.
 - `src/renderer/src/theme/useTheme.ts` — same treatment; keep the `STORAGE_KEY` and `dataset.theme` side-effect semantics.
 - `src/renderer/src/settings/useSettings.test.tsx` — extend for cross-component live updates.
 - `src/renderer/src/App.tsx` and `src/renderer/src/components/Composer.tsx` — replace the `'claude-opus-4-8'` literals with `DEFAULT_MODEL` imports (small dedup, TECHDEBT-03).
 
 **Out of scope**:
+
 - Do NOT change `SettingsView.tsx` or `App.tsx` call sites' usage of `useSettings()`/`useTheme()` — the hook signatures stay the same so callers are untouched.
 - Do NOT move settings to the main process / config file (vault path stays in main; this is renderer-local user prefs only).
 - Do NOT add new settings keys.
@@ -122,21 +131,35 @@ import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
 import { DEFAULT_MODEL, DEFAULT_EFFORT } from '../models'
 
-export interface Settings { defaultModel: string; defaultEffort: Effort; defaultContextDirs: string[] }
+export interface Settings {
+  defaultModel: string
+  defaultEffort: Effort
+  defaultContextDirs: string[]
+}
 export const SETTINGS_KEY = 'planfold.settings'
 const LEGACY_KEY = 'planfold.genDefaults'
-export const DEFAULT_SETTINGS: Settings = { defaultModel: DEFAULT_MODEL, defaultEffort: DEFAULT_EFFORT, defaultContextDirs: [] }
+export const DEFAULT_SETTINGS: Settings = {
+  defaultModel: DEFAULT_MODEL,
+  defaultEffort: DEFAULT_EFFORT,
+  defaultContextDirs: []
+}
 
 // (keep readLegacy + loadSettings helpers as-is)
 
 let settingsState: Settings = loadSettings()
 const listeners = new Set<() => void>()
 
-function emit(): void { for (const l of listeners) l() }
+function emit(): void {
+  for (const l of listeners) l()
+}
 
 function setSettings(next: Settings): void {
   settingsState = next
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)) } catch { /* ignore */ }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+  } catch {
+    /* ignore */
+  }
   emit()
 }
 
@@ -146,11 +169,17 @@ export function updateSettings(patch: Partial<Settings>): void {
 
 function subscribe(cb: () => void): () => void {
   listeners.add(cb)
-  return () => { listeners.delete(cb) }
+  return () => {
+    listeners.delete(cb)
+  }
 }
 
 export function useSettings(): { settings: Settings; update: (patch: Partial<Settings>) => void } {
-  const settings = useSyncExternalStore(subscribe, () => settingsState, () => settingsState)
+  const settings = useSyncExternalStore(
+    subscribe,
+    () => settingsState,
+    () => settingsState
+  )
   const update = useCallback((patch: Partial<Settings>) => updateSettings(patch), [])
   return { settings, update }
 }
@@ -169,11 +198,23 @@ let themeState: Theme = getInitialTheme()
 // ...subscribe/emit as above...
 function applyThemeDom(t: Theme): void {
   document.documentElement.dataset.theme = t === 'dark' ? 'dark' : ''
-  try { localStorage.setItem(STORAGE_KEY, t) } catch { /* ignore */ }
+  try {
+    localStorage.setItem(STORAGE_KEY, t)
+  } catch {
+    /* ignore */
+  }
 }
-export function setTheme(t: Theme): void { themeState = t; applyThemeDom(t); emit() }
+export function setTheme(t: Theme): void {
+  themeState = t
+  applyThemeDom(t)
+  emit()
+}
 export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
-  const theme = useSyncExternalStore(subscribe, () => themeState, () => themeState)
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => themeState,
+    () => themeState
+  )
   return { theme, setTheme }
 }
 ```
@@ -204,6 +245,7 @@ Add a parallel theme test if a `useTheme.test.ts(x)` does not exist (or extend t
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 

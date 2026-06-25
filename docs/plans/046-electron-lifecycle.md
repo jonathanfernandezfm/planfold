@@ -44,12 +44,19 @@ let mainWindow: BrowserWindow | null = null
 const runs = new Map<string, AgentHandle>()
 let runCounter = 0
 
-function configPath(): string { return join(app.getPath('userData'), 'planfold.json') }
+function configPath(): string {
+  return join(app.getPath('userData'), 'planfold.json')
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1100, height: 760,
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), contextIsolation: true, nodeIntegration: false }
+    width: 1100,
+    height: 760,
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
   })
   if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -62,7 +69,7 @@ function createWindow(): void {
 `src/main/index.ts:84-86` — the agent-event send site:
 
 ```ts
-(event) => {
+;(event) => {
   mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
   if (event.type === 'done' || event.type === 'error') runs.delete(runId)
 }
@@ -99,19 +106,21 @@ return {
 
 ## Commands you will need
 
-| Purpose   | Command                  | Expected on success |
-|-----------|--------------------------|---------------------|
-| Install   | `npm install`            | exit 0              |
-| Typecheck | `npm run typecheck`      | exit 0              |
-| Tests     | `npm test`               | all pass            |
+| Purpose   | Command             | Expected on success |
+| --------- | ------------------- | ------------------- |
+| Install   | `npm install`       | exit 0              |
+| Typecheck | `npm run typecheck` | exit 0              |
+| Tests     | `npm test`          | all pass            |
 
 ## Scope
 
 **In scope**:
+
 - `src/main/index.ts` — null `mainWindow` on close; add a `before-quit` handler that drains `runs`; guard the agent-event send against a missing/destroyed window.
 - `src/main/ipc.test.ts` (from Plan 041) — add lifecycle characterization tests.
 
 **Out of scope**:
+
 - Do NOT change `cancel()`'s emission contract in `runner.ts` (the renderer-driven cancel path self-resets via `useGeneration.cancel`; that is covered by Plan 044). This plan only ensures runs are cancelled on app quit.
 - Do NOT switch to a tree-kill / process-group approach in this plan (that is a follow-up; Windows `child.kill()` default is SIGTERM-equivalent and sufficient for the quit path here). If you find orphaned grandchildren in testing, NOTE it for a follow-up rather than expanding scope.
 - Do NOT change the preload or renderer.
@@ -131,8 +140,12 @@ In `createWindow`, register a `closed` listener:
 
 ```ts
 function createWindow(): void {
-  mainWindow = new BrowserWindow({ /* unchanged */ })
-  mainWindow.on('closed', () => { mainWindow = null })
+  mainWindow = new BrowserWindow({
+    /* unchanged */
+  })
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
   // unchanged loadURL / loadFile
 }
 ```
@@ -144,7 +157,7 @@ function createWindow(): void {
 In the `startGeneration` handler's callback (`src/main/index.ts:84-86`), make the send a no-op when the window is gone. The robust check is `mainWindow && !mainWindow.isDestroyed()`:
 
 ```ts
-(event) => {
+;(event) => {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(IPC.agentEvent, { runId, event })
   }
@@ -186,6 +199,7 @@ Add:
 ### Step 5: Full verification
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 

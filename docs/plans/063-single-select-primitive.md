@@ -31,7 +31,7 @@ Each copy builds its own trigger label and caret (`<span className="ctl-caret">�
 and its own option loop. A `SingleSelect` primitive dedupes all four to one
 well-tested component, makes the "active option" affordance consistent, and
 gives future pickers (e.g. provider/model pickers from the concurrent feature
-batch) a single home. (The VaultTree status *sub-menu* is a right-click
+batch) a single home. (The VaultTree status _sub-menu_ is a right-click
 `ContextMenuSub`, a different primitive — explicitly out of scope.)
 
 ## Current state
@@ -47,7 +47,11 @@ styled wrappers already used here:
 `font-semibold text-accent`):
 
 ```tsx
-export function DropdownMenuItem({ className, active, ...props }: DropdownMenuItemProps): JSX.Element {
+export function DropdownMenuItem({
+  className,
+  active,
+  ...props
+}: DropdownMenuItemProps): JSX.Element {
   return (
     <RD.Item
       className={cn(
@@ -101,7 +105,11 @@ value `effort`, `setEffort`, label is the raw `effort` string).
   </DropdownMenuTrigger>
   <DropdownMenuContent>
     {MODELS.map((m) => (
-      <DropdownMenuItem key={m.id} active={m.id === settings.defaultModel} onSelect={() => update({ defaultModel: m.id })}>
+      <DropdownMenuItem
+        key={m.id}
+        active={m.id === settings.defaultModel}
+        onSelect={() => update({ defaultModel: m.id })}
+      >
         {m.label}
       </DropdownMenuItem>
     ))}
@@ -114,14 +122,22 @@ value `effort`, `setEffort`, label is the raw `effort` string).
 ```tsx
 <DropdownMenu>
   <DropdownMenuTrigger asChild>
-    <button type="button" className="pill status-pill" aria-label={`Status: ${entry.status}. Change status`}>
+    <button
+      type="button"
+      className="pill status-pill"
+      aria-label={`Status: ${entry.status}. Change status`}
+    >
       <span className="s" style={{ background: dotColor }} />
       {entry.status}
     </button>
   </DropdownMenuTrigger>
   <DropdownMenuContent align="start">
     {STATUS_OPTIONS.map((s) => (
-      <DropdownMenuItem key={s.value} active={entry.status === s.value} onSelect={() => onSetStatus(entry.path, s.value)}>
+      <DropdownMenuItem
+        key={s.value}
+        active={entry.status === s.value}
+        onSelect={() => onSetStatus(entry.path, s.value)}
+      >
         <span className={'rstat ' + s.value} aria-hidden />
         {s.label}
       </DropdownMenuItem>
@@ -135,18 +151,19 @@ value `effort`, `setEffort`, label is the raw `effort` string).
 
 ## Commands you will need
 
-| Purpose   | Command                                  | Expected on success |
-|-----------|------------------------------------------|---------------------|
-| Typecheck | `npm run typecheck`                      | exit 0              |
-| Tests     | `npm test`                               | all pass            |
-| One test  | `npm test -- src/renderer/src/ui/SingleSelect.test.tsx` | pass |
-| Composer  | `npm test -- src/renderer/src/components/Composer.test.tsx` | pass |
-| Header    | `npm test -- src/renderer/src/components/WorkspaceHeader.test.tsx` | pass |
-| Grep      | `rg -n "ctl-caret" src/`                 | (used to confirm removal) |
+| Purpose   | Command                                                            | Expected on success       |
+| --------- | ------------------------------------------------------------------ | ------------------------- |
+| Typecheck | `npm run typecheck`                                                | exit 0                    |
+| Tests     | `npm test`                                                         | all pass                  |
+| One test  | `npm test -- src/renderer/src/ui/SingleSelect.test.tsx`            | pass                      |
+| Composer  | `npm test -- src/renderer/src/components/Composer.test.tsx`        | pass                      |
+| Header    | `npm test -- src/renderer/src/components/WorkspaceHeader.test.tsx` | pass                      |
+| Grep      | `rg -n "ctl-caret" src/`                                           | (used to confirm removal) |
 
 ## Scope
 
 **In scope**:
+
 - `src/renderer/src/ui/SingleSelect.tsx` — create.
 - `src/renderer/src/ui/SingleSelect.test.tsx` — create.
 - `src/renderer/src/ui/index.ts` — barrel export.
@@ -155,7 +172,8 @@ value `effort`, `setEffort`, label is the raw `effort` string).
 - `src/renderer/src/components/WorkspaceHeader.tsx` — migrate status picker (custom `.pill` trigger via the `trigger` prop).
 
 **Out of scope** (do NOT touch):
-- `src/renderer/src/components/VaultTree.tsx` status *sub-menu* (`ContextMenuSub`, lines ~243-262) — that is a right-click context sub-menu, a different interaction; keep it on `ContextMenuSub`.
+
+- `src/renderer/src/components/VaultTree.tsx` status _sub-menu_ (`ContextMenuSub`, lines ~243-262) — that is a right-click context sub-menu, a different interaction; keep it on `ContextMenuSub`.
 - The `.ctl-caret` CSS in `global.css` — leave it; Plan 068 may reuse/retire it. (This plan just stops emitting the `<span className="ctl-caret">`.)
 - The `.pill` / `.status-pill` / `.rstat` classes in `global.css` — leave them (WorkspaceHeader keeps its pill look via the custom trigger). Migrating those to Tailwind is Plan 066/067.
 - Do not change any color value or any option set.
@@ -195,7 +213,9 @@ describe('SingleSelect', () => {
   it('shows the selected label, opens, and fires onValueChange', async () => {
     const user = userEvent.setup()
     const onValueChange = vi.fn()
-    render(<SingleSelect options={OPTIONS} value="a" onValueChange={onValueChange} ariaLabel="fruit" />)
+    render(
+      <SingleSelect options={OPTIONS} value="a" onValueChange={onValueChange} ariaLabel="fruit" />
+    )
     expect(screen.getByRole('button', { name: /apple/i })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /apple/i }))
     expect(await screen.findByRole('menu')).toBeInTheDocument()
@@ -280,6 +300,7 @@ export function SingleSelect({
 Add `export * from './SingleSelect'` to `src/renderer/src/ui/index.ts`.
 
 **Verify**:
+
 - `npm test -- src/renderer/src/ui/SingleSelect.test.tsx` → PASSES.
 - `npm run typecheck` → exit 0.
 
@@ -319,6 +340,7 @@ In `src/renderer/src/components/Composer.tsx`:
 `Effort` is already imported (`Composer.tsx:2`). `MODELS`/`EFFORTS` from `../models`.
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test -- src/renderer/src/components/Composer.test.tsx` → PASS (6 tests). If a test opened the menu by texting `▾`/`.ctl-caret`, update it to click the trigger button by its accessible name (e.g. `getByRole('button', { name: /opus/i })`); keep the behavior assertion intact.
 
@@ -342,6 +364,7 @@ In `src/renderer/src/components/settings/SettingsView.tsx`:
 ```
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test -- src/renderer/src/components/settings/SettingsView.test.tsx` → PASS.
 
@@ -350,7 +373,7 @@ In `src/renderer/src/components/settings/SettingsView.tsx`:
 In `src/renderer/src/components/WorkspaceHeader.tsx`:
 
 1. Replace the import on line 4 (`DropdownMenu, DropdownMenuTrigger,
-   DropdownMenuContent, DropdownMenuItem`) with `SingleSelect`.
+DropdownMenuContent, DropdownMenuItem`) with `SingleSelect`.
 2. Replace the whole status `<DropdownMenu>…</DropdownMenu>` block (lines ~43-66)
    with a `SingleSelect` that passes its existing `.pill` markup as the `trigger`
    (keeps the status dot + `.pill` look unchanged):
@@ -363,7 +386,11 @@ In `src/renderer/src/components/WorkspaceHeader.tsx`:
   align="start"
   options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: s.label }))}
   trigger={
-    <button type="button" className="pill status-pill" aria-label={`Status: ${entry.status}. Change status`}>
+    <button
+      type="button"
+      className="pill status-pill"
+      aria-label={`Status: ${entry.status}. Change status`}
+    >
       <span className="s" style={{ background: dotColor }} />
       {entry.status}
     </button>
@@ -382,12 +409,14 @@ affordance is enough in the menu). If the reviewer wants the per-item dot, do
 (b) as a follow-up. Keep `STATUS_COLORS` / `dotColor` (still used by the trigger).
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test -- src/renderer/src/components/WorkspaceHeader.test.tsx` → PASS (3 tests). Adjust any class/menu-item-text query to match the new menu-item rendering; preserve the behavior assertion.
 
 ### Step 6: Final verification + caret cleanup
 
 **Verify**:
+
 - `npm run typecheck` → exit 0.
 - `npm test` → all pass.
 - `npm run build` → exit 0.

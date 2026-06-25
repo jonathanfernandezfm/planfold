@@ -14,8 +14,8 @@ export function serializeBlock(block: Block): string {
       return block.markdown.trim()
     case 'fork': {
       const head = block.question ? `:::fork{q="${block.question}"}` : ':::fork'
-      const options = block.options.map(
-        (o) => `- option(id=${o.id}${o.selected ? ', selected' : ''}) ${o.text}`.trimEnd()
+      const options = block.options.map((o) =>
+        `- option(id=${o.id}${o.selected ? ', selected' : ''}) ${o.text}`.trimEnd()
       )
       const why = block.why ? [`why: ${block.why}`] : []
       return [head, ...options, ...why, ':::'].join('\n')

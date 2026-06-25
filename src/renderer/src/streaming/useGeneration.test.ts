@@ -34,7 +34,10 @@ describe('useGeneration', () => {
     act(() => {
       emit({ runId: 'run-1', event: { type: 'text', text: '# A' } })
       emit({ runId: 'run-1', event: { type: 'text', text: ' B' } })
-      emit({ runId: 'run-1', event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'a.ts' } } })
+      emit({
+        runId: 'run-1',
+        event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'a.ts' } }
+      })
     })
     act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'hmm ' } }))
     act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'ok' } }))

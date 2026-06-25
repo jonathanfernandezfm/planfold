@@ -7,7 +7,7 @@ import { GitBranch } from 'iconoir-react'
 const STATUS_COLORS: Record<string, string> = {
   doing: 'var(--doing)',
   done: 'var(--done)',
-  todo: 'var(--todo)',
+  todo: 'var(--todo)'
 }
 
 const STATUS_OPTIONS = [
@@ -19,7 +19,7 @@ const STATUS_OPTIONS = [
 export function WorkspaceHeader({
   entry,
   raw,
-  onSetStatus,
+  onSetStatus
 }: {
   entry: VaultEntry
   raw: string
@@ -59,14 +59,16 @@ export function WorkspaceHeader({
         }
       />
 
-      {meta.version != null && (
-        <span className="chip">v{meta.version}</span>
-      )}
+      {meta.version != null && <span className="chip">v{meta.version}</span>}
 
       <span className="topbar-spacer" />
 
       {meta.repo && <span className="chip">{meta.repo}</span>}
-      {meta.branch && <span className="chip" style={{ display:'inline-flex', alignItems:'center', gap:3 }}><GitBranch width={13} height={13} aria-hidden /> {meta.branch}</span>}
+      {meta.branch && (
+        <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+          <GitBranch width={13} height={13} aria-hidden /> {meta.branch}
+        </span>
+      )}
       {meta.sources && meta.sources.length > 0 && (
         <span className="chip">{meta.sources.length} sources</span>
       )}

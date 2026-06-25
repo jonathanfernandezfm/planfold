@@ -113,7 +113,11 @@ export async function createPlan(vaultDir: string, title: string): Promise<strin
   return path
 }
 
-export async function movePlan(vaultDir: string, filePath: string, folder: string): Promise<string> {
+export async function movePlan(
+  vaultDir: string,
+  filePath: string,
+  folder: string
+): Promise<string> {
   assertInsideVault(vaultDir, filePath)
   const destDir = folder ? join(vaultDir, folder) : vaultDir
   assertInsideVault(vaultDir, destDir)
@@ -125,7 +129,11 @@ export async function movePlan(vaultDir: string, filePath: string, folder: strin
   return dest
 }
 
-export async function renamePlan(vaultDir: string, filePath: string, title: string): Promise<string> {
+export async function renamePlan(
+  vaultDir: string,
+  filePath: string,
+  title: string
+): Promise<string> {
   assertInsideVault(vaultDir, filePath)
   const raw = await fs.readFile(filePath, 'utf8')
   const updated = setH1(raw, title)
@@ -164,7 +172,11 @@ export async function listFolders(vaultDir: string): Promise<string[]> {
   return result.sort((a, b) => a.localeCompare(b))
 }
 
-export async function renameFolder(vaultDir: string, folder: string, newLeafName: string): Promise<void> {
+export async function renameFolder(
+  vaultDir: string,
+  folder: string,
+  newLeafName: string
+): Promise<void> {
   const src = join(vaultDir, folder)
   const dest = join(dirname(src), newLeafName)
   assertInsideVault(vaultDir, src)

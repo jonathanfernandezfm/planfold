@@ -29,6 +29,7 @@ stay fixed at the bottom of the rail even when the tree is long enough to
 scroll.
 
 **These buttons have NO behavior yet.** They are visual scaffolding only:
+
 - The `onClick` handlers are intentionally omitted (or no-ops). Do **not** wire
   them to a settings panel, a help dialog, IPC, routing, or anything else.
 - Do **not** add a settings store, a help modal, a `Dialog`, or any state.
@@ -42,13 +43,13 @@ look like they belong in this app and stay pinned to the bottom of the rail.
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/App.tsx` | Renders the rail (`<aside className="rail">`) containing the brand, the "New plan" button, and `<VaultTree>`. **In scope** — you add the footer markup here. |
-| `src/renderer/src/theme/global.css` | All design tokens + hand-written CSS classes. **Unlayered** (this matters — see "Why styling lives here"). **In scope** — you add the footer + button CSS here. |
-| `src/renderer/src/components/VaultTree.tsx` | The tree nav. Out of scope — do not touch. It already contains the proven icon-button pattern (`.trow-more`) you will mirror. |
-| `src/renderer/src/ui/Button.tsx` | Shared `Button` (cva variants: `primary`/`ghost`/`danger`, sizes `sm`/`md`/`icon`). Out of scope — do not modify; you only *use* it. |
-| `src/renderer/src/theme/tailwind.css` | Puts Tailwind utilities in `layer(utilities)`. Out of scope. |
+| File                                        | Role                                                                                                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/App.tsx`                  | Renders the rail (`<aside className="rail">`) containing the brand, the "New plan" button, and `<VaultTree>`. **In scope** — you add the footer markup here.    |
+| `src/renderer/src/theme/global.css`         | All design tokens + hand-written CSS classes. **Unlayered** (this matters — see "Why styling lives here"). **In scope** — you add the footer + button CSS here. |
+| `src/renderer/src/components/VaultTree.tsx` | The tree nav. Out of scope — do not touch. It already contains the proven icon-button pattern (`.trow-more`) you will mirror.                                   |
+| `src/renderer/src/ui/Button.tsx`            | Shared `Button` (cva variants: `primary`/`ghost`/`danger`, sizes `sm`/`md`/`icon`). Out of scope — do not modify; you only _use_ it.                            |
+| `src/renderer/src/theme/tailwind.css`       | Puts Tailwind utilities in `layer(utilities)`. Out of scope.                                                                                                    |
 
 ### Current rail markup — `src/renderer/src/App.tsx:191-213`
 
@@ -82,7 +83,14 @@ look like they belong in this app and stay pinned to the bottom of the rail.
 ### Current rail CSS — `src/renderer/src/theme/global.css:17`
 
 ```css
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; overflow-y:auto; }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+  overflow-y: auto;
+}
 ```
 
 Note: today the **whole rail scrolls** (`overflow-y:auto` on `.rail`). To pin a
@@ -102,9 +110,21 @@ import { Plus } from 'iconoir-react'
 `global.css` with `all:unset`:
 
 ```css
-.trow-more { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-  padding:0 4px; color:var(--ink-soft); opacity:0; transition:opacity .12s; border-radius:6px; }
-.trow-more:hover { color:var(--ink); }
+.trow-more {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  color: var(--ink-soft);
+  opacity: 0;
+  transition: opacity 0.12s;
+  border-radius: 6px;
+}
+.trow-more:hover {
+  color: var(--ink);
+}
 ```
 
 The hover-fill idiom used app-wide is `background:#F1EEE8; color:var(--ink);`
@@ -134,7 +154,7 @@ render the same way as the existing `Plus` / `Folder` / `Page` icons
 This project uses **pnpm**. Run from the repo root `E:\development\projects\planfold`.
 
 | Purpose   | Command          | Expected on success            |
-|-----------|------------------|--------------------------------|
+| --------- | ---------------- | ------------------------------ |
 | Typecheck | `pnpm typecheck` | exit 0, no errors              |
 | Tests     | `pnpm test`      | all pass, same count as before |
 | Build     | `pnpm build`     | completes, no errors           |
@@ -143,6 +163,7 @@ This project uses **pnpm**. Run from the repo root `E:\development\projects\plan
 ## Scope
 
 **In scope** (the only files you may modify):
+
 - `src/renderer/src/App.tsx` — add the icon imports + the rail-footer markup and
   wrap the existing rail contents in a scroll wrapper.
 - `src/renderer/src/theme/global.css` — add `.rail` flex changes, `.rail-body`,
@@ -150,6 +171,7 @@ This project uses **pnpm**. Run from the repo root `E:\development\projects\plan
 - `docs/plans/README.md` — update this plan's status row when done.
 
 **Out of scope** (do NOT touch):
+
 - `src/renderer/src/components/VaultTree.tsx`, `src/renderer/src/ui/Button.tsx`,
   `src/renderer/src/theme/tailwind.css`.
 - Any handler logic, state, IPC, preload, or main-process code. No behavior.
@@ -191,54 +213,61 @@ Replace the `<aside className="rail" ...>…</aside>` block
 sibling after it. **Do not change any props passed to `VaultTree`.**
 
 ```tsx
-      <aside className="rail" style={{ width: railWidth }}>
-        <div className="rail-body">
-          <div className="brand">
-            <span className="dot" /> Planfold
-          </div>
-          <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
-            <Plus width={14} height={14} aria-hidden />
-            New plan
-          </Button>
-          <VaultTree
-            entries={entries}
-            folders={folders}
-            selectedPath={selectedPath}
-            onSelect={openPlan}
-            onMove={onMove}
-            onRename={onRename}
-            onDelete={onDelete}
-            onNewFolder={onNewFolder}
-            onRenameFolder={onRenameFolder}
-            onDeleteFolder={onDeleteFolder}
-          />
-        </div>
-        <div className="rail-footer">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Settings"
-            title="Settings"
-          >
-            <Settings width={16} height={16} aria-hidden />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Help"
-            title="Help"
-          >
-            <HelpCircle width={16} height={16} aria-hidden />
-          </Button>
-        </div>
-      </aside>
+<aside className="rail" style={{ width: railWidth }}>
+  <div className="rail-body">
+    <div className="brand">
+      <span className="dot" /> Planfold
+    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      className="newplan"
+      aria-label="New plan"
+      onClick={newPlan}
+    >
+      <Plus width={14} height={14} aria-hidden />
+      New plan
+    </Button>
+    <VaultTree
+      entries={entries}
+      folders={folders}
+      selectedPath={selectedPath}
+      onSelect={openPlan}
+      onMove={onMove}
+      onRename={onRename}
+      onDelete={onDelete}
+      onNewFolder={onNewFolder}
+      onRenameFolder={onRenameFolder}
+      onDeleteFolder={onDeleteFolder}
+    />
+  </div>
+  <div className="rail-footer">
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="rail-foot-btn"
+      aria-label="Settings"
+      title="Settings"
+    >
+      <Settings width={16} height={16} aria-hidden />
+    </Button>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="rail-foot-btn"
+      aria-label="Help"
+      title="Help"
+    >
+      <HelpCircle width={16} height={16} aria-hidden />
+    </Button>
+  </div>
+</aside>
 ```
 
 Notes for the executor:
+
 - **No `onClick`.** That is intentional — these buttons do nothing yet. A button
   with no `onClick` is valid and renders fine; do not add a placeholder handler,
   `alert`, `console.log`, or `disabled`. They should look active, just be inert.
@@ -255,29 +284,73 @@ Notes for the executor:
 **3a.** Change the `.rail` rule at `src/renderer/src/theme/global.css:17` from:
 
 ```css
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; overflow-y:auto; }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+  overflow-y: auto;
+}
 ```
 
 to (make it a flex column; the scroll moves to `.rail-body`):
 
 ```css
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto;
-  display:flex; flex-direction:column; overflow:hidden; }
+.rail {
+  width: 256px;
+  border-right: 1px solid var(--line);
+  padding: 14px 10px;
+  background: #faf8f4;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 ```
 
 **3b.** Immediately after that `.rail` rule, add:
 
 ```css
-.rail-body { flex:1; min-height:0; overflow-y:auto; }
-.rail-footer { flex:0 0 auto; display:flex; align-items:center; gap:4px;
-  margin-top:6px; padding:8px 4px 2px; border-top:1px solid var(--line); }
-.rail-foot-btn { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
-  width:30px; height:30px; border-radius:8px; color:var(--ink-soft); transition:background .12s, color .12s; }
-.rail-foot-btn:hover { background:#F1EEE8; color:var(--ink); }
-.rail-foot-btn svg { color:inherit; }
+.rail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.rail-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.rail-foot-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+.rail-foot-btn:hover {
+  background: #f1eee8;
+  color: var(--ink);
+}
+.rail-foot-btn svg {
+  color: inherit;
+}
 ```
 
 Why each piece:
+
 - `.rail` → flex column + `overflow:hidden` so the footer can be pinned and the
   body owns scrolling.
 - `.rail-body { flex:1; min-height:0; overflow-y:auto }` — `min-height:0` is the
@@ -310,6 +383,7 @@ Test plan for why).
 
 **No new automated tests.** Rationale (matches this repo's convention — see
 Plan 001's identical reasoning):
+
 - The buttons have no behavior, so there is nothing functional to assert beyond
   "they render," and a render-only assertion for inert scaffolding adds noise
   without protecting behavior.
@@ -331,6 +405,7 @@ Only add this if it stays green; if the async timing fights the existing test,
 drop it — it is not part of the done criteria.
 
 **Manual verification (the real done criterion)** — run `pnpm dev`:
+
 1. Two icon buttons (gear + help/question circle) appear at the **bottom of the
    left rail**, side by side, above nothing else, separated from the tree by a
    thin top border.

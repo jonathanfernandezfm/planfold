@@ -29,32 +29,43 @@ The app currently has a single light theme hardcoded throughout `global.css` and
 
 ### File roles
 
-| File | Role |
-|------|------|
-| `src/renderer/src/theme/global.css` | All design tokens (`:root`) and every CSS class used in the app. Currently 174 lines. Source of truth for visual style. |
-| `src/renderer/src/theme/tailwind.css` | Tailwind v4 `@theme` block that mirrors the same tokens as `--color-*` CSS custom properties. Tailwind utilities like `bg-paper` resolve to `var(--color-paper)` at runtime — overriding `--color-paper` in a dark selector updates them automatically. No changes needed to this file. |
-| `src/renderer/index.html` | Entry HTML. Currently 9 lines, no theme script. |
-| `src/renderer/src/App.tsx` | Root React component. Brand section (lines 192–195) is where the toggle lives. |
-| `src/renderer/src/ui/Button.tsx` | Contains hardcoded `#F1EEE8`, `#eccaca`, `#a23b3b`, `#fdf5f5` in Tailwind classes. |
-| `src/renderer/src/ui/Checkbox.tsx` | Contains hardcoded `#FBEAC9` (doing-state stripes). |
-| `src/renderer/src/ui/ContextMenu.tsx` | Contains hardcoded `#F1EEE8` (highlight), `#a23b3b` (danger), shadow rgba. |
-| `src/renderer/src/ui/DropdownMenu.tsx` | Contains hardcoded `#F1EEE8` (highlight), shadow rgba. |
-| `src/renderer/src/ui/Popover.tsx` | Contains hardcoded shadow rgba. |
-| `src/renderer/src/ui/Dialog.tsx` | Contains hardcoded shadow rgba. |
+| File                                   | Role                                                                                                                                                                                                                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/renderer/src/theme/global.css`    | All design tokens (`:root`) and every CSS class used in the app. Currently 174 lines. Source of truth for visual style.                                                                                                                                                                 |
+| `src/renderer/src/theme/tailwind.css`  | Tailwind v4 `@theme` block that mirrors the same tokens as `--color-*` CSS custom properties. Tailwind utilities like `bg-paper` resolve to `var(--color-paper)` at runtime — overriding `--color-paper` in a dark selector updates them automatically. No changes needed to this file. |
+| `src/renderer/index.html`              | Entry HTML. Currently 9 lines, no theme script.                                                                                                                                                                                                                                         |
+| `src/renderer/src/App.tsx`             | Root React component. Brand section (lines 192–195) is where the toggle lives.                                                                                                                                                                                                          |
+| `src/renderer/src/ui/Button.tsx`       | Contains hardcoded `#F1EEE8`, `#eccaca`, `#a23b3b`, `#fdf5f5` in Tailwind classes.                                                                                                                                                                                                      |
+| `src/renderer/src/ui/Checkbox.tsx`     | Contains hardcoded `#FBEAC9` (doing-state stripes).                                                                                                                                                                                                                                     |
+| `src/renderer/src/ui/ContextMenu.tsx`  | Contains hardcoded `#F1EEE8` (highlight), `#a23b3b` (danger), shadow rgba.                                                                                                                                                                                                              |
+| `src/renderer/src/ui/DropdownMenu.tsx` | Contains hardcoded `#F1EEE8` (highlight), shadow rgba.                                                                                                                                                                                                                                  |
+| `src/renderer/src/ui/Popover.tsx`      | Contains hardcoded shadow rgba.                                                                                                                                                                                                                                                         |
+| `src/renderer/src/ui/Dialog.tsx`       | Contains hardcoded shadow rgba.                                                                                                                                                                                                                                                         |
 
 ### Key excerpts (verify these match the live code before proceeding)
 
 **global.css `:root` block (lines 3–8):**
+
 ```css
 :root {
-  --paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE;
-  --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
-  --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  --paper: #fcfbf9;
+  --ink: #1e1b17;
+  --ink-soft: #6b655c;
+  --line: #eae6de;
+  --card: #ffffff;
+  --accent: #5b53e0;
+  --accent-soft: #eeedfb;
+  --doing: #e9a23b;
+  --done: #4ca06a;
+  --todo: #9a948a;
+  --ui: 'Inter', system-ui, sans-serif;
+  --read: 'Newsreader', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
 }
 ```
 
 **Button.tsx cva definition (lines 9–15):**
+
 ```tsx
 variants: {
   variant: {
@@ -65,6 +76,7 @@ variants: {
 ```
 
 **App.tsx brand section (lines 192–195):**
+
 ```tsx
 <aside className="rail" style={{ width: railWidth }}>
   <div className="brand">
@@ -80,15 +92,16 @@ The warm dark palette mirrors the app's warm tone: `--paper: #1A1714` (warm near
 
 ## Commands you will need
 
-| Purpose     | Command             | Expected on success       |
-|-------------|---------------------|---------------------------|
-| Typecheck   | `pnpm typecheck` | exit 0, no errors         |
-| Tests       | `pnpm test`          | all pass                  |
-| Dev         | `pnpm dev`       | app opens, no console err |
+| Purpose   | Command          | Expected on success       |
+| --------- | ---------------- | ------------------------- |
+| Typecheck | `pnpm typecheck` | exit 0, no errors         |
+| Tests     | `pnpm test`      | all pass                  |
+| Dev       | `pnpm dev`       | app opens, no console err |
 
 ## Scope
 
 **In scope** (the only files you should modify or create):
+
 - `src/renderer/src/theme/global.css`
 - `src/renderer/src/theme/useTheme.ts` (create new)
 - `src/renderer/src/App.tsx`
@@ -101,6 +114,7 @@ The warm dark palette mirrors the app's warm tone: `--paper: #1A1714` (warm near
 - `src/renderer/src/ui/Dialog.tsx`
 
 **Out of scope** (do NOT touch, even though they look related):
+
 - `src/renderer/src/theme/tailwind.css` — Tailwind v4 utilities already use `var(--color-*)`, which the dark block overrides automatically. No changes needed.
 - `src/main/index.ts` and all main-process files — Electron `nativeTheme` IPC is a follow-up, not part of this plan.
 - `src/preload/index.ts` — no changes needed.
@@ -126,57 +140,90 @@ Open `src/renderer/src/theme/global.css`. The current `:root` block ends at line
 
 ```css
 /* Secondary surface tokens */
---rail-bg:#FAF8F4; --subtle-bg:#FBFAF7; --hover-bg:#F1EEE8;
---code-bg:#F4F2ED; --typing-bg:#F6F4EF;
+--rail-bg: #faf8f4;
+--subtle-bg: #fbfaf7;
+--hover-bg: #f1eee8;
+--code-bg: #f4f2ed;
+--typing-bg: #f6f4ef;
 /* AI/thinking display */
---thinking-bg:#FBFAFF; --thinking-border:#E7E4F4; --thinking-text:#4a4660;
---ia-text:#46413a;
+--thinking-bg: #fbfaff;
+--thinking-border: #e7e4f4;
+--thinking-text: #4a4660;
+--ia-text: #46413a;
 /* Prose and status text */
---prose-body:#2A2620; --rstat-doing-text:#9a6a12; --rstat-done-text:#3f7a57;
+--prose-body: #2a2620;
+--rstat-doing-text: #9a6a12;
+--rstat-done-text: #3f7a57;
 /* Accent variants */
---focus-border:#cfc9f4; --accent-ring:#ddd9f6; --accent-text:#37327a; --accent-deep:#2c2895;
+--focus-border: #cfc9f4;
+--accent-ring: #ddd9f6;
+--accent-text: #37327a;
+--accent-deep: #2c2895;
 /* State-specific */
---doing-soft:#FBEAC9;
+--doing-soft: #fbeac9;
 /* Danger */
---danger-border:#eccaca; --danger-bg:#fdf5f5; --danger-text:#a23b3b;
+--danger-border: #eccaca;
+--danger-bg: #fdf5f5;
+--danger-text: #a23b3b;
 /* Transparent paper (for gradient fade) */
---paper-transparent:rgba(252,251,249,0);
+--paper-transparent: rgba(252, 251, 249, 0);
 /* Shadows */
---shadow-composer:0 6px 22px rgba(30,27,23,.06);
---shadow-composer-focus:0 10px 30px rgba(91,83,224,.12);
---shadow-popover:0 14px 36px rgba(30,27,23,0.16);
---shadow-dialog:0 24px 60px rgba(30,27,23,0.22);
+--shadow-composer: 0 6px 22px rgba(30, 27, 23, 0.06);
+--shadow-composer-focus: 0 10px 30px rgba(91, 83, 224, 0.12);
+--shadow-popover: 0 14px 36px rgba(30, 27, 23, 0.16);
+--shadow-dialog: 0 24px 60px rgba(30, 27, 23, 0.22);
 ```
 
 The `:root` block after your edit should look like:
 
 ```css
 :root {
-  --paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE;
-  --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
-  --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  --paper: #fcfbf9;
+  --ink: #1e1b17;
+  --ink-soft: #6b655c;
+  --line: #eae6de;
+  --card: #ffffff;
+  --accent: #5b53e0;
+  --accent-soft: #eeedfb;
+  --doing: #e9a23b;
+  --done: #4ca06a;
+  --todo: #9a948a;
+  --ui: 'Inter', system-ui, sans-serif;
+  --read: 'Newsreader', Georgia, serif;
+  --mono: 'JetBrains Mono', monospace;
   /* Secondary surface tokens */
-  --rail-bg:#FAF8F4; --subtle-bg:#FBFAF7; --hover-bg:#F1EEE8;
-  --code-bg:#F4F2ED; --typing-bg:#F6F4EF;
+  --rail-bg: #faf8f4;
+  --subtle-bg: #fbfaf7;
+  --hover-bg: #f1eee8;
+  --code-bg: #f4f2ed;
+  --typing-bg: #f6f4ef;
   /* AI/thinking display */
-  --thinking-bg:#FBFAFF; --thinking-border:#E7E4F4; --thinking-text:#4a4660;
-  --ia-text:#46413a;
+  --thinking-bg: #fbfaff;
+  --thinking-border: #e7e4f4;
+  --thinking-text: #4a4660;
+  --ia-text: #46413a;
   /* Prose and status text */
-  --prose-body:#2A2620; --rstat-doing-text:#9a6a12; --rstat-done-text:#3f7a57;
+  --prose-body: #2a2620;
+  --rstat-doing-text: #9a6a12;
+  --rstat-done-text: #3f7a57;
   /* Accent variants */
-  --focus-border:#cfc9f4; --accent-ring:#ddd9f6; --accent-text:#37327a; --accent-deep:#2c2895;
+  --focus-border: #cfc9f4;
+  --accent-ring: #ddd9f6;
+  --accent-text: #37327a;
+  --accent-deep: #2c2895;
   /* State-specific */
-  --doing-soft:#FBEAC9;
+  --doing-soft: #fbeac9;
   /* Danger */
-  --danger-border:#eccaca; --danger-bg:#fdf5f5; --danger-text:#a23b3b;
+  --danger-border: #eccaca;
+  --danger-bg: #fdf5f5;
+  --danger-text: #a23b3b;
   /* Transparent paper (for gradient fade) */
-  --paper-transparent:rgba(252,251,249,0);
+  --paper-transparent: rgba(252, 251, 249, 0);
   /* Shadows */
-  --shadow-composer:0 6px 22px rgba(30,27,23,.06);
-  --shadow-composer-focus:0 10px 30px rgba(91,83,224,.12);
-  --shadow-popover:0 14px 36px rgba(30,27,23,0.16);
-  --shadow-dialog:0 24px 60px rgba(30,27,23,0.22);
+  --shadow-composer: 0 6px 22px rgba(30, 27, 23, 0.06);
+  --shadow-composer-focus: 0 10px 30px rgba(91, 83, 224, 0.12);
+  --shadow-popover: 0 14px 36px rgba(30, 27, 23, 0.16);
+  --shadow-dialog: 0 24px 60px rgba(30, 27, 23, 0.22);
 }
 ```
 
@@ -189,121 +236,164 @@ The `:root` block after your edit should look like:
 Apply all of the following replacements to `src/renderer/src/theme/global.css`. Each entry shows the current literal value and the replacement. Apply them in order. Use exact matches — the surrounding CSS context is shown for safety.
 
 #### 2a. Empty button background
+
 Find: `.empty button { font-family:var(--ui); font-size:14px; padding:10px 16px; border:1px solid var(--line); border-radius:10px; background:#fff; cursor:pointer; }`
 Replace `background:#fff` with `background:var(--card)`
 
 #### 2b. Rail background
+
 Find: `.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4;`
 Replace `background:#FAF8F4` with `background:var(--rail-bg)`
 
 #### 2c. rstat todo text color
+
 Find: `.rstat.todo { color:#8f8a80; }`
 Replace with: `.rstat.todo { color:var(--ink-soft); }`
 
 #### 2d. rstat doing text color
+
 Find: `.rstat.doing { color:#9a6a12; }`
 Replace with: `.rstat.doing { color:var(--rstat-doing-text); }`
 
 #### 2e. rstat done text color
+
 Find: `.rstat.done { color:#3f7a57; }`
 Replace with: `.rstat.done { color:var(--rstat-done-text); }`
 
 #### 2f. Prose body text color
+
 Find (in `.prose p, .prose li`): `color:#2A2620`
 Replace with: `color:var(--prose-body)`
 
 #### 2g. Prose code block background
+
 Find (in `.prose code`): `background:#F4F2ED`
 Replace with: `background:var(--code-bg)`
 
 #### 2h. Fork header background
+
 Find (in `.fork-h`): `background:#FBFAF7`
 Replace with: `background:var(--subtle-bg)`
-*(There are two occurrences of `background:#FBFAF7` in global.css — one in `.fork-h` and one in `.fork-why`. Replace both.)*
+_(There are two occurrences of `background:#FBFAF7` in global.css — one in `.fork-h` and one in `.fork-why`. Replace both.)_
 
 #### 2i. Option hover background
+
 Find (in `.opt:hover`): `background:#FAF9F6`
 Replace with: `background:var(--subtle-bg)`
 
 #### 2j. Task status box doing — gradient
+
 Find: `background:repeating-linear-gradient(45deg,#fff,#fff 3px,#FBEAC9 3px,#FBEAC9 6px)`
 Replace with: `background:repeating-linear-gradient(45deg,var(--card),var(--card) 3px,var(--doing-soft) 3px,var(--doing-soft) 6px)`
 
 #### 2k. Diagram node box white background
+
 Find (in `.nbox`): `background:#fff`
 Replace with: `background:var(--card)`
 
 #### 2l. Diagram active node text color
+
 Find (in `.nbox.acc`): `color:#2c2895`
 Replace with: `color:var(--accent-deep)`
 
 #### 2m. Typing tail background
+
 Find (in `.typing-tail`): `background:#F6F4EF`
 Replace with: `background:var(--typing-bg)`
 
 #### 2n. Modelchip text color
+
 Find (in `.modelchip`): `color:#37327a`
 Replace with: `color:var(--accent-text)`
 
 #### 2o. Modelchip border
+
 Find (in `.modelchip`): `border:1px solid #ddd9f6`
 Replace with: `border:1px solid var(--accent-ring)`
 
 #### 2p. Stop button danger styles
+
 Find: `.btn.stop { font-family:var(--ui); font-size:12px; font-weight:500; padding:5px 11px; border-radius:8px; border:1px solid #eccaca; background:#fff; color:#a23b3b; cursor:pointer; }`
 Replace the three hardcoded values:
+
 - `border:1px solid #eccaca` → `border:1px solid var(--danger-border)`
 - `background:#fff` → `background:var(--card)`
 - `color:#a23b3b` → `color:var(--danger-text)`
 
 #### 2q. Inline activity summary text
+
 Find (in `.ia-summary`): `color:#46413a`
 Replace with: `color:var(--ia-text)`
 
 #### 2r. Thinking box — text, background, and border
+
 The `.ia-thinking` rule currently contains:
+
 ```css
-.ia-thinking { font-family:var(--read); font-style:italic; font-size:13.5px; color:#4a4660; white-space:pre-wrap;
-  max-height:180px; overflow:auto; margin:0; background:#FBFAFF; border:1px solid #E7E4F4; border-radius:8px; padding:10px; }
+.ia-thinking {
+  font-family: var(--read);
+  font-style: italic;
+  font-size: 13.5px;
+  color: #4a4660;
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  background: #fbfaff;
+  border: 1px solid #e7e4f4;
+  border-radius: 8px;
+  padding: 10px;
+}
 ```
+
 Replace:
+
 - `color:#4a4660` → `color:var(--thinking-text)`
 - `background:#FBFAFF` → `background:var(--thinking-bg)`
 - `border:1px solid #E7E4F4` → `border:1px solid var(--thinking-border)`
 
 #### 2s. Inline activity actions list text
+
 Find (in `.ia-actions li`): `color:#46413a`
 Replace with: `color:var(--ia-text)`
 
 #### 2t. Rename input background
+
 Find (in `.rename-input`): `background:#fff`
 Replace with: `background:var(--card)`
 
 #### 2u. Composer bar gradient fade
+
 Find (in `.composer-bar`): `background:linear-gradient(180deg, rgba(252,251,249,0), var(--paper) 34%)`
 Replace with: `background:linear-gradient(180deg, var(--paper-transparent), var(--paper) 34%)`
 
 #### 2v. Composer field box shadow
+
 Find (in `.composer-field`): `box-shadow:0 6px 22px rgba(30,27,23,.06)`
 Replace with: `box-shadow:var(--shadow-composer)`
 
 #### 2w. Composer field focus box shadow
+
 Find (in `.composer-field:focus-within`): `box-shadow:0 10px 30px rgba(91,83,224,.12)`
 Replace with: `box-shadow:var(--shadow-composer-focus)`
 
 #### 2x. Composer field focus border color
+
 Find (in `.composer-field:focus-within`): `border-color:#cfc9f4`
 Replace with: `border-color:var(--focus-border)`
 
 #### 2y. CTL (tag pill) background
+
 Find (in `.ctl`): `background:#FAF8F4`
 Replace with: `background:var(--rail-bg)`
 
 #### 2z. CTL hover background
+
 Find (in `.ctl:hover`): `background:#F1EEE8`
 Replace with: `background:var(--hover-bg)`
 
 #### 2aa. Tree row hover background
+
 Find (in `.trow:hover`): `background:#F1EEE8`
 Replace with: `background:var(--hover-bg)`
 
@@ -322,50 +412,72 @@ The only remaining hex values should be the ones still in the `:root` block (the
 Append the following block at the END of `src/renderer/src/theme/global.css`, after all existing rules:
 
 ```css
-
 /* ===== Dark theme ===== */
-html[data-theme="dark"] {
+html[data-theme='dark'] {
   /* Core palette */
-  --paper:#1A1714; --ink:#EAE5DC; --ink-soft:#9B9389; --line:#302C27;
-  --card:#211E1A; --accent:#7B74EE; --accent-soft:#201C38;
-  --todo:#6D6760;
+  --paper: #1a1714;
+  --ink: #eae5dc;
+  --ink-soft: #9b9389;
+  --line: #302c27;
+  --card: #211e1a;
+  --accent: #7b74ee;
+  --accent-soft: #201c38;
+  --todo: #6d6760;
 
   /* Secondary surface */
-  --rail-bg:#161310; --subtle-bg:#1D1A16; --hover-bg:#2B2722;
-  --code-bg:#252118; --typing-bg:#22201B;
+  --rail-bg: #161310;
+  --subtle-bg: #1d1a16;
+  --hover-bg: #2b2722;
+  --code-bg: #252118;
+  --typing-bg: #22201b;
 
   /* AI/thinking display */
-  --thinking-bg:#1C1825; --thinking-border:#2E2960;
-  --thinking-text:#BEB7E0; --ia-text:#B8B0A8;
+  --thinking-bg: #1c1825;
+  --thinking-border: #2e2960;
+  --thinking-text: #beb7e0;
+  --ia-text: #b8b0a8;
 
   /* Prose and status text */
-  --prose-body:#CFC9C0; --rstat-doing-text:#C9923A; --rstat-done-text:#5DAD76;
+  --prose-body: #cfc9c0;
+  --rstat-doing-text: #c9923a;
+  --rstat-done-text: #5dad76;
 
   /* Accent variants */
-  --focus-border:#9E98E8; --accent-ring:#3B3675; --accent-text:#B0A8E8;
-  --accent-deep:#a8a4f0;
+  --focus-border: #9e98e8;
+  --accent-ring: #3b3675;
+  --accent-text: #b0a8e8;
+  --accent-deep: #a8a4f0;
 
   /* State-specific */
-  --doing-soft:#3A2D10;
+  --doing-soft: #3a2d10;
 
   /* Danger */
-  --danger-border:#5A2828; --danger-bg:#2A1818; --danger-text:#E88080;
+  --danger-border: #5a2828;
+  --danger-bg: #2a1818;
+  --danger-text: #e88080;
 
   /* Transparent paper */
-  --paper-transparent:rgba(26,23,20,0);
+  --paper-transparent: rgba(26, 23, 20, 0);
 
   /* Shadows */
-  --shadow-composer:0 6px 22px rgba(0,0,0,.18);
-  --shadow-composer-focus:0 10px 30px rgba(91,83,224,.25);
-  --shadow-popover:0 14px 36px rgba(0,0,0,.4);
-  --shadow-dialog:0 24px 60px rgba(0,0,0,.55);
+  --shadow-composer: 0 6px 22px rgba(0, 0, 0, 0.18);
+  --shadow-composer-focus: 0 10px 30px rgba(91, 83, 224, 0.25);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.4);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.55);
 
   /* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
-  --color-paper:#1A1714; --color-ink:#EAE5DC; --color-ink-soft:#9B9389;
-  --color-line:#302C27; --color-card:#211E1A; --color-accent:#7B74EE;
-  --color-accent-soft:#201C38; --color-background:#1A1714;
-  --color-foreground:#EAE5DC; --color-border:#302C27;
-  --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
+  --color-paper: #1a1714;
+  --color-ink: #eae5dc;
+  --color-ink-soft: #9b9389;
+  --color-line: #302c27;
+  --color-card: #211e1a;
+  --color-accent: #7b74ee;
+  --color-accent-soft: #201c38;
+  --color-background: #1a1714;
+  --color-foreground: #eae5dc;
+  --color-border: #302c27;
+  --color-primary: #7b74ee;
+  --color-muted-foreground: #9b9389;
 }
 ```
 
@@ -382,12 +494,14 @@ Apply each of the following edits. Every file is in `src/renderer/src/ui/`.
 #### 4a. Button.tsx
 
 Current lines 11–13:
+
 ```tsx
     ghost: 'border border-line bg-paper text-ink-soft hover:bg-[#F1EEE8] hover:text-ink',
     danger: 'border border-[#eccaca] bg-white text-[#a23b3b] hover:bg-[#fdf5f5]'
 ```
 
 Replace with:
+
 ```tsx
     ghost: 'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
     danger: 'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
@@ -398,11 +512,13 @@ Note: `bg-white` becomes `bg-card` — the card token adapts to dark mode; white
 #### 4b. Checkbox.tsx
 
 Current line 13 (inside the `className` string):
+
 ```
 data-[state=indeterminate]:bg-[#FBEAC9]
 ```
 
 Replace with:
+
 ```
 data-[state=indeterminate]:bg-[var(--doing-soft)]
 ```
@@ -413,10 +529,13 @@ Three changes:
 
 **Change 1** — SubTrigger highlight (line ~16):
 Current:
+
 ```
 data-[highlighted]:bg-[#F1EEE8] data-[state=open]:bg-[#F1EEE8]
 ```
+
 Replace with:
+
 ```
 data-[highlighted]:bg-[var(--hover-bg)] data-[state=open]:bg-[var(--hover-bg)]
 ```
@@ -470,7 +589,10 @@ Open `src/renderer/index.html`. The current file is:
 ```html
 <!doctype html>
 <html>
-  <head><meta charset="UTF-8" /><title>Planfold</title></head>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Planfold</title>
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
@@ -484,9 +606,18 @@ Add an inline script to `<head>` that applies `data-theme` synchronously before 
 <!doctype html>
 <html>
   <head>
-    <meta charset="UTF-8" /><title>Planfold</title>
+    <meta charset="UTF-8" />
+    <title>Planfold</title>
     <script>
-      (function(){var s=localStorage.getItem('planfold.theme');if(s==='dark'||(s==null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark';}})();
+      ;(function () {
+        var s = localStorage.getItem('planfold.theme')
+        if (
+          s === 'dark' ||
+          (s == null && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
     </script>
   </head>
   <body>
@@ -535,6 +666,7 @@ export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
 ```
 
 **Behavior**:
+
 - On first load with no stored preference: reads `prefers-color-scheme`
 - After user toggles: writes to `localStorage('planfold.theme')` and applies `data-theme` attribute to `<html>`
 - System preference changes do NOT override a stored preference (once the user has toggled, their choice sticks)
@@ -564,6 +696,7 @@ const { theme, setTheme } = useTheme()
 #### 7c. Add the toggle button to the brand section
 
 The current brand section (lines ~192–195):
+
 ```tsx
 <aside className="rail" style={{ width: railWidth }}>
   <div className="brand">
@@ -572,6 +705,7 @@ The current brand section (lines ~192–195):
 ```
 
 Replace with:
+
 ```tsx
 <aside className="rail" style={{ width: railWidth }}>
   <div className="brand">
@@ -594,8 +728,18 @@ The `○` / `◑` glyphs read as "full circle / half-dark circle", hinting at li
 Add the following rule near the end of `global.css`, just before the `/* ===== Dark theme =====` block:
 
 ```css
-.theme-toggle { all:unset; cursor:pointer; font-size:14px; color:var(--ink-soft); margin-left:auto; padding:2px 0; line-height:1; }
-.theme-toggle:hover { color:var(--ink); }
+.theme-toggle {
+  all: unset;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-left: auto;
+  padding: 2px 0;
+  line-height: 1;
+}
+.theme-toggle:hover {
+  color: var(--ink);
+}
 ```
 
 **Verify**: `pnpm typecheck` → exit 0
@@ -607,6 +751,7 @@ Add the following rule near the end of `global.css`, just before the `/* ===== D
 There are no existing automated tests for visual theme behavior (the test suite covers vault operations and streaming). No new unit tests are needed for this plan — the `useTheme` hook is thin wrapper logic over `localStorage` and the DOM.
 
 **Manual verification** (required before marking DONE):
+
 1. Run `pnpm dev` to start the app.
 2. Confirm the app opens in light mode (warm off-white background).
 3. Click the `◑` toggle in the rail header. The app should immediately switch to dark mode (warm dark background).

@@ -65,8 +65,6 @@ describe('Composer', () => {
     const input = screen.getByPlaceholderText(/Describe the task/)
     fireEvent.change(input, { target: { value: 'keyboard test' } })
     fireEvent.keyDown(input, { ctrlKey: true, key: 'Enter' })
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ task: 'keyboard test' })
-    )
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ task: 'keyboard test' }))
   })
 })

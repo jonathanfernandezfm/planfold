@@ -7,3 +7,5 @@ examples
 *.tsbuildinfo
 .claude/worktrees/
 .claude/
+.eslintcache
+.opencode/

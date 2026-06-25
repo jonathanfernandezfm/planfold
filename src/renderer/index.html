@@ -1,9 +1,18 @@
 <!doctype html>
 <html>
   <head>
-    <meta charset="UTF-8" /><title>Planfold</title>
+    <meta charset="UTF-8" />
+    <title>Planfold</title>
     <script>
-      (function(){var s=localStorage.getItem('planfold.theme');if(s==='dark'||(s==null&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.dataset.theme='dark';}})();
+      ;(function () {
+        var s = localStorage.getItem('planfold.theme')
+        if (
+          s === 'dark' ||
+          (s == null && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
     </script>
   </head>
   <body>
