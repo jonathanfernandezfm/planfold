@@ -194,3 +194,36 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .composer-send:active:not(:disabled) { transform:translateY(1px); }
 .composer-send:disabled { opacity:.4; cursor:default; }
 @keyframes pop { from { opacity:0; transform:translateY(4px) scale(.98); } to { opacity:1; transform:none; } }
+
+/* stage holds a scroll area + a pinned composer */
+.stage { flex:1; display:flex; flex-direction:column; min-width:0; }
+.stage-scroll { flex:1; overflow:auto; display:flex; flex-direction:column; align-items:center; }
+.welcome { margin:auto; color:var(--ink-soft); font-size:14px; }
+
+/* rail resizer */
+.rail-resizer { width:7px; flex:0 0 auto; cursor:col-resize; position:relative; }
+.rail-resizer::after { content:""; position:absolute; left:3px; top:0; bottom:0; width:1px; background:var(--line); transition:background .12s; }
+.rail-resizer:hover::after { background:var(--accent); }
+
+/* tree breathing room + collapse */
+.tree { display:flex; flex-direction:column; gap:2px; padding:8px 0; }
+.folder-group { margin-top:12px; }
+.folder-toggle { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
+  cursor:pointer; padding:0; font:inherit; color:var(--ink); }
+.chev { font-size:10px; color:var(--ink-soft); transition:transform .12s; }
+.chev.closed { transform:rotate(-90deg); }
+.folder-count { font-family:var(--mono); font-size:10.5px; color:#a8a299; padding-right:4px; }
+.trow { padding:7px 8px; }
+.children { margin-left:16px; border-left:1px solid var(--line); padding-left:6px; margin-top:2px; }
+
+/* right-click context menu (fixed at cursor) */
+.ctxmenu { position:fixed; z-index:40; background:#fff; border:1px solid var(--line); border-radius:10px;
+  box-shadow:0 14px 36px rgba(30,27,23,.18); padding:5px; min-width:160px; display:flex; flex-direction:column;
+  animation:pop .12s ease-out; }
+.ctxmenu button { all:unset; cursor:pointer; font-size:12.5px; padding:6px 10px; border-radius:7px; color:var(--ink); }
+.ctxmenu button:hover { background:#F1EEE8; }
+
+/* inline editing: identical to .prose, only a faint hover + no focus outline */
+.editable-inline { border-radius:6px; }
+.editable-inline:hover { background:rgba(124,140,255,.05); }
+.editable-inline:focus, .editable-inline:focus-visible { outline:none; }

@@ -1,41 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
-import type { Effort } from '@shared/agent'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
-import { NewPlanComposer, type ComposerConfig } from './components/NewPlanComposer'
+import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
-import { PlanChatBox } from './components/PlanChatBox'
 import { useGeneration } from './streaming/useGeneration'
-
-type Mode = 'view' | 'compose' | 'stream'
-const DEFAULTS_KEY = 'planfold.genDefaults'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
   return first ? first.slice(0, 60) : 'Untitled plan'
 }
-function loadGenDefaults(): { model?: string; effort?: Effort; contextDirs?: string[] } {
-  try {
-    return JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? '{}')
-  } catch {
-    return {}
-  }
+function loadRailWidth(): number {
+  const v = Number(localStorage.getItem('planfold.railWidth'))
+  return v >= 180 && v <= 480 ? v : 256
 }
 
 export default function App(): JSX.Element {
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   const [entries, setEntries] = useState<VaultEntry[]>([])
+  const [folders, setFolders] = useState<string[]>([])
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
   const [raw, setRaw] = useState('')
-  const [mode, setMode] = useState<Mode>('view')
+  const [generatingPath, setGeneratingPath] = useState<string | null>(null)
+  const [reviseFallback, setReviseFallback] = useState('')
   const [streamModel, setStreamModel] = useState('claude-opus-4-8')
-  const streamTargetRef = useRef<string | null>(null)
+  const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const savingRef = useRef(false)
   const gen = useGeneration()
 
   const refresh = useCallback(async (): Promise<void> => {
-    setEntries(await window.planfold.listPlans())
+    const [plans, fldrs] = await Promise.all([window.planfold.listPlans(), window.planfold.listFolders()])
+    setEntries(plans)
+    setFolders(fldrs)
   }, [])
 
   useEffect(() => {
@@ -45,32 +41,33 @@ export default function App(): JSX.Element {
     })
   }, [refresh])
 
-  // persist a finished stream to its target file, then open it
+  // persist a finished generation to its owning path
   useEffect(() => {
-    if (mode !== 'stream' || gen.status !== 'done' || savingRef.current) return
-    const target = streamTargetRef.current
-    if (!target) return
-    // MINOR #3: don't overwrite the stub with empty output
+    if (gen.status !== 'done' || !generatingPath || savingRef.current) return
+    const target = generatingPath
     if (!gen.raw.trim()) {
-      setMode('view')
+      setGeneratingPath(null)
+      setReviseFallback('')
       return
     }
     savingRef.current = true
-    window.planfold.writePlan(target, gen.raw).then(async () => {
-      await refresh()
-      setSelectedPath(target)
-      setRaw(gen.raw)
-      savingRef.current = false
-      setMode('view')
-    }).catch((err: unknown) => {
-      // IMPORTANT #2: handle write rejection — reset state so UI is not wedged
-      console.error('[planfold] writePlan failed', err)
-      savingRef.current = false
-      setMode('view')
-    })
-  }, [mode, gen.status, gen.raw, refresh])
-
-  const folders = [...new Set(entries.map((e) => e.folder).filter(Boolean))].sort()
+    window.planfold
+      .writePlan(target, gen.raw)
+      .then(async () => {
+        await refresh()
+        if (selectedPath === target) setRaw(gen.raw)
+        setGeneratingPath(null)
+        setReviseFallback('')
+        savingRef.current = false
+      })
+      .catch((err: unknown) => {
+        // eslint-disable-next-line no-console
+        console.error('[planfold] writePlan failed', err)
+        setGeneratingPath(null)
+        setReviseFallback('')
+        savingRef.current = false
+      })
+  }, [gen.status, gen.raw, generatingPath, selectedPath, refresh])
 
   const pickVault = async (): Promise<void> => {
     const dir = await window.planfold.pickVault()
@@ -81,15 +78,11 @@ export default function App(): JSX.Element {
   }
 
   const openPlan = async (path: string): Promise<void> => {
-    // CRITICAL #1: cancel active generation before navigating away
-    if (mode === 'stream') {
-      gen.cancel()
-      streamTargetRef.current = null
-    }
-    setMode('view')
+    // background generation keeps running; we just change what is shown
     setSelectedPath(path)
     setRaw(await window.planfold.readPlan(path))
   }
+  const newPlan = (): void => setSelectedPath(null)
 
   const onChange = async (nextRaw: string): Promise<void> => {
     if (!selectedPath) return
@@ -98,60 +91,53 @@ export default function App(): JSX.Element {
     await refresh()
   }
 
-  const startCompose = (): void => {
-    // CRITICAL #1: cancel active generation before navigating away
-    if (mode === 'stream') {
-      gen.cancel()
-      streamTargetRef.current = null
-    }
-    setSelectedPath(null)
-    setMode('compose')
-  }
-
-  const submitTask = async (config: ComposerConfig): Promise<void> => {
-    const path = await window.planfold.createPlan(deriveTitle(config.task))
-    await refresh()
-    setSelectedPath(path)
-    streamTargetRef.current = path
-    setStreamModel(config.model)
-    setMode('stream')
+  const submitComposer = async (config: ComposerConfig): Promise<void> => {
     const contextDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
-    await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+    setStreamModel(config.model)
+    if (selectedPath) {
+      setReviseFallback(raw)
+      setGeneratingPath(selectedPath)
+      await gen.start({
+        task: config.task,
+        mode: 'revise',
+        currentPlan: raw,
+        model: config.model,
+        effort: config.effort,
+        contextDirs
+      })
+    } else {
+      const path = await window.planfold.createPlan(deriveTitle(config.task))
+      await refresh()
+      setSelectedPath(path)
+      setReviseFallback('')
+      setGeneratingPath(path)
+      await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+    }
   }
 
-  const reviseCurrent = async (instruction: string): Promise<void> => {
-    if (!selectedPath) return
-    const d = loadGenDefaults()
-    streamTargetRef.current = selectedPath
-    setStreamModel(d.model ?? 'claude-opus-4-8')
-    setMode('stream')
-    const contextDirs = d.contextDirs && d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
-    await gen.start({ task: instruction, mode: 'revise', currentPlan: raw, model: d.model, effort: d.effort, contextDirs })
+  const stopGeneration = (): void => {
+    gen.cancel()
+    setGeneratingPath(null)
+    setReviseFallback('')
   }
 
+  const syncPaths = (oldP: string, newP: string): void => {
+    if (selectedPath === oldP) setSelectedPath(newP)
+    if (generatingPath === oldP) setGeneratingPath(newP)
+  }
   const onMove = async (path: string, folder: string): Promise<void> => {
     const np = await window.planfold.movePlan(path, folder)
     await refresh()
-    if (selectedPath === path) setSelectedPath(np)
-    // CRITICAL #1: keep stream target in sync so done-effect writes to new location
-    if (streamTargetRef.current === path) streamTargetRef.current = np
+    syncPaths(path, np)
   }
   const onRename = async (path: string, title: string): Promise<void> => {
     const np = await window.planfold.renamePlan(path, title)
     await refresh()
-    if (selectedPath === path) {
-      setSelectedPath(np)
-      setRaw(await window.planfold.readPlan(np))
-    }
-    // CRITICAL #1: keep stream target in sync so done-effect writes to new location
-    if (streamTargetRef.current === path) streamTargetRef.current = np
+    syncPaths(path, np)
+    if (selectedPath === path) setRaw(await window.planfold.readPlan(np))
   }
   const onDelete = async (path: string): Promise<void> => {
-    // CRITICAL #1: if the streaming draft is deleted, cancel the generation
-    if (streamTargetRef.current === path && mode === 'stream') {
-      gen.cancel()
-      streamTargetRef.current = null
-    }
+    if (generatingPath === path) stopGeneration()
     await window.planfold.deletePlan(path)
     await refresh()
     if (selectedPath === path) {
@@ -163,6 +149,29 @@ export default function App(): JSX.Element {
     await window.planfold.createFolder(name)
     await refresh()
   }
+  const onRenameFolder = async (folder: string, newName: string): Promise<void> => {
+    await window.planfold.renameFolder(folder, newName)
+    await refresh()
+  }
+  const onDeleteFolder = async (folder: string): Promise<void> => {
+    await window.planfold.deleteFolder(folder)
+    await refresh()
+  }
+
+  const startResize = (e: React.MouseEvent): void => {
+    e.preventDefault()
+    const onMoveDoc = (ev: MouseEvent): void => setRailWidth(Math.min(480, Math.max(180, ev.clientX)))
+    const onUp = (): void => {
+      document.removeEventListener('mousemove', onMoveDoc)
+      document.removeEventListener('mouseup', onUp)
+      setRailWidth((w) => {
+        localStorage.setItem('planfold.railWidth', String(w))
+        return w
+      })
+    }
+    document.addEventListener('mousemove', onMoveDoc)
+    document.addEventListener('mouseup', onUp)
+  }
 
   if (!vaultDir) {
     return (
@@ -172,47 +181,51 @@ export default function App(): JSX.Element {
     )
   }
 
+  const isStreaming = selectedPath !== null && selectedPath === generatingPath
+  const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
+
   return (
     <div className="app">
-      <aside className="rail">
+      <aside className="rail" style={{ width: railWidth }}>
         <div className="brand">
           <span className="dot" /> Planfold
         </div>
-        <button type="button" className="newplan" onClick={startCompose}>
+        <button type="button" className="newplan" onClick={newPlan}>
           + New plan
         </button>
         <VaultTree
           entries={entries}
-          selectedPath={selectedPath}
           folders={folders}
+          selectedPath={selectedPath}
           onSelect={openPlan}
           onMove={onMove}
           onRename={onRename}
           onDelete={onDelete}
           onNewFolder={onNewFolder}
+          onRenameFolder={onRenameFolder}
+          onDeleteFolder={onDeleteFolder}
         />
       </aside>
+      <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
       <main className="stage">
-        {mode === 'compose' && <NewPlanComposer onSubmit={submitTask} />}
-        {mode === 'stream' && (
-          <StreamingPlanView
-            raw={gen.raw}
-            activities={gen.activities}
-            thinking={gen.thinking}
-            status={gen.status}
-            model={`${streamModel} · local`}
-            onCancel={gen.cancel}
-          />
-        )}
-        {mode === 'view' &&
-          (selectedPath ? (
-            <>
-              <PlanDocument raw={raw} onChange={onChange} />
-              <PlanChatBox onSubmit={reviseCurrent} />
-            </>
+        <div className="stage-scroll">
+          {isStreaming ? (
+            <StreamingPlanView
+              raw={gen.raw}
+              fallback={reviseFallback}
+              activities={gen.activities}
+              thinking={gen.thinking}
+              status={gen.status}
+              model={`${streamModel} · local`}
+              onCancel={stopGeneration}
+            />
+          ) : selectedPath ? (
+            <PlanDocument raw={raw} onChange={onChange} />
           ) : (
-            <div className="empty">Select a plan or start a new one.</div>
-          ))}
+            <div className="welcome">Describe a task below to start a new plan.</div>
+          )}
+        </div>
+        <Composer mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
       </main>
     </div>
   )
