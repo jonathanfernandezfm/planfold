@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
+import { createPlan, movePlan, renamePlan, deletePlan, createFolder } from './vault'
 
 let dir: string
 
@@ -85,5 +86,55 @@ describe('uniquePlanPath', () => {
   it('falls back to "plan" for an empty title', async () => {
     const p = await uniquePlanPath(dir, '   ')
     expect(p).toBe(join(dir, 'plan.md'))
+  })
+})
+
+describe('createPlan', () => {
+  it('creates a stub with frontmatter + H1 and returns its path', async () => {
+    const p = await createPlan(dir, 'My Draft')
+    expect(p).toBe(join(dir, 'my-draft.md'))
+    expect(readFileSync(p, 'utf8')).toBe('---\nstatus: doing\n---\n\n# My Draft\n')
+  })
+})
+
+describe('movePlan', () => {
+  it('moves a plan into a folder, creating it', async () => {
+    const src = await createPlan(dir, 'Plan A')
+    const moved = await movePlan(dir, src, 'Portal')
+    expect(moved).toBe(join(dir, 'Portal', 'plan-a.md'))
+    expect(existsSync(src)).toBe(false)
+    expect(existsSync(moved)).toBe(true)
+  })
+
+  it('moves a plan back to root', async () => {
+    mkdirSync(join(dir, 'X'))
+    const src = await createPlan(join(dir, 'X'), 'Inside')
+    const moved = await movePlan(dir, src, '')
+    expect(moved).toBe(join(dir, 'inside.md'))
+  })
+})
+
+describe('renamePlan', () => {
+  it('rewrites the H1 and renames the file', async () => {
+    const src = await createPlan(dir, 'Old Title')
+    const renamed = await renamePlan(dir, src, 'New Title')
+    expect(renamed).toBe(join(dir, 'new-title.md'))
+    expect(existsSync(src)).toBe(false)
+    expect(readFileSync(renamed, 'utf8')).toContain('# New Title')
+  })
+})
+
+describe('deletePlan', () => {
+  it('removes the file', async () => {
+    const src = await createPlan(dir, 'Gone')
+    await deletePlan(dir, src)
+    expect(existsSync(src)).toBe(false)
+  })
+})
+
+describe('createFolder', () => {
+  it('creates a folder under the vault', async () => {
+    await createFolder(dir, 'Ideas')
+    expect(existsSync(join(dir, 'Ideas'))).toBe(true)
   })
 })

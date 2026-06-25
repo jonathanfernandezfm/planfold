@@ -1,5 +1,5 @@
 import { promises as fs } from 'fs'
-import { basename, join, relative, resolve, sep } from 'path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'path'
 import { parsePlan } from '../shared/plan-format/parse'
 import type { Block } from '../shared/plan-format/types'
 import type { VaultEntry } from '../shared/ipc'
@@ -83,4 +83,65 @@ async function fileExists(path: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+async function ensureUnique(path: string): Promise<string> {
+  if (!(await fileExists(path))) return path
+  const ext = extname(path)
+  const stem = path.slice(0, path.length - ext.length)
+  let n = 2
+  let candidate = `${stem}-${n}${ext}`
+  // eslint-disable-next-line no-await-in-loop
+  while (await fileExists(candidate)) {
+    n++
+    candidate = `${stem}-${n}${ext}`
+  }
+  return candidate
+}
+
+function setH1(raw: string, title: string): string {
+  if (/^#\s+.+$/m.test(raw)) return raw.replace(/^#\s+.+$/m, `# ${title}`)
+  const fm = /^---\n[\s\S]*?\n---\n/.exec(raw)
+  if (fm) return `${raw.slice(0, fm[0].length)}\n# ${title}\n\n${raw.slice(fm[0].length)}`
+  return `# ${title}\n\n${raw}`
+}
+
+export async function createPlan(vaultDir: string, title: string): Promise<string> {
+  const path = await uniquePlanPath(vaultDir, title)
+  await writePlan(path, `---\nstatus: doing\n---\n\n# ${title}\n`)
+  return path
+}
+
+export async function movePlan(vaultDir: string, filePath: string, folder: string): Promise<string> {
+  assertInsideVault(vaultDir, filePath)
+  const destDir = folder ? join(vaultDir, folder) : vaultDir
+  assertInsideVault(vaultDir, destDir)
+  await fs.mkdir(destDir, { recursive: true })
+  let dest = join(destDir, basename(filePath))
+  if (resolve(dest) === resolve(filePath)) return filePath
+  dest = await ensureUnique(dest)
+  await fs.rename(filePath, dest)
+  return dest
+}
+
+export async function renamePlan(vaultDir: string, filePath: string, title: string): Promise<string> {
+  assertInsideVault(vaultDir, filePath)
+  const raw = await fs.readFile(filePath, 'utf8')
+  const updated = setH1(raw, title)
+  let dest = join(dirname(filePath), `${slugify(title)}.md`)
+  if (resolve(dest) !== resolve(filePath)) dest = await ensureUnique(dest)
+  await fs.writeFile(dest, updated, 'utf8')
+  if (resolve(dest) !== resolve(filePath)) await fs.rm(filePath)
+  return dest
+}
+
+export async function deletePlan(vaultDir: string, filePath: string): Promise<void> {
+  assertInsideVault(vaultDir, filePath)
+  await fs.rm(filePath)
+}
+
+export async function createFolder(vaultDir: string, folder: string): Promise<void> {
+  const dir = join(vaultDir, folder)
+  assertInsideVault(vaultDir, dir)
+  await fs.mkdir(dir, { recursive: true })
 }
