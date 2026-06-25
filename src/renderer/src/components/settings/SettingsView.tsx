@@ -15,7 +15,7 @@ import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, EFFORTS } from '../../models'
 import type { Effort } from '@shared/agent'
-import { Button, SingleSelect } from '@ui'
+import { Button, SingleSelect, cn } from '@ui'
 
 type SectionId =
   | 'general'
@@ -110,46 +110,59 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
   }, [onBack])
 
   return (
-    <div className="settings-root">
-      <header className="settings-header">
-        <button
-          type="button"
-          className="settings-back"
-          onClick={onBack}
+    <div className="flex min-h-0 flex-1 flex-col bg-paper">
+      <header className="flex shrink-0 items-center gap-3.5 border-b border-line px-8 py-5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-[7px] rounded-lg px-2.5 py-1.5 text-[13px]"
           aria-label="Back to workspace"
+          onClick={onBack}
         >
           <ArrowLeft width={16} height={16} aria-hidden />
           Back
-        </button>
-        <span className="settings-title">Settings</span>
+        </Button>
+        <span className="font-read text-[22px] font-semibold">Settings</span>
       </header>
-      <div className="settings-body">
-        <nav className="settings-nav" aria-label="Settings sections">
-          {NAV.map((grp) => (
-            <div key={grp.group} className="settings-nav-group">
-              <div className="settings-nav-sec">{grp.group}</div>
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <nav
+          className="flex shrink-0 grow-0 basis-[300px] flex-col overflow-y-auto border-r border-line bg-[var(--rail-bg)] px-4 py-7"
+          aria-label="Settings sections"
+        >
+          {NAV.map((grp, gi) => (
+            <div
+              key={grp.group}
+              className={cn(gi > 0 && 'mt-5 border-t border-line pt-4')}
+            >
+              <div className="mx-3.5 mb-2.5 text-[10px] uppercase tracking-[0.09em] text-ink-soft">
+                {grp.group}
+              </div>
               {grp.items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  className={
-                    'settings-nav-item' +
-                    (section === item.id ? ' on' : '') +
-                    (item.stub ? ' disabled' : '')
-                  }
+                  className={cn(
+                    'box-border mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-ui text-[12.5px] text-ink transition-colors outline-none hover:bg-[var(--hover-bg)] focus-visible:ring-2 focus-visible:ring-accent [&>svg]:shrink-0 [&>svg]:opacity-85',
+                    section === item.id && 'bg-accent-soft font-medium text-accent',
+                    item.stub && 'opacity-60'
+                  )}
                   aria-current={section === item.id ? 'true' : undefined}
                   onClick={() => setSection(item.id)}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
-                  {item.stub && <span className="badge">Soon</span>}
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.stub && (
+                    <span className="ml-auto shrink-0 text-[10px] uppercase tracking-[0.06em] text-ink-soft">
+                      Soon
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
           ))}
         </nav>
-        <main className="settings-content">
-          <div className="settings-panel">
+        <main className="flex-1 overflow-y-auto">
+          <div className="max-w-[700px] px-14 pt-12 pb-[120px]">
             {section === 'general' && (
               <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
             )}
@@ -177,23 +190,31 @@ function GeneralSection({
 }): JSX.Element {
   return (
     <>
-      <h2 className="settings-panel-h">General</h2>
-      <p className="settings-panel-sub">Where your plans live on disk.</p>
-      <div className="setting-row">
-        <div className="setting-row-info">
-          <div className="setting-row-label">Vault folder</div>
-          <div className="setting-row-desc">Plans are stored as .md files in this folder.</div>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">General</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Where your plans live on disk.</p>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Vault folder</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Plans are stored as .md files in this folder.
+          </div>
           {vaultDir ? (
-            <div className="settings-path" style={{ marginTop: 14 }}>
+            <div
+              className="break-all rounded-[9px] border border-line bg-[var(--code-bg)] px-[13px] py-2.5 font-mono text-[12.5px] leading-[1.5] text-ink-soft"
+              style={{ marginTop: 14 }}
+            >
               {vaultDir}
             </div>
           ) : (
-            <div className="setting-row-desc" style={{ marginTop: 14 }}>
+            <div
+              className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft"
+              style={{ marginTop: 14 }}
+            >
               No vault selected.
             </div>
           )}
         </div>
-        <div className="setting-row-control">
+        <div className="shrink-0">
           <Button variant="ghost" size="sm" onClick={onChangeVault}>
             Change…
           </Button>
@@ -207,16 +228,16 @@ function AppearanceSection(): JSX.Element {
   const { theme, setTheme } = useTheme()
   return (
     <>
-      <h2 className="settings-panel-h">Appearance</h2>
-      <p className="settings-panel-sub">How Planfold looks.</p>
-      <div className="setting-row">
-        <div className="setting-row-info">
-          <div className="setting-row-label">Theme</div>
-          <div className="setting-row-desc">
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Appearance</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">How Planfold looks.</p>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Theme</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
             Choose light or dark. (System theme is coming later.)
           </div>
         </div>
-        <div className="setting-row-control">
+        <div className="shrink-0">
           <SingleSelect
             ariaLabel="Theme"
             value={theme}
@@ -236,18 +257,18 @@ function ModelsSection(): JSX.Element {
   const { settings, update } = useSettings()
   return (
     <>
-      <h2 className="settings-panel-h">Models &amp; generation</h2>
-      <p className="settings-panel-sub">
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Models &amp; generation</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
         Defaults used when starting a new plan or asking the AI to revise.
       </p>
-      <div className="setting-row">
-        <div className="setting-row-info">
-          <div className="setting-row-label">Default model</div>
-          <div className="setting-row-desc">
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Default model</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
             The planning model selected by default in the composer.
           </div>
         </div>
-        <div className="setting-row-control">
+        <div className="shrink-0">
           <SingleSelect
             ariaLabel="Default model"
             value={settings.defaultModel}
@@ -256,12 +277,14 @@ function ModelsSection(): JSX.Element {
           />
         </div>
       </div>
-      <div className="setting-row">
-        <div className="setting-row-info">
-          <div className="setting-row-label">Default thinking effort</div>
-          <div className="setting-row-desc">Higher effort is slower but more thorough.</div>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Default thinking effort</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Higher effort is slower but more thorough.
+          </div>
         </div>
-        <div className="setting-row-control">
+        <div className="shrink-0">
           <SingleSelect
             ariaLabel="Default effort"
             value={settings.defaultEffort}
@@ -287,18 +310,23 @@ function ContextSection(): JSX.Element {
 
   return (
     <>
-      <h2 className="settings-panel-h">Default context</h2>
-      <p className="settings-panel-sub">Folders attached to every new plan by default.</p>
-      <div className="setting-row" style={{ alignItems: 'stretch' }}>
-        <div className="setting-row-info">
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Default context</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
+        Folders attached to every new plan by default.
+      </p>
+      <div className="flex items-stretch gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
           {dirs.length === 0 ? (
-            <div className="setting-row-desc">
+            <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
               No default context folders. The vault is always included when this is empty.
             </div>
           ) : (
             dirs.map((d) => (
-              <div key={d} className="settings-dir-row">
-                <span className="settings-dir-path">{d}</span>
+              <div
+                key={d}
+                className="flex items-center gap-2 py-2 font-mono text-[11.5px] text-ink-soft"
+              >
+                <span className="min-w-0 flex-1 truncate">{d}</span>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -311,7 +339,7 @@ function ContextSection(): JSX.Element {
             ))
           )}
         </div>
-        <div className="setting-row-control">
+        <div className="shrink-0">
           <Button variant="ghost" size="sm" onClick={addDir}>
             Add folder…
           </Button>
@@ -348,12 +376,12 @@ function StubSection({ id }: { id: SectionId }): JSX.Element {
   const copy = STUB_COPY[id]
   return (
     <>
-      <h2 className="settings-panel-h">{copy.title}</h2>
-      <p className="settings-panel-sub">Not built yet.</p>
-      <div className="settings-stub">
-        <h3>Coming soon</h3>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">{copy.title}</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Not built yet.</p>
+      <div className="rounded-2xl border border-dashed border-line bg-[var(--subtle-bg)] p-8 text-[13px] text-ink-soft">
+        <h3 className="mb-2 font-ui text-sm text-ink">Coming soon</h3>
         <p>This section is planned but not part of this release.</p>
-        <ul>
+        <ul className="mt-4 list-disc pl-[18px] leading-[1.7]">
           {copy.planned.map((p) => (
             <li key={p}>{p}</li>
           ))}
