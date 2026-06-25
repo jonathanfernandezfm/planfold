@@ -19,6 +19,12 @@ export interface PlanfoldApi {
   cancelGeneration(runId: string): Promise<void>
   onAgentEvent(callback: (message: AgentEventMessage) => void): () => void
   savePlan(title: string, raw: string): Promise<string>
+  pickDirectory(): Promise<string | null>
+  createPlan(title: string): Promise<string>
+  movePlan(path: string, folder: string): Promise<string>
+  renamePlan(path: string, title: string): Promise<string>
+  deletePlan(path: string): Promise<void>
+  createFolder(folder: string): Promise<void>
 }
 
 export const IPC = {
@@ -30,7 +36,13 @@ export const IPC = {
   startGeneration: 'agent:start',
   cancelGeneration: 'agent:cancel',
   agentEvent: 'agent:event',
-  savePlan: 'vault:savePlan'
+  savePlan: 'vault:savePlan',
+  pickDirectory: 'dialog:pickDirectory',
+  createPlan: 'vault:createPlan',
+  movePlan: 'vault:movePlan',
+  renamePlan: 'vault:renamePlan',
+  deletePlan: 'vault:deletePlan',
+  createFolder: 'vault:createFolder'
 } as const
 
 declare global {
