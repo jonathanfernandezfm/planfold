@@ -8,6 +8,7 @@ import { StreamingPlanView } from './components/StreamingPlanView'
 import { useGeneration } from './streaming/useGeneration'
 import { Button } from '@ui'
 import { Plus, Settings, HelpCircle } from 'iconoir-react'
+import { useTheme } from './theme/useTheme'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -30,6 +31,7 @@ export default function App(): JSX.Element {
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const savingRef = useRef(false)
   const gen = useGeneration()
+  const { theme, setTheme } = useTheme()
 
   const refresh = useCallback(async (): Promise<void> => {
     const [plans, fldrs] = await Promise.all([window.planfold.listPlans(), window.planfold.listFolders()])
@@ -202,6 +204,14 @@ export default function App(): JSX.Element {
         <div className="rail-body">
           <div className="brand">
             <span className="dot" /> Planfold
+            <button
+              className="theme-toggle"
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              aria-label="Toggle theme"
+              type="button"
+            >
+              {theme === 'dark' ? '○' : '◑'}
+            </button>
           </div>
           <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
             <Plus width={14} height={14} aria-hidden />

@@ -1,5 +1,22 @@
 import '@testing-library/jest-dom'
 
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'undefined') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: (query: string): MediaQueryList =>
+      ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: (): void => {},
+        removeListener: (): void => {},
+        addEventListener: (): void => {},
+        removeEventListener: (): void => {},
+        dispatchEvent: (): boolean => false
+      }) as MediaQueryList
+  })
+}
+
 if (typeof globalThis.PointerEvent === 'undefined' && typeof MouseEvent !== 'undefined') {
   class PointerEventShim extends MouseEvent {
     public pointerId: number
