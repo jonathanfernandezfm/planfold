@@ -27,7 +27,7 @@ describe('runAgent', () => {
 
     runAgent({ task: 'Plan auth migration' }, (e) => events.push(e), {
       spawn: spawn as never,
-      contractPath: '/contract.md'
+      contractContent: 'you are a planner'
     })
 
     child.stdout.emit(
@@ -50,7 +50,7 @@ describe('runAgent', () => {
   it('passes the expected claude flags and cwd', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'T', contextDir: '/repo' }, () => {}, { spawn: spawn as never, contractPath: '/c.md' })
+    runAgent({ task: 'T', contextDir: '/repo' }, () => {}, { spawn: spawn as never, contractContent: 'SYSTEM' })
 
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('claude')
@@ -61,7 +61,7 @@ describe('runAgent', () => {
       '--include-partial-messages',
       '--permission-mode', 'dontAsk',
       '--allowedTools', 'Read,Grep,Glob',
-      '--append-system-prompt-file', '/c.md'
+      '--append-system-prompt', 'SYSTEM'
     ])
     expect(opts).toEqual({ cwd: '/repo' })
   })
@@ -70,7 +70,7 @@ describe('runAgent', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     const events: AgentEvent[] = []
-    runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
+    runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractContent: 'SYSTEM' })
     child.emit('error', new Error('spawn failed'))
     expect(events).toEqual([{ type: 'error', message: 'spawn failed' }])
   })
@@ -79,7 +79,7 @@ describe('runAgent', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     const events: AgentEvent[] = []
-    const handle = runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
+    const handle = runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractContent: 'SYSTEM' })
     handle.cancel()
     child.emit('close', 0)
     expect(events).toEqual([])
