@@ -46,10 +46,11 @@ describe('Composer', () => {
 
   it('adds a context folder via the Radix popover', async () => {
     const user = userEvent.setup()
-    render(<Composer mode="create" onSubmit={vi.fn()} />)
+    const { container } = render(<Composer mode="create" onSubmit={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: /Context/ }))
     const addFolder = await screen.findByRole('button', { name: 'Add folder…' })
-    expect(addFolder.closest('.composer-field')).toBeNull()
+    // Popover content is portaled to document.body, escaping the composer subtree
+    expect(container.contains(addFolder)).toBe(false)
     await user.click(addFolder)
     expect(await screen.findByText('/repo/x')).toBeInTheDocument()
   })
