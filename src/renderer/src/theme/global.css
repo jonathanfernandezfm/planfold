@@ -65,7 +65,7 @@ body {
   overflow: hidden;
 }
 .titlebar {
-  flex: 0 0 32px;
+  flex: 0 0 40px;
   width: 100%;
   -webkit-app-region: drag;
   app-region: drag;
@@ -455,7 +455,7 @@ body {
 .topbar {
   width: 100%;
   border-bottom: 1px solid var(--line);
-  padding: 10px 20px;
+  padding: 8px 20px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -514,6 +514,30 @@ button.pill:hover {
 }
 .topbar-spacer {
   flex: 1;
+}
+
+/* On Win/Linux the OS caption buttons float over the top-right corner of the
+   window. The workspace header doubles as the window drag region and reserves
+   room on the right so its chips never slide under the caption buttons.
+   macOS keeps the separate title bar (traffic lights live on the left). */
+.inline-controls .topbar {
+  -webkit-app-region: drag;
+  app-region: drag;
+  min-height: 40px;
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 14px);
+}
+.inline-controls .topbar button,
+.inline-controls .topbar [role='combobox'] {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.inline-controls .brand {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+.inline-controls .theme-toggle {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 
 .streaming {
@@ -938,7 +962,7 @@ button.pill:hover {
 
 /* rail resizer */
 .rail-resizer {
-  width: 7px;
+  width: 4px;
   flex: 0 0 auto;
   cursor: col-resize;
   position: relative;

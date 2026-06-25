@@ -54,6 +54,9 @@ function buildScopedTask(instruction: string, focus: string): string {
   ].join('\n')
 }
 
+const IS_MAC =
+  typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/i.test(navigator.platform)
+
 export default function App(): JSX.Element {
   const [vaultDir, setVaultDir] = useState<string | null>(null)
   const [entries, setEntries] = useState<VaultEntry[]>([])
@@ -370,8 +373,8 @@ export default function App(): JSX.Element {
   }
 
   return (
-    <div className="shell">
-      <TitleBar />
+    <div className={'shell' + (IS_MAC ? '' : ' inline-controls')}>
+      {IS_MAC && <TitleBar />}
       <div className="app">
       <aside className="rail" style={{ width: railWidth }}>
         <div className="rail-body">
@@ -473,8 +476,10 @@ export default function App(): JSX.Element {
         onMouseDown={startResize}
       />
       <main className="stage">
-        {selectedEntry && (
+        {selectedEntry ? (
           <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />
+        ) : (
+          <div className="topbar topbar-empty" />
         )}
         <div className="stage-scroll">
           {isStreaming ? (

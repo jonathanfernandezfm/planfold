@@ -40,7 +40,7 @@ function createWindow(): void {
           titleBarOverlay: {
             color: '#fcfbf9',
             symbolColor: '#6b655c',
-            height: 32
+            height: 39
           }
         }
       : {}),

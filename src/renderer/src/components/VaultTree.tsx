@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
 import {
   Button,
@@ -13,7 +13,8 @@ import {
   ContextMenuSubPanel,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-  TextField
+  TextField,
+  type TextFieldProps
 } from '@ui'
 import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check } from 'iconoir-react'
 
@@ -88,6 +89,20 @@ function buildFolderTree(
   }
   sortNodes(roots)
   return { roots, rootEntries: entries.filter((e) => !e.folder) }
+}
+
+function AutoFocusInput(props: TextFieldProps): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const raf = requestAnimationFrame(() => {
+      el.focus()
+      el.select()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return <TextField ref={ref} {...props} />
 }
 
 export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
@@ -205,9 +220,8 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             {renamingThis ? (
               <div className="trow-main">
                 <Page className="row-icon" width={15} height={15} aria-hidden />
-                <TextField
+                <AutoFocusInput
                   className="rename-inline"
-                  autoFocus
                   value={renameText}
                   onChange={(ev) => setRenameText(ev.target.value)}
                   onBlur={commitRename}
@@ -332,9 +346,8 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                       <NavArrowRight width={14} height={14} aria-hidden />
                     </span>
                     <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
-                    <TextField
+                    <AutoFocusInput
                       className="rename-inline"
-                      autoFocus
                       value={renameText}
                       onChange={(ev) => setRenameText(ev.target.value)}
                       onBlur={commitRename}
@@ -367,9 +380,8 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                   {node.entries.map(renderRow)}
                   {node.children.map(renderFolder)}
                   {newSubfolder === node.path && (
-                    <TextField
+                    <AutoFocusInput
                       className="rename-input"
-                      autoFocus
                       placeholder="Subfolder name"
                       value={newSubfolderText}
                       onChange={(e) => setNewSubfolderText(e.target.value)}
@@ -423,10 +435,9 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
       {tree.roots.map(renderFolder)}
 
       {newFolder ? (
-        <TextField
+        <AutoFocusInput
           className="newfolder-input"
           size={14}
-          autoFocus
           placeholder="Folder name"
           value={newFolderText}
           onChange={(e) => setNewFolderText(e.target.value)}
