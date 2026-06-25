@@ -126,21 +126,30 @@ export default function App(): JSX.Element {
     if (selectedPath) {
       setReviseFallback(raw)
       setGeneratingPath(selectedPath)
-      await gen.start({
-        task: config.task,
-        mode: 'revise',
-        currentPlan: raw,
-        model: config.model,
-        effort: config.effort,
-        contextDirs
-      })
+      try {
+        await gen.start({
+          task: config.task,
+          mode: 'revise',
+          currentPlan: raw,
+          model: config.model,
+          effort: config.effort,
+          contextDirs
+        })
+      } catch {
+        setGeneratingPath(null)
+        setReviseFallback('')
+      }
     } else {
       const path = await window.planfold.createPlan(deriveTitle(config.task))
       await refresh()
       setSelectedPath(path)
       setReviseFallback('')
       setGeneratingPath(path)
-      await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+      try {
+        await gen.start({ task: config.task, model: config.model, effort: config.effort, contextDirs })
+      } catch {
+        setGeneratingPath(null)
+      }
     }
   }
 
@@ -163,14 +172,19 @@ export default function App(): JSX.Element {
     setStreamModel(settings.defaultModel)
     setReviseFallback(raw)
     setGeneratingPath(selectedPath)
-    await gen.start({
-      task: buildScopedTask(trimmed, focus),
-      mode: 'revise',
-      currentPlan: raw,
-      model: settings.defaultModel,
-      effort: settings.defaultEffort,
-      contextDirs
-    })
+    try {
+      await gen.start({
+        task: buildScopedTask(trimmed, focus),
+        mode: 'revise',
+        currentPlan: raw,
+        model: settings.defaultModel,
+        effort: settings.defaultEffort,
+        contextDirs
+      })
+    } catch {
+      setGeneratingPath(null)
+      setReviseFallback('')
+    }
   }
 
   const syncPaths = (oldP: string, newP: string): void => {

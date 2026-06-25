@@ -134,4 +134,28 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: /Back to workspace/ }))
     await screen.findByPlaceholderText(/Describe the task/)
   })
+
+  it('clears generatingPath when startGeneration rejects, returning to editable state', async () => {
+    const api = installApi({
+      startGeneration: vi.fn().mockRejectedValue(new Error('boom'))
+    })
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+
+    // Submit a revision — startGeneration will reject
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), { target: { value: 'make it shorter' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+
+    // After rejection, the Composer should not be busy and the plan view
+    // should be visible again (not stuck in streaming / "Drafting…" state).
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled()
+    )
+
+    // The plan content is still visible (not a blank streaming view)
+    expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
+  })
 })
