@@ -1,4 +1,4 @@
-import type { Block, ForkOption, PlanDoc, PlanMeta, TaskItem, TaskStatus } from './types'
+import type { Block, ForkOption, PlanDoc, PlanMeta, RefItem, TaskItem, TaskStatus } from './types'
 
 function parseFrontmatter(raw: string): { data: Record<string, unknown>; content: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/.exec(raw)
@@ -20,9 +20,11 @@ function parseFrontmatter(raw: string): { data: Record<string, unknown>; content
 const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
 const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
 const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
+const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
+const REF_LINE = /^-\s+file\(([^)]*)\)\s*(.*)$/
 const WHY_LINE = /^why:\s*(.*)$/
 
 function parseAttrs(s: string | undefined): Record<string, string> {
@@ -66,6 +68,7 @@ export function parseBlocks(body: string): Block[] {
     const fork = FORK_OPEN.exec(line)
     const diagram = DIAGRAM_OPEN.exec(line)
     const callout = CALLOUT_OPEN.exec(line)
+    const ref = REF_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -108,6 +111,15 @@ export function parseBlocks(body: string): Block[] {
         calloutKind: attrs.kind ?? 'note',
         markdown: body.join('\n').trim()
       })
+    } else if (ref) {
+      flushProse()
+      const files: RefItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const r = REF_LINE.exec(lines[i])
+        if (r) files.push({ path: r[1].trim(), label: r[2].trim() })
+      }
+      blocks.push({ kind: 'ref', files })
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

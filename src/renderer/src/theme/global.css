@@ -277,6 +277,40 @@ body {
   border-left-color: var(--done);
 }
 
+.ref {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  transition: background 0.12s;
+}
+.ref-chip:hover {
+  background: var(--hover-bg);
+}
+.ref-chip svg {
+  flex: 0 0 auto;
+  color: var(--ink-soft);
+}
+.ref-chip .path {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.ref-chip .label {
+  color: var(--ink-soft);
+}
+
 .tasks {
   margin: 18px 0;
 }

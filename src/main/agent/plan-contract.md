@@ -39,6 +39,14 @@ Input -> Transformer\* -> Output
 **Heads up:** clear the singleton cache before deploy, or stale tokens persist.
 :::
 
+- For repo file references, use a file reference block (one `- file(path) label`
+  line per reference; the label is optional):
+
+:::ref
+- file(src/auth/session.ts) Session singleton + token state
+- file(src/auth/useAuth.ts) Hook consumers
+:::
+
 - For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:
 
 - [ ] First step

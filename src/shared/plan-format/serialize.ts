@@ -28,6 +28,12 @@ export function serializeBlock(block: Block): string {
         block.markdown.trim(),
         ':::'
       ].join('\n')
+    case 'ref':
+      return [
+        ':::ref',
+        ...block.files.map((f) => `- file(${f.path}) ${f.label}`.trimEnd()),
+        ':::'
+      ].join('\n')
     case 'tasks':
       return block.items
         .map((it) => {

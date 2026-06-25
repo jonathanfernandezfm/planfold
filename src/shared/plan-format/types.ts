@@ -20,12 +20,18 @@ export interface TaskItem {
   status: TaskStatus
 }
 
+export interface RefItem {
+  path: string
+  label: string
+}
+
 export type Block =
   | { kind: 'prose'; markdown: string }
   | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
   | { kind: 'diagram'; diagramKind: string; source: string }
   | { kind: 'tasks'; items: TaskItem[] }
   | { kind: 'callout'; calloutKind: string; markdown: string }
+  | { kind: 'ref'; files: RefItem[] }
 
 export interface PlanDoc {
   meta: PlanMeta

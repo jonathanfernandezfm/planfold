@@ -14,6 +14,7 @@ import { ForkBlock } from './blocks/ForkBlock'
 import { TaskList } from './blocks/TaskList'
 import { DiagramBlock } from './blocks/DiagramBlock'
 import { CalloutBlock } from './blocks/CalloutBlock'
+import { RefBlock } from './blocks/RefBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
 
@@ -94,6 +95,8 @@ export function PlanDocument({
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
               case 'callout':
                 return <CalloutBlock calloutKind={block.calloutKind} markdown={block.markdown} />
+              case 'ref':
+                return <RefBlock files={block.files} />
             }
           })()
           return (

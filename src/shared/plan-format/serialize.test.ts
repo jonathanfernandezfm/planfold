@@ -51,6 +51,24 @@ describe('serializeBlock', () => {
       [':::callout{kind=warning}', '**Heads up:** clear the cache.', ':::'].join('\n')
     )
   })
+
+  it('serializes a ref block, trimming trailing space on label-less chips', () => {
+    const block: Block = {
+      kind: 'ref',
+      files: [
+        { path: 'src/auth/session.ts', label: 'Session singleton' },
+        { path: 'src/auth/index.ts', label: '' }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::ref',
+        '- file(src/auth/session.ts) Session singleton',
+        '- file(src/auth/index.ts)',
+        ':::'
+      ].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

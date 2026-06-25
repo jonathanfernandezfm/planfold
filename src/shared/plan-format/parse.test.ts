@@ -66,6 +66,26 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a ref block with file chips (label optional)', () => {
+    const body = [
+      ':::ref',
+      '- file(src/auth/session.ts) Session singleton + token state',
+      '- file(src/auth/useAuth.ts) Hook consumers',
+      '- file(src/auth/index.ts)',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'ref',
+        files: [
+          { path: 'src/auth/session.ts', label: 'Session singleton + token state' },
+          { path: 'src/auth/useAuth.ts', label: 'Hook consumers' },
+          { path: 'src/auth/index.ts', label: '' }
+        ]
+      }
+    ])
+  })
+
   it('parses a contiguous task list with three statuses', () => {
     const body = '- [x] done one\n- [/] doing two\n- [ ] todo three'
     expect(parseBlocks(body)).toEqual([
