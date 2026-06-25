@@ -80,9 +80,9 @@ describe('withProseEdit', () => {
   })
 
   it('ignores a non-prose target index', () => {
-    const doc = {
+    const doc: PlanDoc = {
       meta: { status: 'todo' },
-      blocks: [{ kind: 'tasks', items: [{ label: 'a', status: 'todo' }] } as const]
+      blocks: [{ kind: 'tasks', items: [{ label: 'a', status: 'todo' }] }]
     }
     expect(withProseEdit(doc, 0, 'x').blocks[0]).toEqual(doc.blocks[0])
   })
