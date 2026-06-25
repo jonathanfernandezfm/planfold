@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@ui'
+import { Spark, NavArrowDown, NavArrowRight } from 'iconoir-react'
 import type { Activity } from '@shared/agent'
 
 export function InlineActivity({
@@ -18,9 +19,9 @@ export function InlineActivity({
   return (
     <Collapsible open={open} onOpenChange={setOpen} className={'inline-activity' + (open ? ' open' : '')}>
       <CollapsibleTrigger className="ia-line">
-        <span className="ia-spark">✦</span>
+        <span className="ia-spark"><Spark width={14} height={14} aria-hidden /></span>
         <span className="ia-summary">{summary}</span>
-        <span className="ia-chevron">{open ? '▾' : '▸'}</span>
+        <span className="ia-chevron">{open ? <NavArrowDown width={14} height={14} aria-hidden /> : <NavArrowRight width={14} height={14} aria-hidden />}</span>
       </CollapsibleTrigger>
       <CollapsibleContent className="ia-panel">
         {thinking !== '' && (
