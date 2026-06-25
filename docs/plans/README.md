@@ -51,18 +51,18 @@ before trusting the "Current state" sections.
 | 046  | Electron lifecycle: null window on close + drain runs on quit | P2 | S | 041 | TODO (unblocks after 041 merges) |
 | 047  | Add a React error boundary | P2 | S | — | IN REVIEW — PR #3 |
 | 048  | Add a README and expand CLAUDE.md | P2 | S | — | IN REVIEW — PR #1 |
-| 049  | Add lint, format, and CI gates | P2 | M | 040 | TODO |
+| 049  | Add lint, format, and CI gates | P2 | M | 040 | IN REVIEW — PR #17 |
 | 050  | Reduce streaming render cost (memoize rail, debounce writes) | P3 | M | 043, 044 | TODO |
-| 051  | Design spike — multi-backend agent support | P3 | L (spike M) | 041 | TODO |
+| 051  | Design spike — multi-backend agent support | P3 | L (spike M) | 041 | DONE — PR #15 (design doc `docs/specs/2026-06-25-multi-backend-agent-design.md`; prototype not included) |
 | 052  | Design spike — seamless app auto-update | P3 | L (spike M) | 046 | TODO |
 | 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars) | P1 | M | — | TODO |
-| 062  | `SegmentedControl` primitive + migrate Settings theme/effort | P2 | S-M | — | TODO |
-| 063  | `SingleSelect` primitive + migrate model/effort/status pickers | P2 | M | — | TODO |
-| 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y) | P2 | S | — | TODO |
+| 062  | `SegmentedControl` primitive + migrate Settings theme/effort | P2 | S-M | — | DONE (worktree pending merge) |
+| 063  | `SingleSelect` primitive + migrate model/effort/status pickers | P2 | M | — | DONE (branch `advisor/063-single-select`, pending merge) |
+| 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y) | P2 | S | — | IN REVIEW — PR #11 |
 | 065  | Migrate Composer surface to Tailwind | P3 | M | 061, 063 | TODO |
 | 066  | Migrate rail + VaultTree surface to Tailwind | P3 | L | 061 | TODO |
 | 067  | Migrate Settings surface to Tailwind | P3 | M | 061, 062 | TODO |
-| 068  | Replace scattered Unicode glyphs with iconoir icons | P3 | S-M | — | TODO |
+| 068  | Replace scattered Unicode glyphs with iconoir icons | P3 | S-M | — | IN REVIEW — PR #16 |
 | 053  | Separate settings nav groups with dividers; slim nav item buttons | P3 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
