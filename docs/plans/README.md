@@ -63,7 +63,7 @@ before trusting the "Current state" sections.
 | 066  | Migrate rail + VaultTree surface to Tailwind | P3 | L | 061 | TODO |
 | 067  | Migrate Settings surface to Tailwind | P3 | M | 061, 062 | TODO |
 | 068  | Replace scattered Unicode glyphs with iconoir icons | P3 | S-M | — | TODO |
-| 053  | Separate settings nav groups with dividers; slim nav item buttons | P3 | S | — | TODO |
+| 053  | Separate settings nav groups with dividers; slim nav item buttons | P3 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

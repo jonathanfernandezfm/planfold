@@ -76,7 +76,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
       <div className="settings-body">
         <nav className="settings-nav" aria-label="Settings sections">
           {NAV.map((grp) => (
-            <div key={grp.group}>
+            <div key={grp.group} className="settings-nav-group">
               <div className="settings-nav-sec">{grp.group}</div>
               {grp.items.map((item) => (
                 <button
