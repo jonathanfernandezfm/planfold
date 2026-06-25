@@ -22,7 +22,10 @@ const api: PlanfoldApi = {
   movePlan: (path, folder) => ipcRenderer.invoke(IPC.movePlan, path, folder),
   renamePlan: (path, title) => ipcRenderer.invoke(IPC.renamePlan, path, title),
   deletePlan: (path) => ipcRenderer.invoke(IPC.deletePlan, path),
-  createFolder: (folder) => ipcRenderer.invoke(IPC.createFolder, folder)
+  createFolder: (folder) => ipcRenderer.invoke(IPC.createFolder, folder),
+  listFolders: () => ipcRenderer.invoke(IPC.listFolders),
+  renameFolder: (folder, newName) => ipcRenderer.invoke(IPC.renameFolder, folder, newName),
+  deleteFolder: (folder) => ipcRenderer.invoke(IPC.deleteFolder, folder)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)

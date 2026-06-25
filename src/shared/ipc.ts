@@ -25,6 +25,9 @@ export interface PlanfoldApi {
   renamePlan(path: string, title: string): Promise<string>
   deletePlan(path: string): Promise<void>
   createFolder(folder: string): Promise<void>
+  listFolders(): Promise<string[]>
+  renameFolder(folder: string, newName: string): Promise<void>
+  deleteFolder(folder: string): Promise<void>
 }
 
 export const IPC = {
@@ -42,7 +45,10 @@ export const IPC = {
   movePlan: 'vault:movePlan',
   renamePlan: 'vault:renamePlan',
   deletePlan: 'vault:deletePlan',
-  createFolder: 'vault:createFolder'
+  createFolder: 'vault:createFolder',
+  listFolders: 'vault:listFolders',
+  renameFolder: 'vault:renameFolder',
+  deleteFolder: 'vault:deleteFolder'
 } as const
 
 declare global {

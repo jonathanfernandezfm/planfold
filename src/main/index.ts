@@ -11,7 +11,10 @@ import {
   movePlan,
   renamePlan,
   deletePlan,
-  createFolder
+  createFolder,
+  listFolders,
+  renameFolder,
+  deleteFolder
 } from './vault'
 import { runAgent, type AgentHandle } from './agent/runner'
 import type { GenerateRequest } from '../shared/agent'
@@ -118,6 +121,14 @@ function registerIpc(): void {
   )
   ipcMain.handle(IPC.deletePlan, async (_event, path: string) => deletePlan(await requireVault(), path))
   ipcMain.handle(IPC.createFolder, async (_event, folder: string) => createFolder(await requireVault(), folder))
+  ipcMain.handle(IPC.listFolders, async () => {
+    const dir = await readVaultDir(configPath())
+    return dir ? listFolders(dir) : []
+  })
+  ipcMain.handle(IPC.renameFolder, async (_event, folder: string, newName: string) =>
+    renameFolder(await requireVault(), folder, newName)
+  )
+  ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) => deleteFolder(await requireVault(), folder))
 }
 
 app.whenReady().then(() => {
