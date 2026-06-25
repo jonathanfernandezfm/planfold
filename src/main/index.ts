@@ -32,8 +32,18 @@ function configPath(): string {
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 760,
+    width: 1400,
+    height: 920,
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'win32' || process.platform === 'linux'
+      ? {
+          titleBarOverlay: {
+            color: '#fcfbf9',
+            symbolColor: '#6b655c',
+            height: 32
+          }
+        }
+      : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -141,6 +151,17 @@ export function registerIpc(): void {
     const dir = await readVaultDir(configPath())
     return dir ? listFolders(dir) : []
   })
+  ipcMain.handle(
+    IPC.setWindowControlsTheme,
+    async (_event, theme: 'light' | 'dark') => {
+      if (!mainWindow || mainWindow.isDestroyed()) return
+      const colors =
+        theme === 'dark'
+          ? { color: '#1a1714', symbolColor: '#9b9389' }
+          : { color: '#fcfbf9', symbolColor: '#6b655c' }
+      mainWindow.setTitleBarOverlay(colors)
+    }
+  )
   ipcMain.handle(IPC.renameFolder, async (_event, folder: string, newName: string) =>
     renameFolder(await requireVault(), folder, newName)
   )

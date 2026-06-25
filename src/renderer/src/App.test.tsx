@@ -67,6 +67,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     createFolder: vi.fn().mockResolvedValue(undefined),
     renameFolder: vi.fn().mockResolvedValue(undefined),
     deleteFolder: vi.fn().mockResolvedValue(undefined),
+    setWindowControlsTheme: vi.fn().mockResolvedValue(undefined),
     ...overrides
   }
   ;(window as unknown as { planfold: PlanfoldApi }).planfold = api
@@ -224,5 +225,12 @@ describe('App', () => {
 
     // The plan content is still visible (not a blank streaming view)
     expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
+  })
+
+  it('syncs window control theme on mount', async () => {
+    const api = installApi()
+    render(<App />)
+    await screen.findByPlaceholderText(/Describe the task/)
+    expect(api.setWindowControlsTheme).toHaveBeenCalled()
   })
 })

@@ -58,16 +58,33 @@ body {
   font-family: var(--ui);
 }
 
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.titlebar {
+  flex: 0 0 32px;
+  width: 100%;
+  -webkit-app-region: drag;
+  app-region: drag;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
 .app {
   display: flex;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 .empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  flex: 1;
+  min-height: 0;
   color: var(--ink-soft);
 }
 .empty button {
@@ -1252,7 +1269,8 @@ html[data-theme='dark'] {
 .settings-root {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   background: var(--paper);
 }
 .settings-header {
