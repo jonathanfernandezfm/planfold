@@ -8,13 +8,22 @@ export interface Activity {
 
 export type AgentEvent =
   | { type: 'text'; text: string }
+  | { type: 'thinking'; text: string }
   | { type: 'activity'; activity: Activity }
   | { type: 'done'; ok: boolean }
   | { type: 'error'; message: string }
 
+export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+
+export type GenerationMode = 'create' | 'revise'
+
 export interface GenerateRequest {
   task: string
-  contextDir?: string
+  mode?: GenerationMode
+  currentPlan?: string
+  model?: string
+  effort?: Effort
+  contextDirs?: string[]
 }
 
 export interface AgentEventMessage {
