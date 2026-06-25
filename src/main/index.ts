@@ -1,7 +1,18 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
 import { IPC } from '../shared/ipc'
-import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
+import {
+  listPlans,
+  readPlan,
+  writePlan,
+  assertInsideVault,
+  uniquePlanPath,
+  createPlan,
+  movePlan,
+  renamePlan,
+  deletePlan,
+  createFolder
+} from './vault'
 import { runAgent, type AgentHandle } from './agent/runner'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
@@ -89,6 +100,28 @@ function registerIpc(): void {
     await writePlan(path, raw)
     return path
   })
+
+  ipcMain.handle(IPC.pickDirectory, async () => {
+    if (!mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
+    return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
+  })
+
+  const requireVault = async (): Promise<string> => {
+    const dir = await readVaultDir(configPath())
+    if (!dir) throw new Error('No vault selected')
+    return dir
+  }
+
+  ipcMain.handle(IPC.createPlan, async (_event, title: string) => createPlan(await requireVault(), title))
+  ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
+    movePlan(await requireVault(), path, folder)
+  )
+  ipcMain.handle(IPC.renamePlan, async (_event, path: string, title: string) =>
+    renamePlan(await requireVault(), path, title)
+  )
+  ipcMain.handle(IPC.deletePlan, async (_event, path: string) => deletePlan(await requireVault(), path))
+  ipcMain.handle(IPC.createFolder, async (_event, folder: string) => createFolder(await requireVault(), folder))
 }
 
 app.whenReady().then(() => {
