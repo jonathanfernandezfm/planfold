@@ -6,7 +6,6 @@ export const ContextMenu = RC.Root
 export const ContextMenuTrigger = RC.Trigger
 export const ContextMenuSub = RC.Sub
 export const ContextMenuSubTrigger = RC.SubTrigger
-export const ContextMenuSubContent = RC.SubContent
 
 export function ContextMenuContent({
   className,
