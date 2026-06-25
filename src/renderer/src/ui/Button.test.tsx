@@ -30,4 +30,9 @@ describe('Button', () => {
     render(<Button>Go</Button>)
     expect(screen.getByRole('button', { name: 'Go' })).toHaveAttribute('type', 'button')
   })
+
+  it('uses the pointer cursor for enabled buttons', () => {
+    render(<Button>Open</Button>)
+    expect(screen.getByRole('button', { name: 'Open' }).className).toContain('cursor-pointer')
+  })
 })
