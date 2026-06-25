@@ -68,7 +68,7 @@ describe('VaultTree', () => {
   it('opens a context menu on right-click and deletes', () => {
     const onDelete = vi.fn()
     render(<VaultTree {...base} onDelete={onDelete} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith('/v/loose.md')
   })
@@ -76,7 +76,7 @@ describe('VaultTree', () => {
   it('deletes a folder via folder right-click', () => {
     const onDeleteFolder = vi.fn()
     render(<VaultTree {...base} onDeleteFolder={onDeleteFolder} />)
-    fireEvent.contextMenu(screen.getByText('Empty').closest('.folder-group')!)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete folder' }))
     expect(onDeleteFolder).toHaveBeenCalledWith('Empty')
   })
@@ -85,7 +85,7 @@ describe('VaultTree', () => {
     const user = userEvent.setup()
     const onMove = vi.fn()
     render(<VaultTree {...base} onMove={onMove} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     await user.hover(await screen.findByRole('menuitem', { name: 'Move to' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Portal' }))
     expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
@@ -95,7 +95,7 @@ describe('VaultTree', () => {
     const user = userEvent.setup()
     const onSetStatus = vi.fn()
     render(<VaultTree {...base} onSetStatus={onSetStatus} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     await user.hover(await screen.findByRole('menuitem', { name: 'Status' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Done' }))
     expect(onSetStatus).toHaveBeenCalledWith('/v/loose.md', 'done')
@@ -105,8 +105,8 @@ describe('VaultTree', () => {
     const onMove = vi.fn()
     render(<VaultTree {...base} onMove={onMove} />)
     const dt = dataTransfer()
-    fireEvent.dragStart(screen.getByText('Loose').closest('.trow')!, { dataTransfer: dt })
-    fireEvent.drop(screen.getByText('Portal').closest('.folder')!, { dataTransfer: dt })
+    fireEvent.dragStart(screen.getByText('Loose').closest('[data-testid="plan-row"]')!, { dataTransfer: dt })
+    fireEvent.drop(screen.getByText('Portal').closest('[data-testid="folder-row"]')!, { dataTransfer: dt })
     expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
   })
 
@@ -118,7 +118,7 @@ describe('VaultTree', () => {
     expect(screen.getByText('API')).toBeInTheDocument()
     expect(screen.getByText('Routes')).toBeInTheDocument()
     expect(
-      screen.getByText('Portal').closest('.folder')?.querySelector('.folder-count')
+      screen.getByText('Portal').closest('[data-testid="folder-row"]')?.querySelector('[data-testid="folder-count"]')
     ).toHaveTextContent('2')
 
     fireEvent.click(screen.getByRole('button', { name: 'Toggle API' }))
@@ -127,10 +127,13 @@ describe('VaultTree', () => {
   })
 
   it('renders folder and file icons', () => {
-    const { container } = render(<VaultTree {...base} />)
-    // file icon on a plan row, folder icon on a folder row
-    expect(container.querySelector('.trow-main .row-icon')).toBeInTheDocument()
-    expect(container.querySelector('.folder-toggle .folder-icon')).toBeInTheDocument()
+    render(<VaultTree {...base} />)
+    // file icon (Page) renders inside the plan row's button
+    const planButton = screen.getByRole('button', { name: 'Loose' })
+    expect(planButton.querySelector('svg')).toBeInTheDocument()
+    // folder toggle carries chev + folder icon (two svgs)
+    const folderToggle = screen.getByRole('button', { name: /Toggle Portal/ })
+    expect(folderToggle.querySelectorAll('svg').length).toBe(2)
   })
 
   it('creates a new folder', () => {
@@ -146,14 +149,14 @@ describe('VaultTree', () => {
   it('renames a plan inline without dropping row chrome', () => {
     const onRename = vi.fn()
     const { container } = render(<VaultTree {...base} onRename={onRename} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     const renameItem = screen.getByRole('menuitem', { name: 'Rename' })
     const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
     fireEvent.click(renameItem)
     focusSpy.mockRestore()
     const input = screen.getByDisplayValue('Loose')
     expect(input).toBeInTheDocument()
-    expect(container.querySelector('.trow .rstat')).toBeInTheDocument()
+    expect(container.querySelector('[data-testid="plan-row"] .rstat')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Actions for Loose/ })).toBeInTheDocument()
     fireEvent.change(input, { target: { value: 'Loose Renamed' } })
     fireEvent.keyDown(input, { key: 'Enter' })
@@ -170,14 +173,17 @@ describe('VaultTree', () => {
         onRenameFolder={onRenameFolder}
       />
     )
-    fireEvent.contextMenu(screen.getByText('Portal').closest('.folder-group')!)
+    fireEvent.contextMenu(screen.getByText('Portal').closest('[data-testid="folder-group"]')!)
     const renameItem = screen.getByRole('menuitem', { name: 'Rename folder' })
     const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
     fireEvent.click(renameItem)
     focusSpy.mockRestore()
     expect(screen.getByText('Auth')).toBeInTheDocument()
     expect(
-      screen.getByDisplayValue('Portal').closest('.folder')?.querySelector('.folder-count')
+      screen
+        .getByDisplayValue('Portal')
+        .closest('[data-testid="folder-row"]')
+        ?.querySelector('[data-testid="folder-count"]')
     ).toHaveTextContent('2')
     const input = screen.getByDisplayValue('Portal')
     fireEvent.change(input, { target: { value: 'New Portal' } })
@@ -188,7 +194,7 @@ describe('VaultTree', () => {
   it('cancels a plan rename with Escape', () => {
     const onRename = vi.fn()
     render(<VaultTree {...base} onRename={onRename} />)
-    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     const renameItem = screen.getByRole('menuitem', { name: 'Rename' })
     const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
     fireEvent.click(renameItem)

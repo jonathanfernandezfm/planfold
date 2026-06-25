@@ -14,6 +14,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
   TextField,
+  cn,
   type TextFieldProps
 } from '@ui'
 import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check } from 'iconoir-react'
@@ -210,7 +211,11 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
       <ContextMenu key={e.path}>
         <ContextMenuTrigger asChild>
           <div
-            className={'trow' + (e.path === selectedPath ? ' on' : '')}
+            data-testid="plan-row"
+            className={cn(
+              'group relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] text-ink transition-colors duration-100 hover:bg-[var(--hover-bg)]',
+              e.path === selectedPath && 'bg-accent-soft'
+            )}
             draggable={!renamingThis}
             onDragStart={(ev) => {
               if (!renamingThis) ev.dataTransfer.setData('text/plain', e.path)
@@ -218,8 +223,13 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             onContextMenu={(ev) => ev.stopPropagation()}
           >
             {renamingThis ? (
-              <div className="trow-main">
-                <Page className="row-icon" width={15} height={15} aria-hidden />
+              <div className="flex min-w-0 flex-1 items-center gap-[7px]">
+                <Page
+                  className="shrink-0 text-ink-soft opacity-85 group-hover:opacity-100"
+                  width={15}
+                  height={15}
+                  aria-hidden
+                />
                 <AutoFocusInput
                   className="rename-inline"
                   value={renameText}
@@ -235,18 +245,27 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
               <Button
                 type="button"
                 variant="ghost"
-                className="trow-main"
+                className="flex min-w-0 flex-1 items-center justify-start gap-[7px] border-none bg-transparent px-0 py-0 text-left font-ui text-ink hover:bg-transparent hover:text-ink"
                 onClick={() => onSelect(e.path)}
               >
-                <Page className="row-icon" width={15} height={15} aria-hidden />
-                <span className="name">{e.title}</span>
+                <Page
+                  className="shrink-0 text-ink-soft opacity-85 group-hover:opacity-100"
+                  width={15}
+                  height={15}
+                  aria-hidden
+                />
+                <span
+                  className={cn('flex-1 truncate', e.path === selectedPath && 'font-medium text-accent')}
+                >
+                  {e.title}
+                </span>
               </Button>
             )}
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="trow-more"
+              className="h-auto w-auto rounded-md border-none bg-transparent px-1 py-0 text-ink-soft opacity-0 transition-opacity duration-100 hover:bg-transparent hover:text-ink group-hover:opacity-100"
               aria-label={`Actions for ${e.title}`}
               onClick={(ev) => {
                 ev.preventDefault()
@@ -337,15 +356,30 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     return (
       <ContextMenu key={node.path}>
         <ContextMenuTrigger asChild>
-          <div className="folder-group" onContextMenu={(ev) => ev.stopPropagation()}>
+          <div data-testid="folder-group" onContextMenu={(ev) => ev.stopPropagation()}>
             <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
-              <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
+              <div
+                data-testid="folder-row"
+                className="group relative flex w-full cursor-default items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] font-semibold text-ink transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+                onDragOver={allowDrop}
+                onDrop={dropTo(node.path)}
+              >
                 {renamingThis ? (
-                  <div className="folder-toggle">
-                    <span className={'chev' + (isCollapsed ? ' closed' : '')}>
+                  <div className="flex min-w-0 flex-1 items-center gap-[7px]">
+                    <span
+                      className={cn(
+                        'inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center text-ink-soft transition-transform duration-150',
+                        isCollapsed ? 'rotate-0' : 'rotate-90'
+                      )}
+                    >
                       <NavArrowRight width={14} height={14} aria-hidden />
                     </span>
-                    <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
+                    <Folder
+                      className="shrink-0 text-accent opacity-90 group-hover:opacity-100"
+                      width={15}
+                      height={15}
+                      aria-hidden
+                    />
                     <AutoFocusInput
                       className="rename-inline"
                       value={renameText}
@@ -362,21 +396,36 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                     <Button
                       type="button"
                       variant="ghost"
-                      className="folder-toggle"
+                      className="flex min-w-0 flex-1 items-center justify-start gap-[7px] border-none bg-transparent px-0 py-0 text-left font-ui text-ink hover:bg-transparent hover:text-ink"
                       aria-label={`Toggle ${node.name}`}
                     >
-                      <span className={'chev' + (isCollapsed ? ' closed' : '')}>
+                      <span
+                        className={cn(
+                          'inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center text-ink-soft transition-transform duration-150',
+                          isCollapsed ? 'rotate-0' : 'rotate-90'
+                        )}
+                      >
                         <NavArrowRight width={14} height={14} aria-hidden />
                       </span>
-                      <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
-                      <span className="name">{node.name}</span>
+                      <Folder
+                        className="shrink-0 text-accent opacity-90 group-hover:opacity-100"
+                        width={15}
+                        height={15}
+                        aria-hidden
+                      />
+                      <span className="flex-1 truncate">{node.name}</span>
                     </Button>
                   </CollapsibleTrigger>
                 )}
-                <span className="folder-count">{(counts.get(node.path) ?? 0) || ''}</span>
+                <span
+                  data-testid="folder-count"
+                  className="pr-1 font-mono text-[10.5px] text-ink-soft"
+                >
+                  {(counts.get(node.path) ?? 0) || ''}
+                </span>
               </div>
               {(hasContent || newSubfolder === node.path) && (
-                <CollapsibleContent className="children">
+                <CollapsibleContent className="children relative ml-[15px] mt-0 overflow-hidden border-l border-line pl-[9px]">
                   {node.entries.map(renderRow)}
                   {node.children.map(renderFolder)}
                   {newSubfolder === node.path && (
@@ -427,8 +476,8 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
   }
 
   return (
-    <nav className="tree">
-      <div className="tree-root" onDragOver={allowDrop} onDrop={dropTo('')}>
+    <nav className="flex flex-col gap-px py-2">
+      <div className="min-h-[6px]" onDragOver={allowDrop} onDrop={dropTo('')}>
         {tree.rootEntries.map(renderRow)}
       </div>
 
@@ -436,7 +485,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
 
       {newFolder ? (
         <AutoFocusInput
-          className="newfolder-input"
+          className="newfolder-input mb-0 ml-2 mr-2 mt-2.5 max-w-[calc(100%-16px)] text-xs"
           size={14}
           placeholder="Folder name"
           value={newFolderText}
@@ -451,7 +500,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
         <Button
           type="button"
           variant="ghost"
-          className="newfolder"
+          className="newfolder mx-2 mt-2.5 flex items-center gap-1.5 rounded-[7px] border-none bg-transparent px-2 py-[5px] text-left font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
           aria-label="New folder"
           onClick={() => setNewFolder(true)}
         >
