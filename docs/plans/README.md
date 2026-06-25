@@ -253,17 +253,11 @@ repo root `E:\development\projects\planfold`. (Earlier revisions of this file
 said "pnpm" — that was incorrect; plans that mention `pnpm` should be read as
 the `npm` equivalents.)
 
-> **⚠ `main` is RED on a clean clone (`npm ci && npm test`).** As of
-> 2026-06-25, a fresh install fails **2 tests** in
-> `src/shared/plan-format/roundtrip.test.ts` — `parse → serialize → parse` is
-> NOT a fixed point: a `tasks` block containing a `- [/]` (doing) item splits
-> into an extra block on re-parse (5 blocks → 6). This is a real plan-format
-> **serialization bug**, not a flaky/dependency-drift issue — confirmed under
-> `npm ci` (exact locked deps). It is masked locally only because the
-> repo-root `node_modules` is stale. This is the deferred **TESTCOV-03**
-> graduated to a confirmed failure; it blocks plan 049 (CI will go red until
-> fixed) and was NOT introduced by the 040–048 batch (none touch
-> `plan-format/`). **Needs its own "fix serialize/parse fixed-point" plan.**
+> **`main` is GREEN.** 212 tests pass as of commit `bf9eac6`. The earlier
+> warning about a failing roundtrip test was a stale hypothesis from the audit
+> — `src/shared/plan-format/roundtrip.test.ts` was added in `bf9eac6` and
+> passes (parse → serialize → parse is a fixed point, including `- [/]` doing
+> items). Plan 049 is unblocked.
 
 ## Completed (archive)
 
