@@ -221,3 +221,48 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .editable-inline { border-radius:8px; padding:4px 12px; margin:0 -12px; transition:background .12s ease; }
 .editable-inline:hover { background:rgba(124,140,255,.05); }
 .editable-inline:focus, .editable-inline:focus-visible { outline:none; }
+
+/* ===== Dark theme ===== */
+html[data-theme="dark"] {
+  /* Core palette */
+  --paper:#1A1714; --ink:#EAE5DC; --ink-soft:#9B9389; --line:#302C27;
+  --card:#211E1A; --accent:#7B74EE; --accent-soft:#201C38;
+  --todo:#6D6760;
+
+  /* Secondary surface */
+  --rail-bg:#161310; --subtle-bg:#1D1A16; --hover-bg:#2B2722;
+  --code-bg:#252118; --typing-bg:#22201B;
+
+  /* AI/thinking display */
+  --thinking-bg:#1C1825; --thinking-border:#2E2960;
+  --thinking-text:#BEB7E0; --ia-text:#B8B0A8;
+
+  /* Prose and status text */
+  --prose-body:#CFC9C0; --rstat-doing-text:#C9923A; --rstat-done-text:#5DAD76;
+
+  /* Accent variants */
+  --focus-border:#9E98E8; --accent-ring:#3B3675; --accent-text:#B0A8E8;
+  --accent-deep:#a8a4f0;
+
+  /* State-specific */
+  --doing-soft:#3A2D10;
+
+  /* Danger */
+  --danger-border:#5A2828; --danger-bg:#2A1818; --danger-text:#E88080;
+
+  /* Transparent paper */
+  --paper-transparent:rgba(26,23,20,0);
+
+  /* Shadows */
+  --shadow-composer:0 6px 22px rgba(0,0,0,.18);
+  --shadow-composer-focus:0 10px 30px rgba(91,83,224,.25);
+  --shadow-popover:0 14px 36px rgba(0,0,0,.4);
+  --shadow-dialog:0 24px 60px rgba(0,0,0,.55);
+
+  /* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
+  --color-paper:#1A1714; --color-ink:#EAE5DC; --color-ink-soft:#9B9389;
+  --color-line:#302C27; --color-card:#211E1A; --color-accent:#7B74EE;
+  --color-accent-soft:#201C38; --color-background:#1A1714;
+  --color-foreground:#EAE5DC; --color-border:#302C27;
+  --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
+}
