@@ -42,6 +42,9 @@ export function mapClaudeEvent(line: unknown): AgentEvent[] {
     if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
       return [{ type: 'text', text: delta.text }]
     }
+    if (delta?.type === 'thinking_delta' && typeof delta.thinking === 'string') {
+      return [{ type: 'thinking', text: delta.thinking }]
+    }
     return []
   }
 
