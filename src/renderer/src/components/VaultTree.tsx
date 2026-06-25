@@ -15,6 +15,7 @@ import {
   ContextMenuTrigger,
   TextField
 } from '@ui'
+import { Folder, Page, NavArrowRight, MoreHoriz, Plus } from 'iconoir-react'
 
 interface Props {
   entries: VaultEntry[]
@@ -174,6 +175,7 @@ export function VaultTree(props: Props): JSX.Element {
             onContextMenu={(ev) => ev.stopPropagation()}
           >
             <Button type="button" variant="ghost" className="trow-main" onClick={() => onSelect(e.path)}>
+              <Page className="row-icon" width={15} height={15} aria-hidden />
               <span className="name">{e.title}</span>
               <span className={'rstat ' + e.status}>{e.status}</span>
             </Button>
@@ -195,7 +197,7 @@ export function VaultTree(props: Props): JSX.Element {
                 )
               }}
             >
-              ⋯
+              <MoreHoriz width={16} height={16} aria-hidden />
             </Button>
           </div>
         </ContextMenuTrigger>
@@ -278,7 +280,10 @@ export function VaultTree(props: Props): JSX.Element {
               <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
                 <CollapsibleTrigger asChild>
                   <Button type="button" variant="ghost" className="folder-toggle" aria-label={`Toggle ${node.name}`}>
-                    <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
+                    <span className={'chev' + (isCollapsed ? ' closed' : '')}>
+                      <NavArrowRight width={14} height={14} aria-hidden />
+                    </span>
+                    <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
                     <span className="name">{node.name}</span>
                   </Button>
                 </CollapsibleTrigger>
@@ -356,8 +361,9 @@ export function VaultTree(props: Props): JSX.Element {
           }}
         />
       ) : (
-        <Button type="button" variant="ghost" className="newfolder" onClick={() => setNewFolder(true)}>
-          + New folder
+        <Button type="button" variant="ghost" className="newfolder" aria-label="New folder" onClick={() => setNewFolder(true)}>
+          <Plus width={14} height={14} aria-hidden />
+          New folder
         </Button>
       )}
     </nav>

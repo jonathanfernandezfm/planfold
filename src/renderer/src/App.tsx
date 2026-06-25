@@ -6,6 +6,7 @@ import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { useGeneration } from './streaming/useGeneration'
 import { Button } from '@ui'
+import { Plus } from 'iconoir-react'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -193,8 +194,9 @@ export default function App(): JSX.Element {
         <div className="brand">
           <span className="dot" /> Planfold
         </div>
-        <Button type="button" variant="ghost" className="newplan" onClick={newPlan}>
-          + New plan
+        <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
+          <Plus width={14} height={14} aria-hidden />
+          New plan
         </Button>
         <VaultTree
           entries={entries}
