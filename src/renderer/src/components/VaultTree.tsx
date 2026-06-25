@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
 import {
   Button,
@@ -90,11 +90,7 @@ function buildFolderTree(
   return { roots, rootEntries: entries.filter((e) => !e.folder) }
 }
 
-function countEntries(node: FolderNode): number {
-  return node.entries.length + node.children.reduce((s, c) => s + countEntries(c), 0)
-}
-
-export function VaultTree(props: Props): JSX.Element {
+export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
   const {
     entries,
     folders,
@@ -120,7 +116,17 @@ export function VaultTree(props: Props): JSX.Element {
     localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]))
   }, [collapsed])
 
-  const { roots, rootEntries } = buildFolderTree(folders, entries)
+  const { tree, counts } = useMemo(() => {
+    const { roots, rootEntries } = buildFolderTree(folders, entries)
+    const folderCounts = new Map<string, number>()
+    const walk = (n: FolderNode): number => {
+      const total = n.entries.length + n.children.reduce((s, c) => s + walk(c), 0)
+      folderCounts.set(n.path, total)
+      return total
+    }
+    roots.forEach(walk)
+    return { tree: { roots, rootEntries }, counts: folderCounts }
+  }, [folders, entries])
 
   const toggle = (folder: string): void =>
     setCollapsed((prev) => {
@@ -354,7 +360,7 @@ export function VaultTree(props: Props): JSX.Element {
                     </Button>
                   </CollapsibleTrigger>
                 )}
-                <span className="folder-count">{countEntries(node) || ''}</span>
+                <span className="folder-count">{(counts.get(node.path) ?? 0) || ''}</span>
               </div>
               {(hasContent || newSubfolder === node.path) && (
                 <CollapsibleContent className="children">
@@ -411,10 +417,10 @@ export function VaultTree(props: Props): JSX.Element {
   return (
     <nav className="tree">
       <div className="tree-root" onDragOver={allowDrop} onDrop={dropTo('')}>
-        {rootEntries.map(renderRow)}
+        {tree.rootEntries.map(renderRow)}
       </div>
 
-      {roots.map(renderFolder)}
+      {tree.roots.map(renderFolder)}
 
       {newFolder ? (
         <TextField
@@ -444,4 +450,4 @@ export function VaultTree(props: Props): JSX.Element {
       )}
     </nav>
   )
-}
+})

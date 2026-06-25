@@ -1,4 +1,6 @@
-export function DiagramBlock({
+import { memo } from 'react'
+
+export const DiagramBlock = memo(function DiagramBlock({
   diagramKind,
   source
 }: {
@@ -28,4 +30,4 @@ export function DiagramBlock({
       </div>
     </div>
   )
-}
+})

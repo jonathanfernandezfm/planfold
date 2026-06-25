@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Checkbox } from '@ui'
 import type { TaskItem, TaskStatus } from '@shared/plan-format'
 
@@ -8,7 +9,7 @@ const CHECKED: Record<TaskStatus, boolean | 'indeterminate'> = {
   done: true
 }
 
-export function TaskList({
+export const TaskList = memo(function TaskList({
   items,
   onToggle
 }: {
@@ -32,4 +33,4 @@ export function TaskList({
       ))}
     </div>
   )
-}
+})

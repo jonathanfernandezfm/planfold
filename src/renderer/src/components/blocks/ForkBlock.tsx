@@ -1,8 +1,9 @@
+import { memo } from 'react'
 import { ToggleGroup, ToggleGroupItem } from '@ui'
 import { Spark } from 'iconoir-react'
 import type { ForkOption } from '@shared/plan-format'
 
-export function ForkBlock({
+export const ForkBlock = memo(function ForkBlock({
   question,
   options,
   why,
@@ -45,4 +46,4 @@ export function ForkBlock({
       )}
     </div>
   )
-}
+})
