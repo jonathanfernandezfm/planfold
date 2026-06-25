@@ -32,6 +32,7 @@ export type Block =
   | { kind: 'tasks'; items: TaskItem[] }
   | { kind: 'callout'; calloutKind: string; markdown: string }
   | { kind: 'ref'; files: RefItem[] }
+  | { kind: 'code'; lang?: string; title?: string; diff: string }
 
 export interface PlanDoc {
   meta: PlanMeta

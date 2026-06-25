@@ -47,6 +47,16 @@ Input -> Transformer\* -> Output
 - file(src/auth/useAuth.ts) Hook consumers
 :::
 
+- For a proposed code change, use a code diff block. `lang` and `title` are both
+  optional. Mark removed lines with a leading `-` and added lines with a leading `+`:
+
+:::code{lang=ts,title="useAuth signature"}
+-export function useAuth(): Token { return singleton }
++export function useAuth(): AuthState {
++  return useContext(AuthContext)
++}
+:::
+
 - For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:
 
 - [ ] First step

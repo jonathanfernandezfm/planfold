@@ -21,6 +21,7 @@ const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
 const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
 const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
 const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
+const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
@@ -30,7 +31,7 @@ const WHY_LINE = /^why:\s*(.*)$/
 function parseAttrs(s: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   if (!s) return out
-  const re = /(\w+)\s*=\s*(?:"([^"]*)"|(\S+))/g
+  const re = /(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]+))/g
   let m: RegExpExecArray | null
   while ((m = re.exec(s))) out[m[1]] = m[2] ?? m[3]
   return out
@@ -69,6 +70,7 @@ export function parseBlocks(body: string): Block[] {
     const diagram = DIAGRAM_OPEN.exec(line)
     const callout = CALLOUT_OPEN.exec(line)
     const ref = REF_OPEN.exec(line)
+    const code = CODE_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -120,6 +122,19 @@ export function parseBlocks(body: string): Block[] {
         if (r) files.push({ path: r[1].trim(), label: r[2].trim() })
       }
       blocks.push({ kind: 'ref', files })
+    } else if (code) {
+      flushProse()
+      const attrs = parseAttrs(code[1])
+      const body: string[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) body.push(lines[i])
+      const block: Extract<Block, { kind: 'code' }> = {
+        kind: 'code',
+        diff: body.join('\n').trim()
+      }
+      if (attrs.lang) block.lang = attrs.lang
+      if (attrs.title) block.title = attrs.title
+      blocks.push(block)
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

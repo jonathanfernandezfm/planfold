@@ -86,6 +86,35 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a code diff block with optional lang and title', () => {
+    const body = [
+      ':::code{lang=ts,title="useAuth signature"}',
+      '-export function useAuth(): Token { return singleton }',
+      '+export function useAuth(): AuthState {',
+      '+  return useContext(AuthContext)',
+      '+}',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'code',
+        lang: 'ts',
+        title: 'useAuth signature',
+        diff: [
+          '-export function useAuth(): Token { return singleton }',
+          '+export function useAuth(): AuthState {',
+          '+  return useContext(AuthContext)',
+          '+}'
+        ].join('\n')
+      }
+    ])
+  })
+
+  it('parses a bare code block (no attributes)', () => {
+    const body = ':::code\n+const x = 1\n:::'
+    expect(parseBlocks(body)).toEqual([{ kind: 'code', diff: '+const x = 1' }])
+  })
+
   it('parses a contiguous task list with three statuses', () => {
     const body = '- [x] done one\n- [/] doing two\n- [ ] todo three'
     expect(parseBlocks(body)).toEqual([

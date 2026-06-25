@@ -17,4 +17,11 @@ Intro prose for the extended-blocks fixture.
 - file(src/auth/useAuth.ts) Hook consumers
 :::
 
+:::code{lang=ts,title="useAuth signature"}
+-export function useAuth(): Token { return singleton }
++export function useAuth(): AuthState {
++  return useContext(AuthContext)
++}
+:::
+
 Wrap-up prose after the callout.

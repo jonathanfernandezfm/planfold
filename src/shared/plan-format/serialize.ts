@@ -34,6 +34,13 @@ export function serializeBlock(block: Block): string {
         ...block.files.map((f) => `- file(${f.path}) ${f.label}`.trimEnd()),
         ':::'
       ].join('\n')
+    case 'code': {
+      const attrs: string[] = []
+      if (block.lang) attrs.push(`lang=${block.lang}`)
+      if (block.title) attrs.push(`title="${block.title}"`)
+      const head = attrs.length ? `:::code{${attrs.join(',')}}` : ':::code'
+      return [head, block.diff.trim(), ':::'].join('\n')
+    }
     case 'tasks':
       return block.items
         .map((it) => {

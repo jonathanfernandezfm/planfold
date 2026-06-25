@@ -69,6 +69,23 @@ describe('serializeBlock', () => {
       ].join('\n')
     )
   })
+
+  it('serializes a code block with lang and title', () => {
+    const block: Block = {
+      kind: 'code',
+      lang: 'ts',
+      title: 'useAuth signature',
+      diff: '-old\n+new'
+    }
+    expect(serializeBlock(block)).toBe(
+      ':::code{lang=ts,title="useAuth signature"}\n-old\n+new\n:::'
+    )
+  })
+
+  it('serializes a bare code block (no attributes)', () => {
+    const block: Block = { kind: 'code', diff: '+x' }
+    expect(serializeBlock(block)).toBe(':::code\n+x\n:::')
+  })
 })
 
 describe('serializeBody', () => {
