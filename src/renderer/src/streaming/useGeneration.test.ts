@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act, waitFor } from '@testing-library/react'
 import { useGeneration } from './useGeneration'
@@ -32,6 +32,9 @@ describe('useGeneration', () => {
       emit({ runId: 'run-1', event: { type: 'text', text: ' B' } })
       emit({ runId: 'run-1', event: { type: 'activity', activity: { tool: 'Read', kind: 'read', detail: 'a.ts' } } })
     })
+    act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'hmm ' } }))
+    act(() => emit({ runId: 'run-1', event: { type: 'thinking', text: 'ok' } }))
+    expect(result.current.thinking).toBe('hmm ok')
     expect(result.current.raw).toBe('# A B')
     expect(result.current.activities).toHaveLength(1)
 

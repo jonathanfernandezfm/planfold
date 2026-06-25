@@ -5,6 +5,7 @@ export type GenStatus = 'idle' | 'drafting' | 'done' | 'error'
 
 export interface GenerationState {
   raw: string
+  thinking: string
   activities: Activity[]
   status: GenStatus
   start: (req: GenerateRequest) => Promise<void>
@@ -13,6 +14,7 @@ export interface GenerationState {
 
 export function useGeneration(): GenerationState {
   const [raw, setRaw] = useState('')
+  const [thinking, setThinking] = useState('')
   const [activities, setActivities] = useState<Activity[]>([])
   const [status, setStatus] = useState<GenStatus>('idle')
   const runIdRef = useRef<string | null>(null)
@@ -26,6 +28,7 @@ export function useGeneration(): GenerationState {
   const apply = useCallback(
     (event: AgentEvent): void => {
       if (event.type === 'text') setRaw((r) => r + event.text)
+      else if (event.type === 'thinking') setThinking((t) => t + event.text)
       else if (event.type === 'activity') setActivities((a) => [...a, event.activity])
       else if (event.type === 'done') {
         setStatus('done')
@@ -41,6 +44,7 @@ export function useGeneration(): GenerationState {
   const start = useCallback(
     async (req: GenerateRequest): Promise<void> => {
       setRaw('')
+      setThinking('')
       setActivities([])
       setStatus('drafting')
       const currentRunId = await window.planfold.startGeneration(req)
@@ -57,10 +61,11 @@ export function useGeneration(): GenerationState {
     if (runIdRef.current) window.planfold.cancelGeneration(runIdRef.current)
     runIdRef.current = null
     setRaw('')
+    setThinking('')
     setActivities([])
     setStatus('idle')
     cleanup()
   }, [cleanup])
 
-  return { raw, activities, status, start, cancel }
+  return { raw, thinking, activities, status, start, cancel }
 }
