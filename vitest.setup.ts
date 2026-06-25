@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom'
 
-if (typeof globalThis.PointerEvent === 'undefined') {
+if (typeof globalThis.PointerEvent === 'undefined' && typeof MouseEvent !== 'undefined') {
   class PointerEventShim extends MouseEvent {
     public pointerId: number
 
@@ -24,15 +24,15 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = ResizeObserverShim as unknown as typeof ResizeObserver
 }
 
-if (!Element.prototype.hasPointerCapture) {
+if (typeof Element !== 'undefined' && !Element.prototype.hasPointerCapture) {
   Element.prototype.hasPointerCapture = (): boolean => false
 }
-if (!Element.prototype.setPointerCapture) {
+if (typeof Element !== 'undefined' && !Element.prototype.setPointerCapture) {
   Element.prototype.setPointerCapture = (): void => {}
 }
-if (!Element.prototype.releasePointerCapture) {
+if (typeof Element !== 'undefined' && !Element.prototype.releasePointerCapture) {
   Element.prototype.releasePointerCapture = (): void => {}
 }
-if (!Element.prototype.scrollIntoView) {
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = (): void => {}
 }
