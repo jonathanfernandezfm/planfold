@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
-import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea } from '@ui'
+import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea, cn } from '@ui'
 import { useSettings } from '../settings/useSettings'
 import { MODELS, EFFORTS, DEFAULT_MODEL } from '../models'
 
@@ -61,11 +61,15 @@ export function Composer({
   const submitLabel = busy ? 'Working…' : mode === 'create' ? 'Generate' : 'Send'
 
   return (
-    <div className="composer-bar">
-      <div className={'composer-field' + (busy ? ' busy' : '')}>
+    <div className="sticky bottom-0 w-full bg-[linear-gradient(180deg,var(--paper-transparent),var(--paper)_34%)] px-7 pb-[18px] pt-[14px]">
+      <div className={cn(
+        'flex flex-col gap-2 rounded-2xl border border-line bg-card px-3 pb-2.5 pt-3 shadow-[var(--shadow-composer)] transition-shadow duration-150',
+        'focus-within:border-[var(--focus-border)] focus-within:shadow-[var(--shadow-composer-focus)]',
+        busy && 'opacity-75'
+      )}>
         <Textarea
           ref={taRef}
-          className="composer-text"
+          className="w-full min-h-[24px] max-h-[200px] resize-none border-none bg-transparent px-1.5 py-1 font-ui text-[15px] leading-[1.5] text-ink outline-none"
           rows={1}
           placeholder={placeholder}
           value={task}
@@ -75,8 +79,8 @@ export function Composer({
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit()
           }}
         />
-        <div className="composer-tools">
-          <div className="composer-controls">
+        <div className="flex items-center gap-2">
+          <div className="flex flex-1 flex-wrap items-center gap-1.5">
             <SingleSelect
               ariaLabel="Model"
               value={model}
@@ -91,19 +95,25 @@ export function Composer({
             />
             <Popover>
               <PopoverTrigger asChild>
-                <Button type="button" variant="ghost" size="sm" className="ctl">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="bg-[var(--rail-bg)] gap-1.5 px-[11px] py-[5px] font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+                >
                   + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="popover-wide">
+              <PopoverContent className="min-w-[260px]">
                 {contextDirs.map((d) => (
-                  <div key={d} className="popover-dir">
-                    <span className="popover-dir-path">{d}</span>
+                  <div key={d} className="flex items-center gap-2 px-2 py-1 font-mono text-[11px] text-ink-soft">
+                    <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{d}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       aria-label={`Remove ${d}`}
+                      className="px-1 text-ink-soft"
                       onClick={() => removeDir(d)}
                     >
                       ×
@@ -114,7 +124,7 @@ export function Composer({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="popover-add"
+                  className="mt-[3px] border-t border-line pt-2 font-medium text-accent"
                   onClick={addDir}
                 >
                   Add folder…
@@ -122,7 +132,13 @@ export function Composer({
               </PopoverContent>
             </Popover>
           </div>
-          <Button type="button" className="composer-send" disabled={!canSubmit} onClick={submit}>
+          <Button
+            type="button"
+            variant="primary"
+            className="bg-accent px-[18px] py-2 font-semibold transition active:translate-y-px disabled:cursor-default disabled:opacity-40"
+            disabled={!canSubmit}
+            onClick={submit}
+          >
             {submitLabel}
           </Button>
         </div>
