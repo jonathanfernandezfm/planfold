@@ -50,7 +50,7 @@ function taskStatus(marker: string): TaskStatus {
 }
 
 export function parseBlocks(body: string): Block[] {
-  const lines = body.split('\n')
+  const lines = body.split(/\r?\n/)
   const blocks: Block[] = []
   let prose: string[] = []
 
