@@ -375,13 +375,16 @@ export default function App(): JSX.Element {
   return (
     <div className={'shell' + (IS_MAC ? '' : ' inline-controls')}>
       {IS_MAC && <TitleBar />}
-      <div className="app">
-      <aside className="rail" style={{ width: railWidth }}>
-        <div className="rail-body">
-          <div className="brand">
-            <span className="dot" /> Planfold
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <aside
+        className="flex shrink-0 flex-col overflow-hidden border-r border-line bg-[var(--rail-bg)] px-2.5 py-3.5"
+        style={{ width: railWidth }}
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="brand mx-1.5 mt-1 mb-3.5 flex items-center gap-2 text-[13.5px] font-semibold">
+            <span className="block h-[9px] w-[9px] rounded-[3px] bg-accent" /> Planfold
             <button
-              className="theme-toggle"
+              className="theme-toggle ml-auto inline-flex cursor-pointer items-center border-none bg-transparent py-0.5 text-ink-soft hover:text-ink"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label="Toggle theme"
               type="button"
@@ -396,7 +399,7 @@ export default function App(): JSX.Element {
           <Button
             type="button"
             variant="ghost"
-            className="newplan"
+            className="mx-1.5 mt-2 flex w-[calc(100%-12px)] items-center gap-2 rounded-[9px] border border-dashed border-line bg-transparent px-2.5 py-2 font-ui text-[12.5px] font-medium text-ink-soft transition-colors hover:border-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
             aria-label="New plan"
             onClick={newPlan}
           >
@@ -417,12 +420,12 @@ export default function App(): JSX.Element {
             onDeleteFolder={onDeleteFolder}
           />
         </div>
-        <div className="rail-footer">
+        <div className="mt-1.5 flex shrink-0 items-center gap-1 border-t border-line px-1 pb-0.5 pt-2">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="rail-foot-btn"
+            className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
             aria-label="Settings"
             title="Settings"
             onClick={() => setView('settings')}
@@ -435,7 +438,7 @@ export default function App(): JSX.Element {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="rail-foot-btn"
+                className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink data-[state=open]:bg-[var(--hover-bg)] data-[state=open]:text-ink"
                 aria-label="Help"
                 title="Help"
               >
@@ -475,13 +478,13 @@ export default function App(): JSX.Element {
         aria-orientation="vertical"
         onMouseDown={startResize}
       />
-      <main className="stage">
+      <main className="flex min-w-0 flex-1 flex-col">
         {selectedEntry ? (
           <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />
         ) : (
           <div className="topbar topbar-empty" />
         )}
-        <div className="stage-scroll">
+        <div className="flex flex-1 flex-col items-center overflow-auto">
           {isStreaming ? (
             <StreamingPlanView
               raw={gen.raw}
@@ -495,7 +498,7 @@ export default function App(): JSX.Element {
           ) : selectedPath ? (
             <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
           ) : (
-            <div className="welcome">Describe a task below to start a new plan.</div>
+            <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>
           )}
         </div>
         <Composer mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
