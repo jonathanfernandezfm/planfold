@@ -14,7 +14,15 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .empty button { font-family:var(--ui); font-size:14px; padding:10px 16px; border:1px solid var(--line);
   border-radius:10px; background:#fff; cursor:pointer; }
 
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; overflow-y:auto; }
+.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto;
+  display:flex; flex-direction:column; overflow:hidden; }
+.rail-body { flex:1; min-height:0; overflow-y:auto; }
+.rail-footer { flex:0 0 auto; display:flex; align-items:center; gap:4px;
+  margin-top:6px; padding:8px 4px 2px; border-top:1px solid var(--line); }
+.rail-foot-btn { all:unset; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  width:30px; height:30px; border-radius:8px; color:var(--ink-soft); transition:background .12s, color .12s; }
+.rail-foot-btn:hover { background:#F1EEE8; color:var(--ink); }
+.rail-foot-btn svg { color:inherit; }
 .brand { font-weight:600; font-size:13.5px; margin:4px 6px 14px; display:flex; align-items:center; gap:8px; }
 .brand .dot { width:9px; height:9px; border-radius:3px; background:var(--accent); }
 
