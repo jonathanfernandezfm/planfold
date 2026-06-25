@@ -165,24 +165,8 @@ export function VaultTree(props: Props): JSX.Element {
   }
 
   const renderRow = (e: VaultEntry): JSX.Element => {
-    if (renaming?.kind === 'plan' && renaming.path === e.path) {
-      return (
-        <div key={e.path} className="trow">
-          <TextField
-            className="rename-input"
-            autoFocus
-            value={renameText}
-            onChange={(ev) => setRenameText(ev.target.value)}
-            onBlur={commitRename}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter') commitRename()
-              if (ev.key === 'Escape') setRenaming(null)
-            }}
-          />
-        </div>
-      )
-    }
     const target: Menu = { kind: 'plan', path: e.path, title: e.title, folder: e.folder }
+    const renamingThis = renaming?.kind === 'plan' && renaming.path === e.path
     let moveHandled = false
     const movePlan = (folder: string): void => {
       if (moveHandled) return
@@ -206,19 +190,38 @@ export function VaultTree(props: Props): JSX.Element {
         <ContextMenuTrigger asChild>
           <div
             className={'trow' + (e.path === selectedPath ? ' on' : '')}
-            draggable
-            onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
+            draggable={!renamingThis}
+            onDragStart={(ev) => {
+              if (!renamingThis) ev.dataTransfer.setData('text/plain', e.path)
+            }}
             onContextMenu={(ev) => ev.stopPropagation()}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              className="trow-main"
-              onClick={() => onSelect(e.path)}
-            >
-              <Page className="row-icon" width={15} height={15} aria-hidden />
-              <span className="name">{e.title}</span>
-            </Button>
+            {renamingThis ? (
+              <div className="trow-main">
+                <Page className="row-icon" width={15} height={15} aria-hidden />
+                <TextField
+                  className="rename-inline"
+                  autoFocus
+                  value={renameText}
+                  onChange={(ev) => setRenameText(ev.target.value)}
+                  onBlur={commitRename}
+                  onKeyDown={(ev) => {
+                    if (ev.key === 'Enter') commitRename()
+                    if (ev.key === 'Escape') setRenaming(null)
+                  }}
+                />
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                className="trow-main"
+                onClick={() => onSelect(e.path)}
+              >
+                <Page className="row-icon" width={15} height={15} aria-hidden />
+                <span className="name">{e.title}</span>
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -292,6 +295,7 @@ export function VaultTree(props: Props): JSX.Element {
     const isCollapsed = collapsed.has(node.path)
     const hasContent = node.entries.length > 0 || node.children.length > 0
     const folderMenuTarget: Menu = { kind: 'folder', folder: node.path }
+    const renamingThis = renaming?.kind === 'folder' && renaming.folder === node.path
     let folderActionHandled = false
     const runFolderAction = (action: () => void): void => {
       if (folderActionHandled) return
@@ -310,43 +314,46 @@ export function VaultTree(props: Props): JSX.Element {
       setNewSubfolder(node.path)
     }
 
-    if (renaming?.kind === 'folder' && renaming.folder === node.path) {
-      return (
-        <TextField
-          key={node.path}
-          className="rename-input folder-rename"
-          autoFocus
-          value={renameText}
-          onChange={(ev) => setRenameText(ev.target.value)}
-          onBlur={commitRename}
-          onKeyDown={(ev) => {
-            if (ev.key === 'Enter') commitRename()
-            if (ev.key === 'Escape') setRenaming(null)
-          }}
-        />
-      )
-    }
-
     return (
       <ContextMenu key={node.path}>
         <ContextMenuTrigger asChild>
           <div className="folder-group" onContextMenu={(ev) => ev.stopPropagation()}>
             <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
               <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
-                <CollapsibleTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="folder-toggle"
-                    aria-label={`Toggle ${node.name}`}
-                  >
+                {renamingThis ? (
+                  <div className="folder-toggle">
                     <span className={'chev' + (isCollapsed ? ' closed' : '')}>
                       <NavArrowRight width={14} height={14} aria-hidden />
                     </span>
                     <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
-                    <span className="name">{node.name}</span>
-                  </Button>
-                </CollapsibleTrigger>
+                    <TextField
+                      className="rename-inline"
+                      autoFocus
+                      value={renameText}
+                      onChange={(ev) => setRenameText(ev.target.value)}
+                      onBlur={commitRename}
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter') commitRename()
+                        if (ev.key === 'Escape') setRenaming(null)
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="folder-toggle"
+                      aria-label={`Toggle ${node.name}`}
+                    >
+                      <span className={'chev' + (isCollapsed ? ' closed' : '')}>
+                        <NavArrowRight width={14} height={14} aria-hidden />
+                      </span>
+                      <Folder className="row-icon folder-icon" width={15} height={15} aria-hidden />
+                      <span className="name">{node.name}</span>
+                    </Button>
+                  </CollapsibleTrigger>
+                )}
                 <span className="folder-count">{countEntries(node) || ''}</span>
               </div>
               {(hasContent || newSubfolder === node.path) && (

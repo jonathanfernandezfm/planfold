@@ -38,7 +38,8 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'createFolder',
   'listFolders',
   'renameFolder',
-  'deleteFolder'
+  'deleteFolder',
+  'setWindowControlsTheme'
 ]
 
 // ---------------------------------------------------------------------------
@@ -71,6 +72,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('listFolders')
     expect(keys).toContain('renameFolder')
     expect(keys).toContain('deleteFolder')
+    expect(keys).toContain('setWindowControlsTheme')
   })
 
   it('every IPC channel string is non-empty and includes a colon namespace', () => {
@@ -103,14 +105,14 @@ describe('IPC channel contract', () => {
   })
 
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 18 methods; 17 are invoke-based, 1 (onAgentEvent) is on-based.
+    // PlanfoldApi has 19 methods; 18 are invoke-based, 1 (onAgentEvent) is on-based.
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })
 
   it('IPC channel namespaces follow the established naming patterns', () => {
     const channels = Object.values(IPC)
-    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:']
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:']
     for (const channel of channels) {
       const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
       expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)

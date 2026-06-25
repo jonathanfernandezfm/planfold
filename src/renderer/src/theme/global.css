@@ -58,16 +58,33 @@ body {
   font-family: var(--ui);
 }
 
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.titlebar {
+  flex: 0 0 32px;
+  width: 100%;
+  -webkit-app-region: drag;
+  app-region: drag;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
 .app {
   display: flex;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 .empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  flex: 1;
+  min-height: 0;
   color: var(--ink-soft);
 }
 .empty button {
@@ -138,6 +155,7 @@ body {
 .settings-back:focus-visible,
 .settings-nav-item:focus-visible,
 .rename-input:focus-visible,
+.rename-inline:focus-visible,
 .newfolder-input:focus-visible,
 .settings-seg button:focus-visible {
   outline: 2px solid var(--accent);
@@ -718,6 +736,22 @@ button.pill:hover {
   border-radius: 7px;
   background: var(--card);
 }
+.rename-inline {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+}
+.rename-inline:focus {
+  border-color: var(--accent);
+  background: var(--card);
+}
 .newfolder {
   display: inline-flex;
   align-items: center;
@@ -1235,7 +1269,8 @@ html[data-theme='dark'] {
 .settings-root {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  flex: 1;
+  min-height: 0;
   background: var(--paper);
 }
 .settings-header {

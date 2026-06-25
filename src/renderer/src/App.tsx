@@ -6,6 +6,7 @@ import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
+import { TitleBar } from './components/TitleBar'
 import { useGeneration } from './streaming/useGeneration'
 import {
   Button,
@@ -72,6 +73,10 @@ export default function App(): JSX.Element {
   }, [selectedPath])
   const gen = useGeneration()
   const { theme, setTheme } = useTheme()
+
+  useEffect(() => {
+    window.planfold.setWindowControlsTheme(theme)
+  }, [theme])
 
   const refresh = useCallback(async (): Promise<void> => {
     const [plans, fldrs] = await Promise.all([
@@ -273,10 +278,13 @@ export default function App(): JSX.Element {
 
   if (!vaultDir) {
     return (
-      <div className="empty">
-        <Button variant="ghost" onClick={pickVault}>
-          Choose a vault folder…
-        </Button>
+      <div className="shell">
+        <TitleBar />
+        <div className="empty">
+          <Button variant="ghost" onClick={pickVault}>
+            Choose a vault folder…
+          </Button>
+        </div>
       </div>
     )
   }
@@ -287,16 +295,21 @@ export default function App(): JSX.Element {
 
   if (view === 'settings') {
     return (
-      <SettingsView
-        vaultDir={vaultDir}
-        onChangeVault={pickVault}
-        onBack={() => setView('workspace')}
-      />
+      <div className="shell">
+        <TitleBar />
+        <SettingsView
+          vaultDir={vaultDir}
+          onChangeVault={pickVault}
+          onBack={() => setView('workspace')}
+        />
+      </div>
     )
   }
 
   return (
-    <div className="app">
+    <div className="shell">
+      <TitleBar />
+      <div className="app">
       <aside className="rail" style={{ width: railWidth }}>
         <div className="rail-body">
           <div className="brand">
@@ -419,6 +432,7 @@ export default function App(): JSX.Element {
         </div>
         <Composer mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
       </main>
+      </div>
     </div>
   )
 }

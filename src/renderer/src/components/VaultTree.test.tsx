@@ -142,4 +142,60 @@ describe('VaultTree', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onNewFolder).toHaveBeenCalledWith('Ideas')
   })
+
+  it('renames a plan inline without dropping row chrome', () => {
+    const onRename = vi.fn()
+    const { container } = render(<VaultTree {...base} onRename={onRename} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    const renameItem = screen.getByRole('menuitem', { name: 'Rename' })
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
+    fireEvent.click(renameItem)
+    focusSpy.mockRestore()
+    const input = screen.getByDisplayValue('Loose')
+    expect(input).toBeInTheDocument()
+    expect(container.querySelector('.trow .rstat')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Actions for Loose/ })).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: 'Loose Renamed' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onRename).toHaveBeenCalledWith('/v/loose.md', 'Loose Renamed')
+  })
+
+  it('renames a folder inline while keeping children mounted', () => {
+    const onRenameFolder = vi.fn()
+    render(
+      <VaultTree
+        {...base}
+        entries={nestedEntries}
+        folders={['Empty', 'Portal', 'Portal/API']}
+        onRenameFolder={onRenameFolder}
+      />
+    )
+    fireEvent.contextMenu(screen.getByText('Portal').closest('.folder-group')!)
+    const renameItem = screen.getByRole('menuitem', { name: 'Rename folder' })
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
+    fireEvent.click(renameItem)
+    focusSpy.mockRestore()
+    expect(screen.getByText('Auth')).toBeInTheDocument()
+    expect(
+      screen.getByDisplayValue('Portal').closest('.folder')?.querySelector('.folder-count')
+    ).toHaveTextContent('2')
+    const input = screen.getByDisplayValue('Portal')
+    fireEvent.change(input, { target: { value: 'New Portal' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onRenameFolder).toHaveBeenCalledWith('Portal', 'New Portal')
+  })
+
+  it('cancels a plan rename with Escape', () => {
+    const onRename = vi.fn()
+    render(<VaultTree {...base} onRename={onRename} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    const renameItem = screen.getByRole('menuitem', { name: 'Rename' })
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {})
+    fireEvent.click(renameItem)
+    focusSpy.mockRestore()
+    const input = screen.getByDisplayValue('Loose')
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(onRename).not.toHaveBeenCalled()
+  })
 })
