@@ -8,7 +8,7 @@ import {
 } from '@shared/plan-format'
 import type { TaskStatus } from '@shared/plan-format'
 import { Prose } from './blocks/Prose'
-import { EditableProse } from './blocks/EditableProse'
+import { ProseEditable } from './blocks/ProseEditable'
 import { ForkBlock } from './blocks/ForkBlock'
 import { TaskList } from './blocks/TaskList'
 import { DiagramBlock } from './blocks/DiagramBlock'
@@ -37,7 +37,7 @@ export function PlanDocument({
         switch (block.kind) {
           case 'prose':
             return editable ? (
-              <EditableProse key={i} markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
+              <ProseEditable key={i} markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
             ) : (
               <Prose key={i} markdown={block.markdown} />
             )
