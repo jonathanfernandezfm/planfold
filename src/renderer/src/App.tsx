@@ -20,6 +20,7 @@ import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
 import { useSettings } from './settings/useSettings'
+import { DEFAULT_MODEL } from './models'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -49,7 +50,7 @@ export default function App(): JSX.Element {
   const [raw, setRaw] = useState('')
   const [generatingPath, setGeneratingPath] = useState<string | null>(null)
   const [reviseFallback, setReviseFallback] = useState('')
-  const [streamModel, setStreamModel] = useState('claude-opus-4-8')
+  const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
   const { settings } = useSettings()

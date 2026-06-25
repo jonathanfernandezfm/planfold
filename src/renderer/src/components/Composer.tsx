@@ -12,7 +12,7 @@ import {
   Textarea
 } from '@ui'
 import { useSettings } from '../settings/useSettings'
-import { MODELS, EFFORTS, modelLabel } from '../models'
+import { MODELS, EFFORTS, modelLabel, DEFAULT_MODEL } from '../models'
 
 export interface ComposerConfig {
   task: string
@@ -31,7 +31,7 @@ export function Composer({
   onSubmit: (config: ComposerConfig) => void
 }): JSX.Element {
   const [task, setTask] = useState('')
-  const [model, setModel] = useState('claude-opus-4-8')
+  const [model, setModel] = useState(DEFAULT_MODEL)
   const [effort, setEffort] = useState<Effort>('medium')
   const [contextDirs, setContextDirs] = useState<string[]>([])
   const taRef = useRef<HTMLTextAreaElement>(null)
