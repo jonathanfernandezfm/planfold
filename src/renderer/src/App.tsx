@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator
 } from '@ui'
-import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines } from 'iconoir-react'
+import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines, ClockRotateRight, ArrowUpRight } from 'iconoir-react'
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
@@ -322,6 +322,12 @@ export default function App(): JSX.Element {
               <DropdownMenuItem className="flex items-center gap-2">
                 <Book width={14} height={14} aria-hidden />
                 Documentation
+                <ArrowUpRight width={14} height={14} aria-hidden />
+              </DropdownMenuItem>
+              <DropdownMenuItem className="flex items-center gap-2">
+                <ClockRotateRight width={14} height={14} aria-hidden />
+                Changelog
+                <ArrowUpRight width={14} height={14} aria-hidden />
               </DropdownMenuItem>
               <DropdownMenuItem className="flex items-center gap-2">
                 <ChatLines width={14} height={14} aria-hidden />

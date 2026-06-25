@@ -114,16 +114,22 @@ describe('App', () => {
     expect(api.cancelGeneration).not.toHaveBeenCalled()
   })
 
-  it('opens the Help menu showing the version and the inert items', async () => {
+  it('opens the Help menu showing the Changelog item and webpage indicators', async () => {
     const user = userEvent.setup()
     render(<App />)
     // Wait until the vault has loaded and the rail (incl. footer) is rendered.
     await screen.findByRole('button', { name: 'Plan A todo' })
     await user.click(screen.getByRole('button', { name: 'Help' }))
-    expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
+    const docs = await screen.findByRole('menuitem', { name: 'Documentation' })
+    const changelog = screen.getByRole('menuitem', { name: 'Changelog' })
+    const shortcuts = screen.getByRole('menuitem', { name: 'Keyboard shortcuts' })
     expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
     expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
+    // Documentation and Changelog each have a leading icon + a trailing webpage indicator (2 svgs).
+    expect(docs.querySelectorAll('svg').length).toBe(2)
+    expect(changelog.querySelectorAll('svg').length).toBe(2)
+    // Keyboard shortcuts has only its leading icon (no webpage indicator).
+    expect(shortcuts.querySelectorAll('svg').length).toBe(1)
   })
 
   it('opens the Settings page from the rail and returns via Back', async () => {
