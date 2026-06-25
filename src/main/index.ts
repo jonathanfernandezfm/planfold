@@ -32,8 +32,8 @@ function configPath(): string {
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1100,
-    height: 760,
+    width: 1400,
+    height: 920,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,

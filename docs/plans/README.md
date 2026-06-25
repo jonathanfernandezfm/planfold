@@ -54,7 +54,7 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 049  | Add lint, format, and CI gates                                                                                                                                                                                      | P2       | M           | 040             | IN REVIEW — PR #17                                                                                       |
 | 050  | Reduce streaming render cost (memoize rail, debounce writes)                                                                                                                                                        | P3       | M           | 043, 044        | TODO                                                                                                     |
 | 051  | Design spike — multi-backend agent support                                                                                                                                                                          | P3       | L (spike M) | 041             | DONE — PR #15 (design doc `docs/specs/2026-06-25-multi-backend-agent-design.md`; prototype not included) |
-| 052  | Design spike — seamless app auto-update                                                                                                                                                                             | P3       | L (spike M) | 046             | TODO                                                                                                     |
+| 052  | Design spike — seamless app auto-update                                                                                                                                                                             | P3       | L (spike M) | 046             | DONE — PR #18 (design doc `docs/specs/2026-06-25-auto-update-design.md`; build plan separate)            |
 | 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars)                                                                                                                                      | P1       | M           | —               | TODO                                                                                                     |
 | 062  | `SegmentedControl` primitive + migrate Settings theme/effort                                                                                                                                                        | P2       | S-M         | —               | DONE (worktree pending merge)                                                                            |
 | 063  | `SingleSelect` primitive + migrate model/effort/status pickers                                                                                                                                                      | P2       | M           | —               | DONE (branch `advisor/063-single-select`, pending merge)                                                 |
@@ -63,7 +63,10 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 066  | Migrate rail + VaultTree surface to Tailwind                                                                                                                                                                        | P3       | L           | 061             | TODO                                                                                                     |
 | 067  | Migrate Settings surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 062        | TODO                                                                                                     |
 | 068  | Replace scattered Unicode glyphs with iconoir icons                                                                                                                                                                 | P3       | S-M         | —               | IN REVIEW — PR #16                                                                                       |
+| 070  | Rename plans and folders inline without layout shift                                                                                                                                                                | P2       | S-M         | —               | IN REVIEW — PR #19                                                                                       |
 | 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE                                                                                                     |
+
+| 069  | Frameless window with native overlay controls (`titleBarStyle: 'hidden'` + `titleBarOverlay`)                                                                                                                       | P2       | M           | -               | IN REVIEW — PR #20 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -207,6 +210,19 @@ and `tailwind.css`.
 composer-picker` adds provider/model UI on top of `useSettings` and the
   Composer — it should consume 063's `SingleSelect` rather than re-rolling, and
   it touches the same files as 065/067, so sequence them (run the drift checks).
+
+### Standalone plans
+
+- **070 (inline rename, no layout shift)** is a renderer-only UX fix, written
+  against `0078a14`. It edits `VaultTree.tsx` (remove two rename early-returns
+  that drop the row chrome / the whole folder subtree; swap in an inline
+  `.rename-inline` input), its tests, and `global.css`. It **interacts with 066**
+  (the rail+VaultTree Tailwind migration, TODO — fold `.rename-inline` into the
+  migration when it lands) and **with 050** (memoization, TODO — ensure
+  `renaming`/`renameText` are accounted for if `renderRow`/`renderFolder` get
+  memoized). Note: the concurrent feature batch also has a `069-frameless-
+  native-titlebar` plan (not in this table) — 070's slug is `inline-rename-no-
+  layout-shift`; locate by slug to avoid confusion.
 
 ### Cross-batch overlaps (maintainer: reconcile before executing both)
 

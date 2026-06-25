@@ -10,7 +10,12 @@
 >   occurs, stop and report. Update the status row in `docs/plans/README.md`.
 
 > **Drift check (run first)**: `git diff --stat c7dd24c..HEAD -- package.json src/main/index.ts docs/specs/2026-06-24-planfold-planning-tool-design.md`
-> Reconcile against the live code before relying on the excerpts below.
+>
+> **Already reconciled (2026-06-25):** Plan 046 has landed, so
+> `src/main/index.ts` now contains the `before-quit` run-drain handler, the
+> `mainWindow.on('closed')` nulling, and the `isDestroyed()` guard on the
+> agent-event send. `package.json` gained lint/format scripts (Plan 049) but
+> still has NO updater/packaging dependency. The excerpts below reflect HEAD.
 
 ## Status
 
@@ -41,13 +46,16 @@ decisions for the maintainer. This plan supplies grounded options.
 ## Current state
 
 - `package.json:3` — `"version": "0.0.1"`.
-- `package.json:15-33` (dependencies) and `:34-53` (devDependencies) — NO `electron-updater`, NO `electron-builder`, NO `electron-forge`. There is no packaging/publish configuration.
-- `package.json:7-13` (scripts) — `build` is `electron-vite build` (compiles main/preload/renderer to `out/`); there is no installer/packaging step.
-- `src/main/index.ts:139-149` — the full app lifecycle: `app.whenReady()` → `registerIpc()` + `createWindow()`; only `activate` and `window-all-closed` handlers. No `autoUpdater` import or check.
-- `src/main/index.ts:24-48` — single `BrowserWindow`, `contextIsolation: true`, `nodeIntegration: false` (these constraints matter for how an update-check UI is surfaced — must go through the preload bridge).
+- `package.json:19-37` (dependencies) and `:38-63` (devDependencies) — NO `electron-updater`, NO `electron-builder`, NO `electron-forge`. There is no packaging/publish configuration. (Plan 049 added `eslint`/`prettier`/`typescript-eslint` only.)
+- `package.json:7-18` (scripts) — `build` is `electron-vite build` (compiles main/preload/renderer to `out/`); there is no installer/packaging step.
+- `src/main/index.ts:152-166` — the app lifecycle wiring: `app.whenReady()` → `registerIpc()` + `createWindow()` + a `before-quit` handler (drains `runs` — added by Plan 046), plus `activate` and `window-all-closed` handlers. **No `autoUpdater` import or check.** The existing `before-quit` handler is where an `electron-updater` quit-time swap would need to coexist.
+- `src/main/index.ts:33-51` — single `BrowserWindow`, `contextIsolation: true`, `nodeIntegration: false`, with a `mainWindow.on('closed')` listener that nulls the reference (Plan 046). These constraints mean an update-check UI must surface through the preload IPC bridge.
+- `src/main/index.ts:87-90` — the agent-event send is guarded by `mainWindow && !mainWindow.isDestroyed()` (Plan 046). New update channels should follow the same destroyed-window discipline.
+- `src/shared/ipc.ts` — the `IPC` const enumerates 18 channels (`config:*`, `vault:*`, `agent:*`, `dialog:*`). There are NO `update:*` channels today; the design doc must specify the new channel names (e.g. `update:available`, `update:apply`) this spike proposes.
 - `docs/to-do.md:1` — explicit #1 roadmap item.
-- `docs/specs/2026-06-24-planfold-planning-tool-design.md` (RE-CONFIRM) — notes Planfold as a distributable desktop app; update mechanism is not specified in the spec (this spike fills that gap).
-- Repo visibility / GitHub: the project uses `git`; check `gh repo view --json visibility` before assuming a hosting target (GitHub Releases is the likely default but confirm the repo is on GitHub and whether it is public/private).
+- `docs/specs/2026-06-24-planfold-planning-tool-design.md` — notes Planfold as a distributable desktop app; update mechanism is not specified in the spec (this spike fills that gap).
+- **Repo context (confirmed by the reviewer during reconciliation):** the project is hosted on GitHub at `jonathanfernandezfm/planfold` and the repo is **PRIVATE**. This matters for the hosting recommendation: GitHub Releases works for private repos, but distributing updates to *external* end users requires a public release channel — flag this as a gating consideration in the doc (Step 1 / open questions).
+- **Structural exemplar:** `docs/specs/2026-06-25-multi-backend-agent-design.md` (Plan 051's spike output) is the established format for a Planfold design spec — header block (`> Status / Date / Plan`), numbered sections, grounded `file:line` references, explicit "deferred to build plan" scope. Match its shape.
 
 ## Commands you will need
 
@@ -83,9 +91,11 @@ decisions for the maintainer. This plan supplies grounded options.
 
 ### Step 1: Confirm the hosting + repo context
 
-Run `gh repo view --json visibility,name,owner` (if `gh` is available). Record whether the repo is public/private and the owner/name — this determines whether GitHub Releases is a viable default hosting target and whether update metadata (`latest.yml`/`latest-mac.yml`) can be served from there.
+**Already confirmed by the reviewer** (do not re-run unless you doubt it): the repo is hosted on GitHub at `jonathanfernandezfm/planfold` and is **PRIVATE** (verified via `gh repo view --json visibility,name,owner`). Record this fact in the design doc, and call out the implication: GitHub Releases is the natural hosting target, but because the repo is private, updates can only be served to *authenticated* fetches unless releases are published to a public channel (e.g. a separate public release artifact bucket, or making the repo/releases public at distribution time). This is a gating consideration, not a blocker for the spike.
 
-**Verify**: the fact is recorded in the design doc (or "gh unavailable — assumed GitHub public" with the assumption flagged).
+If you want to re-verify and `gh` is unavailable in the worktree, record "confirmed by reviewer 2026-06-25: GitHub, private" and flag the assumption.
+
+**Verify**: the fact and its private-repo implication are recorded in the design doc's hosting section.
 
 ### Step 2: Mechanism trade-off matrix
 
