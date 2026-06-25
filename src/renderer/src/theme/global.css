@@ -222,6 +222,9 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .editable-inline:hover { background:rgba(124,140,255,.05); }
 .editable-inline:focus, .editable-inline:focus-visible { outline:none; }
 
+.theme-toggle { all:unset; cursor:pointer; font-size:14px; color:var(--ink-soft); margin-left:auto; padding:2px 0; line-height:1; }
+.theme-toggle:hover { color:var(--ink); }
+
 /* ===== Dark theme ===== */
 html[data-theme="dark"] {
   /* Core palette */
