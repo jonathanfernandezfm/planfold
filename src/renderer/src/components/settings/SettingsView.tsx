@@ -3,8 +3,8 @@ import type { JSX } from 'react'
 import { ArrowLeft, Settings, SunLight, Cpu, Folder, Code, Puzzle, User, Flask } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
-import { MODELS, EFFORTS, modelLabel } from '../../models'
-import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import { MODELS, EFFORTS } from '../../models'
+import { Button, SingleSelect } from '@ui'
 
 type SectionId =
   | 'general'
@@ -183,24 +183,12 @@ function ModelsSection(): JSX.Element {
           <div className="setting-row-desc">The planning model selected by default in the composer.</div>
         </div>
         <div className="setting-row-control">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                {modelLabel(settings.defaultModel)} <span className="ctl-caret">▾</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {MODELS.map((m) => (
-                <DropdownMenuItem
-                  key={m.id}
-                  active={m.id === settings.defaultModel}
-                  onSelect={() => update({ defaultModel: m.id })}
-                >
-                  {m.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SingleSelect
+            ariaLabel="Default model"
+            value={settings.defaultModel}
+            onValueChange={(v) => update({ defaultModel: v })}
+            options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
+          />
         </div>
       </div>
       <div className="setting-row">
