@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { withForkSelection, withTaskStatus, withStatus } from './mutations'
+import { withForkSelection, withTaskStatus, withStatus, withProseEdit } from './mutations'
 import type { PlanDoc } from './types'
 
 function sampleDoc(): PlanDoc {
@@ -68,5 +68,22 @@ describe('withTaskStatus', () => {
 describe('withStatus', () => {
   it('sets the plan status in meta', () => {
     expect(withStatus(sampleDoc(), 'doing').meta.status).toBe('doing')
+  })
+})
+
+describe('withProseEdit', () => {
+  it('replaces a prose block markdown without mutating the input', () => {
+    const doc = { meta: { status: 'todo' }, blocks: [{ kind: 'prose', markdown: '# Old' } as const] }
+    const next = withProseEdit(doc, 0, '# New\n\nbody')
+    expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# New\n\nbody' })
+    expect(doc.blocks[0]).toEqual({ kind: 'prose', markdown: '# Old' })
+  })
+
+  it('ignores a non-prose target index', () => {
+    const doc = {
+      meta: { status: 'todo' },
+      blocks: [{ kind: 'tasks', items: [{ label: 'a', status: 'todo' }] } as const]
+    }
+    expect(withProseEdit(doc, 0, 'x').blocks[0]).toEqual(doc.blocks[0])
   })
 })

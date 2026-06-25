@@ -30,3 +30,10 @@ export function withTaskStatus(
 export function withStatus(doc: PlanDoc, status: string): PlanDoc {
   return { ...doc, meta: { ...doc.meta, status } }
 }
+
+export function withProseEdit(doc: PlanDoc, blockIndex: number, markdown: string): PlanDoc {
+  const blocks = doc.blocks.map((block, i) =>
+    i === blockIndex && block.kind === 'prose' ? { ...block, markdown } : block
+  )
+  return { ...doc, blocks }
+}
