@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator
 } from '@ui'
-import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines, ClockRotateRight, ArrowUpRight } from 'iconoir-react'
+import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines, ClockRotateRight, ArrowUpRight, SunLight, HalfMoon } from 'iconoir-react'
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
@@ -287,7 +287,7 @@ export default function App(): JSX.Element {
               aria-label="Toggle theme"
               type="button"
             >
-              {theme === 'dark' ? '○' : '◑'}
+              {theme === 'dark' ? <HalfMoon width={16} height={16} aria-hidden /> : <SunLight width={16} height={16} aria-hidden />}
             </button>
           </div>
           <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>

@@ -1,3 +1,4 @@
+import { Spark } from 'iconoir-react'
 import { AskAiPopover } from './AskAiPopover'
 
 export function BlockShell({
@@ -18,7 +19,7 @@ export function BlockShell({
             onAsk={onAsk}
             trigger={
               <button type="button" className="block-ask-btn" aria-label="Ask AI to change this section">
-                ✦ Ask AI
+                <Spark width={12} height={12} aria-hidden style={{ display:'inline-block', verticalAlign:'-1px' }} /> Ask AI
               </button>
             }
           />

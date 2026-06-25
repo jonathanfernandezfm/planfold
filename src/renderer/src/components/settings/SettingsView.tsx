@@ -3,8 +3,9 @@ import type { JSX } from 'react'
 import { ArrowLeft, Settings, SunLight, Cpu, Folder, Code, Puzzle, User, Flask } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
-import { MODELS, EFFORTS, modelLabel } from '../../models'
-import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import { MODELS, EFFORTS } from '../../models'
+import type { Effort } from '@shared/agent'
+import { Button, SingleSelect, SegmentedControl } from '@ui'
 
 type SectionId =
   | 'general'
@@ -137,10 +138,6 @@ function GeneralSection({ vaultDir, onChangeVault }: { vaultDir: string | null; 
 
 function AppearanceSection(): JSX.Element {
   const { theme, setTheme } = useTheme()
-  const opts: { id: 'light' | 'dark'; label: string }[] = [
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' }
-  ]
   return (
     <>
       <h2 className="settings-panel-h">Appearance</h2>
@@ -151,20 +148,15 @@ function AppearanceSection(): JSX.Element {
           <div className="setting-row-desc">Choose light or dark. (System theme is coming later.)</div>
         </div>
         <div className="setting-row-control">
-          <div className="settings-seg" role="radiogroup" aria-label="Theme">
-            {opts.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                role="radio"
-                aria-checked={theme === o.id}
-                className={theme === o.id ? 'on' : ''}
-                onClick={() => setTheme(o.id)}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            ariaLabel="Theme"
+            value={theme}
+            onChange={(t) => setTheme(t as 'light' | 'dark')}
+            options={[
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' }
+            ]}
+          />
         </div>
       </div>
     </>
@@ -183,24 +175,12 @@ function ModelsSection(): JSX.Element {
           <div className="setting-row-desc">The planning model selected by default in the composer.</div>
         </div>
         <div className="setting-row-control">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                {modelLabel(settings.defaultModel)} <span className="ctl-caret">▾</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              {MODELS.map((m) => (
-                <DropdownMenuItem
-                  key={m.id}
-                  active={m.id === settings.defaultModel}
-                  onSelect={() => update({ defaultModel: m.id })}
-                >
-                  {m.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SingleSelect
+            ariaLabel="Default model"
+            value={settings.defaultModel}
+            onValueChange={(v) => update({ defaultModel: v })}
+            options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
+          />
         </div>
       </div>
       <div className="setting-row">
@@ -209,20 +189,12 @@ function ModelsSection(): JSX.Element {
           <div className="setting-row-desc">Higher effort is slower but more thorough.</div>
         </div>
         <div className="setting-row-control">
-          <div className="settings-seg" role="radiogroup" aria-label="Default effort">
-            {EFFORTS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                role="radio"
-                aria-checked={settings.defaultEffort === e}
-                className={settings.defaultEffort === e ? 'on' : ''}
-                onClick={() => update({ defaultEffort: e })}
-              >
-                {e}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            ariaLabel="Default effort"
+            value={settings.defaultEffort}
+            onChange={(e) => update({ defaultEffort: e as Effort })}
+            options={EFFORTS.map((e) => ({ value: e, label: e }))}
+          />
         </div>
       </div>
     </>

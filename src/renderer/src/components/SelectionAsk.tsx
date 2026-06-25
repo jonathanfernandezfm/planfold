@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Spark } from 'iconoir-react'
 import { AskAiPopover } from './AskAiPopover'
 
 export function SelectionAsk({
@@ -49,7 +50,7 @@ export function SelectionAsk({
         onAsk={(instruction) => onAsk(instruction, sel.text)}
         trigger={
           <button type="button" className="sel-ask-btn" aria-label="Ask AI to change selection">
-            ✦
+            <Spark width={14} height={14} aria-hidden />
           </button>
         }
       />

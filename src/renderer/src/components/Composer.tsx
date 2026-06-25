@@ -2,17 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
 import {
   Button,
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
+  SingleSelect,
   Popover,
   PopoverTrigger,
   PopoverContent,
   Textarea
 } from '@ui'
 import { useSettings } from '../settings/useSettings'
-import { MODELS, EFFORTS, modelLabel, DEFAULT_MODEL } from '../models'
+import { MODELS, EFFORTS, DEFAULT_MODEL } from '../models'
 
 export interface ComposerConfig {
   task: string
@@ -86,38 +83,18 @@ export function Composer({
         />
         <div className="composer-tools">
           <div className="composer-controls">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  {modelLabel(model)} <span className="ctl-caret">▾</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {MODELS.map((m) => (
-                  <DropdownMenuItem
-                    key={m.id}
-                    active={m.id === model}
-                    onSelect={() => setModel(m.id)}
-                  >
-                    {m.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  think: {effort} <span className="ctl-caret">▾</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent>
-                {EFFORTS.map((e) => (
-                  <DropdownMenuItem key={e} active={e === effort} onSelect={() => setEffort(e)}>
-                    {e}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SingleSelect
+              ariaLabel="Model"
+              value={model}
+              onValueChange={setModel}
+              options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
+            />
+            <SingleSelect
+              ariaLabel="Thinking effort"
+              value={effort}
+              onValueChange={(v) => setEffort(v as Effort)}
+              options={EFFORTS.map((e) => ({ value: e, label: e }))}
+            />
             <Popover>
               <PopoverTrigger asChild>
                 <Button type="button" variant="ghost" size="sm" className="ctl">
