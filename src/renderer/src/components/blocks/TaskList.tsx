@@ -18,17 +18,15 @@ export function TaskList({
   return (
     <div className="tasks">
       {items.map((it, i) => (
-        <Checkbox
-          key={i}
-          className={'task task-' + it.status}
-          aria-label={it.label}
-          checked={CHECKED[it.status]}
-          onCheckedChange={() => onToggle(i, NEXT[it.status])}
-        >
-          <span className={'box box-' + it.status} />
+        <div key={i} className={'task task-' + it.status}>
+          <Checkbox
+            aria-label={it.label}
+            checked={CHECKED[it.status]}
+            onCheckedChange={() => onToggle(i, NEXT[it.status])}
+          />
           <span className="task-label">{it.label}</span>
           <span className="tstat">{it.status}</span>
-        </Checkbox>
+        </div>
       ))}
     </div>
   )

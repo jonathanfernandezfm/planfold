@@ -202,7 +202,7 @@ export function VaultTree(props: Props): JSX.Element {
         <ContextMenuContent>
           <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
           <ContextMenuSub>
-            <ContextMenuSubTrigger className="menu-sub-label">Move to</ContextMenuSubTrigger>
+            <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
             <ContextMenuSubPanel>
               <ContextMenuItem
                 onClick={() => movePlan('')}

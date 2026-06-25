@@ -9,12 +9,12 @@
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui); }
 
-.app { display:flex; min-height:100vh; }
+.app { display:flex; height:100vh; overflow:hidden; }
 .empty { display:flex; align-items:center; justify-content:center; min-height:100vh; color:var(--ink-soft); }
 .empty button { font-family:var(--ui); font-size:14px; padding:10px 16px; border:1px solid var(--line);
   border-radius:10px; background:#fff; cursor:pointer; }
 
-.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; }
+.rail { width:256px; border-right:1px solid var(--line); padding:14px 10px; background:#FAF8F4; flex:0 0 auto; overflow-y:auto; }
 .brand { font-weight:600; font-size:13.5px; margin:4px 6px 14px; display:flex; align-items:center; gap:8px; }
 .brand .dot { width:9px; height:9px; border-radius:3px; background:var(--accent); }
 
@@ -107,9 +107,7 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .trow-main { display:flex; align-items:center; gap:7px; flex:1; min-width:0; background:none; border:none;
   text-align:left; cursor:pointer; font-family:var(--ui); font-size:13px; color:var(--ink); padding:0; }
 .trow-more { all:unset; cursor:pointer; padding:0 6px; color:var(--ink-soft); opacity:0; }
-.trow:hover .trow-more { opacity:1; }
-.menu-sub-label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); padding:2px 9px; }
-.rename-input { width:100%; font-family:var(--ui); font-size:13px; padding:5px 8px; border:1px solid var(--accent);
+.trow:hover .trow-more { opacity:1; }.rename-input { width:100%; font-family:var(--ui); font-size:13px; padding:5px 8px; border:1px solid var(--accent);
   border-radius:7px; background:#fff; }
 .newfolder { all:unset; cursor:pointer; margin:8px 8px 0; font-size:12px; color:var(--ink-soft); }
 
@@ -168,6 +166,6 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .children { margin-left:0; padding-left:6px; margin-top:0; }
 
 /* inline editing: identical to .prose, only a faint hover + no focus outline */
-.editable-inline { border-radius:6px; }
+.editable-inline { border-radius:8px; padding:4px 12px; margin:0 -12px; transition:background .12s ease; }
 .editable-inline:hover { background:rgba(124,140,255,.05); }
 .editable-inline:focus, .editable-inline:focus-visible { outline:none; }
