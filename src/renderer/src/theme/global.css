@@ -138,6 +138,7 @@ body {
 .settings-back:focus-visible,
 .settings-nav-item:focus-visible,
 .rename-input:focus-visible,
+.rename-inline:focus-visible,
 .newfolder-input:focus-visible,
 .settings-seg button:focus-visible {
   outline: 2px solid var(--accent);
@@ -716,6 +717,22 @@ button.pill:hover {
   padding: 5px 8px;
   border: 1px solid var(--accent);
   border-radius: 7px;
+  background: var(--card);
+}
+.rename-inline {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  font-family: var(--ui);
+  font-size: 13px;
+  color: var(--ink);
+}
+.rename-inline:focus {
+  border-color: var(--accent);
   background: var(--card);
 }
 .newfolder {
