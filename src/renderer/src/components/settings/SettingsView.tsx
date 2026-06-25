@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { JSX } from 'react'
-import { ArrowLeft, Settings, SunLight, Cpu, Folder, Code, Puzzle, User, Flask } from 'iconoir-react'
+import { ArrowLeft, Settings, SunLight, NavArrowDown, Cpu, Folder, Code, Puzzle, User, Flask } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, EFFORTS, modelLabel } from '../../models'
@@ -186,7 +186,7 @@ function ModelsSection(): JSX.Element {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
-                {modelLabel(settings.defaultModel)} <span className="ctl-caret">▾</span>
+                {modelLabel(settings.defaultModel)} <NavArrowDown className="ctl-caret" width={10} height={10} aria-hidden />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>

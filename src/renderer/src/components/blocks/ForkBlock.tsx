@@ -1,4 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from '@ui'
+import { Spark } from 'iconoir-react'
 import type { ForkOption } from '@shared/plan-format'
 
 export function ForkBlock({
@@ -37,7 +38,7 @@ export function ForkBlock({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {why && <div className="fork-why">✦ {why}</div>}
+      {why && <div className="fork-why" style={{ display:'flex', alignItems:'center', gap:4 }}><Spark width={12} height={12} aria-hidden /> {why}</div>}
     </div>
   )
 }

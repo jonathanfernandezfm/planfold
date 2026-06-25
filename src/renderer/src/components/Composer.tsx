@@ -11,6 +11,7 @@ import {
   PopoverContent,
   Textarea
 } from '@ui'
+import { NavArrowDown } from 'iconoir-react'
 import { useSettings } from '../settings/useSettings'
 import { MODELS, EFFORTS, modelLabel, DEFAULT_MODEL } from '../models'
 
@@ -89,7 +90,7 @@ export function Composer({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
-                  {modelLabel(model)} <span className="ctl-caret">▾</span>
+                  {modelLabel(model)} <NavArrowDown className="ctl-caret" width={10} height={10} aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
@@ -107,7 +108,7 @@ export function Composer({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm">
-                  think: {effort} <span className="ctl-caret">▾</span>
+                  think: {effort} <NavArrowDown className="ctl-caret" width={10} height={10} aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
