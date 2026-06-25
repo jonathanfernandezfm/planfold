@@ -42,4 +42,16 @@ describe('PlanDocument', () => {
     const next = onChange.mock.calls[0][0] as string
     expect(next).toContain('- [/] first step')
   })
+
+  it('emits updated raw after editing a prose block', () => {
+    const onChange = vi.fn()
+    const raw = '---\nstatus: todo\n---\n\n# Title\n\nold body'
+    render(<PlanDocument raw={raw} onChange={onChange} />)
+    fireEvent.doubleClick(screen.getByText('old body'))
+    const editor = screen.getByRole('textbox')
+    fireEvent.change(editor, { target: { value: '# Title\n\nnew body' } })
+    fireEvent.blur(editor)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange.mock.calls[0][0] as string).toContain('new body')
+  })
 })
