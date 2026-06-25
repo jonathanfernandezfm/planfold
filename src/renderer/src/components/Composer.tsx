@@ -135,7 +135,7 @@ export function Composer({
           <Button
             type="button"
             variant="primary"
-            className="bg-accent px-[18px] py-2 font-semibold transition active:translate-y-px disabled:cursor-default disabled:opacity-40"
+            className="bg-accent px-[18px] py-2 font-semibold transition active:translate-y-px disabled:cursor-default disabled:opacity-40 border-none"
             disabled={!canSubmit}
             onClick={submit}
           >
