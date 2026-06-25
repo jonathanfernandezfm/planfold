@@ -65,6 +65,8 @@ class FakeBrowserWindow {
     return this._destroyed
   }
 
+  setTitleBarOverlay = vi.fn()
+
   static getAllWindows = (): FakeBrowserWindow[] => []
 }
 
@@ -421,6 +423,28 @@ describe('IPC.startGeneration — onEvent lifecycle', () => {
     }
     simulatedOnEvent({ type: 'error' })
     expect(runs.has(testRunId)).toBe(false)
+  })
+})
+
+describe('IPC.setWindowControlsTheme', () => {
+  it('applies dark overlay colors to the active window', async () => {
+    const win = browserWindowInstances[0]
+    win.setTitleBarOverlay.mockClear()
+    await invoke('window:setControlsTheme', 'dark')
+    expect(win.setTitleBarOverlay).toHaveBeenCalledWith({
+      color: '#1a1714',
+      symbolColor: '#9b9389'
+    })
+  })
+
+  it('applies light overlay colors to the active window', async () => {
+    const win = browserWindowInstances[0]
+    win.setTitleBarOverlay.mockClear()
+    await invoke('window:setControlsTheme', 'light')
+    expect(win.setTitleBarOverlay).toHaveBeenCalledWith({
+      color: '#fcfbf9',
+      symbolColor: '#6b655c'
+    })
   })
 })
 
