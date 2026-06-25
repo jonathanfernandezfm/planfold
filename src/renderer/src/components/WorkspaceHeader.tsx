@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { parsePlan } from '@shared/plan-format'
 import type { VaultEntry } from '@shared/ipc'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
+import { GitBranch } from 'iconoir-react'
 
 const STATUS_COLORS: Record<string, string> = {
   doing: 'var(--doing)',
@@ -72,7 +73,7 @@ export function WorkspaceHeader({
       <span className="topbar-spacer" />
 
       {meta.repo && <span className="chip">{meta.repo}</span>}
-      {meta.branch && <span className="chip">⎇ {meta.branch}</span>}
+      {meta.branch && <span className="chip" style={{ display:'inline-flex', alignItems:'center', gap:3 }}><GitBranch width={13} height={13} aria-hidden /> {meta.branch}</span>}
       {meta.sources && meta.sources.length > 0 && (
         <span className="chip">{meta.sources.length} sources</span>
       )}
