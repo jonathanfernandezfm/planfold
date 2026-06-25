@@ -1,0 +1,11 @@
+- Updating the app. Sysstem to deliver updates seamlessly
+- Settings section for configuring things.
+  - Developer mode -> Enables more configuration (branches, repositories, etc)
+  - Vault path
+  - CLIs, API and models integration configuration
+  - Account configuration
+  - Experimentals section
+  - Others
+
+- Auth, system to manage auth from app properly
+- Integrations with ADO, Confluence or other tools, knowedlge base etc.
