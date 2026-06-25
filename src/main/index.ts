@@ -74,10 +74,6 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
-    if (req.contextDir) {
-      const dir = await readVaultDir(configPath())
-      if (dir) assertInsideVault(dir, req.contextDir)
-    }
     const runId = `run-${++runCounter}`
     const handle = runAgent(req, (event) => {
       mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
