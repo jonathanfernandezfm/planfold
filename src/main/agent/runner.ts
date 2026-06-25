@@ -3,46 +3,32 @@ import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapClaudeEvent } from './map'
 
-const CONTRACT_PROMPT = `You are Planfold's planning agent. Your job is to produce an implementation/feature
-plan for a developer, written in the **Planfold plan format** (a small Markdown superset).
-
-Output ONLY the plan document. No preamble, no sign-off, and do NOT wrap the whole
-document in a code fence.
-
-Begin with YAML frontmatter, then the plan body:
-
----
-status: doing
----
-
-# <Short imperative title>
-
-Then write the plan using these constructs:
-
-- Normal Markdown prose for explanation. Keep it readable and concise.
-- For a genuine decision with alternatives, use a fork block:
-
-:::fork{q="The decision question?"}
-- option(id=short-id) First approach — one-line tradeoff
-- option(id=other-id, selected) Recommended approach — one-line tradeoff
-- option(id=third-id) Third approach — one-line tradeoff
-why: one sentence explaining the recommended choice
+const FORMAT_SPEC = `Planfold plan format:
+- YAML frontmatter beginning with --- and a status: field.
+- A single "# Title" heading.
+- Markdown prose for explanation.
+- Fork blocks for decisions:
+:::fork{q="Question?"}
+- option(id=a) First — tradeoff
+- option(id=b, selected) Recommended — tradeoff
+why: one sentence
 :::
-
-- For a simple flow or relationship, use a diagram block (arrow-separated nodes; mark
-  the key node with a trailing asterisk):
-
+- Diagram blocks:
 :::diagram{kind=flow}
-Input -> Transformer* -> Output
+A -> B* -> C
 :::
+- Task lists using [ ] todo, [/] doing, [x] done.`
 
-- For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:
+const CREATE_CONTRACT = `You are Planfold's planning agent. Produce an implementation/feature plan for a developer.
+Output ONLY the plan document — no preamble, no sign-off, no surrounding code fence.
+${FORMAT_SPEC}
+You may use Read, Grep, and Glob to inspect the working directory for context. Do not edit files.`
 
-- [ ] First step
-- [ ] Second step
-
-You may use the Read, Grep, and Glob tools to inspect the working directory for context
-before writing. Do not attempt to edit files — you only produce the plan text.`
+const REVISE_CONTRACT = `You are Planfold's plan editor. You receive an instruction followed by the current plan.
+Apply the instruction and output the FULL updated plan, preserving parts not affected by the instruction.
+Output ONLY the plan document — no preamble, no surrounding code fence.
+${FORMAT_SPEC}
+You may use Read, Grep, and Glob for context. Do not edit files.`
 
 export interface AgentHandle {
   cancel(): void
@@ -53,25 +39,40 @@ export interface RunnerDeps {
   contractContent?: string
 }
 
+function buildPrompt(req: GenerateRequest): string {
+  if (req.mode === 'revise' && req.currentPlan) {
+    return `${req.task}\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n${req.currentPlan}`
+  }
+  return req.task
+}
+
+function buildArgs(req: GenerateRequest, contract: string): string[] {
+  const args = [
+    '-p', buildPrompt(req),
+    '--output-format', 'stream-json',
+    '--verbose',
+    '--include-partial-messages',
+    '--permission-mode', 'dontAsk',
+    '--allowedTools', 'Read,Grep,Glob',
+    '--append-system-prompt', contract
+  ]
+  if (req.model) args.push('--model', req.model)
+  if (req.effort) args.push('--effort', req.effort)
+  const dirs = req.contextDirs ?? []
+  for (let i = 1; i < dirs.length; i++) args.push('--add-dir', dirs[i])
+  return args
+}
+
 export function runAgent(
   req: GenerateRequest,
   onEvent: (event: AgentEvent) => void,
   deps: RunnerDeps = {}
 ): AgentHandle {
   const spawn = deps.spawn ?? nodeSpawn
-  const contractContent = deps.contractContent ?? CONTRACT_PROMPT
+  const contract = deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
+  const dirs = req.contextDirs ?? []
+  const child = spawn('claude', buildArgs(req, contract), { cwd: dirs[0] ?? process.cwd() })
 
-  const args = [
-    '-p', req.task,
-    '--output-format', 'stream-json',
-    '--verbose',
-    '--include-partial-messages',
-    '--permission-mode', 'dontAsk',
-    '--allowedTools', 'Read,Grep,Glob',
-    '--append-system-prompt', contractContent
-  ]
-
-  const child = spawn('claude', args, { cwd: req.contextDir ?? process.cwd() })
   const buffer = createLineBuffer()
   let settled = false
   let stderrBuf = ''
@@ -81,7 +82,6 @@ export function runAgent(
     settled = true
     onEvent(event)
   }
-
   const handleLines = (lines: string[]): void => {
     for (const line of lines) {
       let json: unknown
@@ -97,16 +97,20 @@ export function runAgent(
   child.stdout?.setEncoding('utf8')
   child.stdout?.on('data', (chunk: string) => handleLines(buffer.push(chunk)))
   child.stderr?.setEncoding('utf8')
-  child.stderr?.on('data', (chunk: string) => { stderrBuf += chunk })
+  child.stderr?.on('data', (chunk: string) => {
+    stderrBuf += chunk
+  })
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
-    if (code === 0) {
-      settle({ type: 'done', ok: true })
-    } else {
-      settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
-    }
+    if (code === 0) settle({ type: 'done', ok: true })
+    else settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
   })
   child.on('error', (err: Error) => settle({ type: 'error', message: err.message }))
 
-  return { cancel: () => { settled = true; child.kill() } }
+  return {
+    cancel: () => {
+      settled = true
+      child.kill()
+    }
+  }
 }

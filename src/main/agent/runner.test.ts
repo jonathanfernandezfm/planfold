@@ -47,23 +47,54 @@ describe('runAgent', () => {
     ])
   })
 
-  it('passes the expected claude flags and cwd', () => {
+  it('passes base flags and uses the first context dir as cwd', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'T', contextDir: '/repo' }, () => {}, { spawn: spawn as never, contractContent: 'SYSTEM' })
-
+    runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, { spawn: spawn as never, contractContent: 'C' })
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('claude')
-    expect(args).toEqual([
+    expect(args.slice(0, 12)).toEqual([
       '-p', 'T',
       '--output-format', 'stream-json',
       '--verbose',
       '--include-partial-messages',
       '--permission-mode', 'dontAsk',
       '--allowedTools', 'Read,Grep,Glob',
-      '--append-system-prompt', 'SYSTEM'
+      '--append-system-prompt', 'C'
     ])
     expect(opts).toEqual({ cwd: '/repo' })
+  })
+
+  it('adds --model, --effort, and --add-dir for extra dirs', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    runAgent(
+      { task: 'T', model: 'claude-opus-4-8', effort: 'high', contextDirs: ['/a', '/b', '/c'] },
+      () => {},
+      { spawn: spawn as never, contractContent: 'C' }
+    )
+    const args = spawn.mock.calls[0][1] as string[]
+    expect(args).toContain('--model')
+    expect(args[args.indexOf('--model') + 1]).toBe('claude-opus-4-8')
+    expect(args[args.indexOf('--effort') + 1]).toBe('high')
+    expect(args.filter((a) => a === '--add-dir')).toHaveLength(2)
+    expect(args).toContain('/b')
+    expect(args).toContain('/c')
+    expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a' })
+  })
+
+  it('in revise mode includes the current plan in the prompt', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    runAgent(
+      { task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' },
+      () => {},
+      { spawn: spawn as never, contractContent: 'C' }
+    )
+    const args = spawn.mock.calls[0][1] as string[]
+    const prompt = args[args.indexOf('-p') + 1]
+    expect(prompt).toContain('make it shorter')
+    expect(prompt).toContain('# Existing')
   })
 
   it('emits an error event when the process errors', () => {
