@@ -4,6 +4,7 @@ import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
+import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { useGeneration } from './streaming/useGeneration'
 import { Button } from '@ui'
 import { Plus } from 'iconoir-react'
@@ -187,6 +188,7 @@ export default function App(): JSX.Element {
 
   const isStreaming = selectedPath !== null && selectedPath === generatingPath
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
+  const selectedEntry = selectedPath ? entries.find((e) => e.path === selectedPath) ?? null : null
 
   return (
     <div className="app">
@@ -213,6 +215,9 @@ export default function App(): JSX.Element {
       </aside>
       <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
       <main className="stage">
+        {selectedEntry && (
+          <WorkspaceHeader entry={selectedEntry} raw={raw} />
+        )}
         <div className="stage-scroll">
           {isStreaming ? (
             <StreamingPlanView
