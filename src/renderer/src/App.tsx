@@ -50,11 +50,21 @@ export default function App(): JSX.Element {
     if (mode !== 'stream' || gen.status !== 'done' || savingRef.current) return
     const target = streamTargetRef.current
     if (!target) return
+    // MINOR #3: don't overwrite the stub with empty output
+    if (!gen.raw.trim()) {
+      setMode('view')
+      return
+    }
     savingRef.current = true
     window.planfold.writePlan(target, gen.raw).then(async () => {
       await refresh()
       setSelectedPath(target)
       setRaw(gen.raw)
+      savingRef.current = false
+      setMode('view')
+    }).catch((err: unknown) => {
+      // IMPORTANT #2: handle write rejection — reset state so UI is not wedged
+      console.error('[planfold] writePlan failed', err)
       savingRef.current = false
       setMode('view')
     })
@@ -71,6 +81,11 @@ export default function App(): JSX.Element {
   }
 
   const openPlan = async (path: string): Promise<void> => {
+    // CRITICAL #1: cancel active generation before navigating away
+    if (mode === 'stream') {
+      gen.cancel()
+      streamTargetRef.current = null
+    }
     setMode('view')
     setSelectedPath(path)
     setRaw(await window.planfold.readPlan(path))
@@ -84,6 +99,11 @@ export default function App(): JSX.Element {
   }
 
   const startCompose = (): void => {
+    // CRITICAL #1: cancel active generation before navigating away
+    if (mode === 'stream') {
+      gen.cancel()
+      streamTargetRef.current = null
+    }
     setSelectedPath(null)
     setMode('compose')
   }
@@ -113,6 +133,8 @@ export default function App(): JSX.Element {
     const np = await window.planfold.movePlan(path, folder)
     await refresh()
     if (selectedPath === path) setSelectedPath(np)
+    // CRITICAL #1: keep stream target in sync so done-effect writes to new location
+    if (streamTargetRef.current === path) streamTargetRef.current = np
   }
   const onRename = async (path: string, title: string): Promise<void> => {
     const np = await window.planfold.renamePlan(path, title)
@@ -121,8 +143,15 @@ export default function App(): JSX.Element {
       setSelectedPath(np)
       setRaw(await window.planfold.readPlan(np))
     }
+    // CRITICAL #1: keep stream target in sync so done-effect writes to new location
+    if (streamTargetRef.current === path) streamTargetRef.current = np
   }
   const onDelete = async (path: string): Promise<void> => {
+    // CRITICAL #1: if the streaming draft is deleted, cancel the generation
+    if (streamTargetRef.current === path && mode === 'stream') {
+      gen.cancel()
+      streamTargetRef.current = null
+    }
     await window.planfold.deletePlan(path)
     await refresh()
     if (selectedPath === path) {

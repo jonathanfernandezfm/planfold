@@ -74,3 +74,41 @@ describe('App new-plan flow', () => {
     expect(req.currentPlan).toContain('# My Plan')
   })
 })
+
+describe('App done-effect edge cases', () => {
+  it('does NOT call writePlan when gen.raw is empty on done', async () => {
+    const api = installApi()
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /New plan/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'empty result' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+
+    // emit done with no preceding text → gen.raw is ''
+    act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
+
+    // give the effect time to settle
+    await waitFor(() => expect(api.writePlan).not.toHaveBeenCalled())
+  })
+
+  it('recovers the UI (leaves stream mode) when writePlan rejects', async () => {
+    const api = installApi({
+      writePlan: vi.fn().mockRejectedValue(new Error('disk full'))
+    })
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: /New plan/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'fail write' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate plan' }))
+
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+
+    act(() => emit({ runId: 'run-1', event: { type: 'text', text: '# Plan\n' } }))
+    act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
+
+    // after rejection the app should return to view mode (streaming view gone)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Stop/ })).not.toBeInTheDocument())
+  })
+})
