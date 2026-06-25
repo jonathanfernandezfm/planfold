@@ -44,10 +44,13 @@ describe('Composer', () => {
     expect(onSubmit.mock.calls[0][0].model).toBe('claude-sonnet-4-6')
   })
 
-  it('adds a context folder via the inline popover', async () => {
+  it('adds a context folder via the Radix popover', async () => {
+    const user = userEvent.setup()
     render(<Composer mode="create" onSubmit={vi.fn()} />)
-    fireEvent.click(screen.getByRole('button', { name: /Context/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Add folder…' }))
+    await user.click(screen.getByRole('button', { name: /Context/ }))
+    const addFolder = await screen.findByRole('button', { name: 'Add folder…' })
+    expect(addFolder.closest('.composer-field')).toBeNull()
+    await user.click(addFolder)
     expect(await screen.findByText('/repo/x')).toBeInTheDocument()
   })
 

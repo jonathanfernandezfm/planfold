@@ -5,7 +5,11 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem
+  DropdownMenuItem,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  Textarea
 } from '@ui'
 
 export interface ComposerConfig {
@@ -22,8 +26,6 @@ const MODELS = [
 ]
 const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 const DEFAULTS_KEY = 'planfold.genDefaults'
-
-type Popover = null | 'context'
 
 function modelLabel(id: string): string {
   return MODELS.find((m) => m.id === id)?.label ?? id
@@ -50,8 +52,6 @@ export function Composer({
   const [model, setModel] = useState('claude-opus-4-8')
   const [effort, setEffort] = useState<Effort>('medium')
   const [contextDirs, setContextDirs] = useState<string[]>([])
-  const [popover, setPopover] = useState<Popover>(null)
-  const fieldRef = useRef<HTMLDivElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -69,16 +69,6 @@ export function Composer({
     ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`
   }, [task])
 
-  // close popovers on outside click
-  useEffect(() => {
-    if (!popover) return
-    const onDown = (e: MouseEvent): void => {
-      if (fieldRef.current && !fieldRef.current.contains(e.target as Node)) setPopover(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [popover])
-
   const addDir = async (): Promise<void> => {
     const dir = await window.planfold.pickDirectory()
     if (dir && !contextDirs.includes(dir)) setContextDirs([...contextDirs, dir])
@@ -92,7 +82,6 @@ export function Composer({
     localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ model, effort, contextDirs }))
     onSubmit({ task: trimmed, model, effort, contextDirs })
     setTask('')
-    setPopover(null)
   }
 
   const placeholder = mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
@@ -100,8 +89,8 @@ export function Composer({
 
   return (
     <div className="composer-bar">
-      <div className={'composer-field' + (busy ? ' busy' : '')} ref={fieldRef}>
-        <textarea
+      <div className={'composer-field' + (busy ? ' busy' : '')}>
+        <Textarea
           ref={taRef}
           className="composer-text"
           rows={1}
@@ -147,36 +136,36 @@ export function Composer({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="ctl-wrap">
-              <button
-                type="button"
-                className="ctl"
-                aria-haspopup="menu"
-                aria-expanded={popover === 'context'}
-                onClick={() => setPopover(popover === 'context' ? null : 'context')}
-              >
-                + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
-              </button>
-              {popover === 'context' && (
-                <div className="popover popover-wide" role="menu">
-                  {contextDirs.map((d) => (
-                    <div key={d} className="popover-dir">
-                      <span className="popover-dir-path">{d}</span>
-                      <button type="button" aria-label={`Remove ${d}`} onClick={() => removeDir(d)}>
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className="popover-add" onClick={addDir}>
-                    Add folder…
-                  </button>
-                </div>
-              )}
-            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button type="button" variant="ghost" size="sm" className="ctl">
+                  + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="popover-wide">
+                {contextDirs.map((d) => (
+                  <div key={d} className="popover-dir">
+                    <span className="popover-dir-path">{d}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove ${d}`}
+                      onClick={() => removeDir(d)}
+                    >
+                      ×
+                    </Button>
+                  </div>
+                ))}
+                <Button type="button" variant="ghost" size="sm" className="popover-add" onClick={addDir}>
+                  Add folder…
+                </Button>
+              </PopoverContent>
+            </Popover>
           </div>
-          <button type="button" className="composer-send" disabled={!canSubmit} onClick={submit}>
+          <Button type="button" className="composer-send" disabled={!canSubmit} onClick={submit}>
             {submitLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
