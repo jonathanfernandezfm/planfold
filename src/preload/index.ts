@@ -16,7 +16,13 @@ const api: PlanfoldApi = {
     ipcRenderer.on(IPC.agentEvent, listener)
     return () => ipcRenderer.removeListener(IPC.agentEvent, listener)
   },
-  savePlan: (title, raw) => ipcRenderer.invoke(IPC.savePlan, title, raw)
+  savePlan: (title, raw) => ipcRenderer.invoke(IPC.savePlan, title, raw),
+  pickDirectory: () => ipcRenderer.invoke(IPC.pickDirectory),
+  createPlan: (title) => ipcRenderer.invoke(IPC.createPlan, title),
+  movePlan: (path, folder) => ipcRenderer.invoke(IPC.movePlan, path, folder),
+  renamePlan: (path, title) => ipcRenderer.invoke(IPC.renamePlan, path, title),
+  deletePlan: (path) => ipcRenderer.invoke(IPC.deletePlan, path),
+  createFolder: (folder) => ipcRenderer.invoke(IPC.createFolder, folder)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
