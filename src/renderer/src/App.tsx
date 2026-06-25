@@ -88,6 +88,40 @@ export default function App(): JSX.Element {
     setFolders(fldrs)
   }, [])
 
+  const writeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingWritesRef = useRef<Map<string, string>>(new Map())
+  const flushWrites = useCallback(async (): Promise<void> => {
+    const pending = pendingWritesRef.current
+    if (pending.size === 0) return
+    const writes = [...pending.entries()]
+    pendingWritesRef.current = new Map()
+    await Promise.all(
+      writes.map(([path, content]) => window.planfold.writePlan(path, content))
+    )
+    await refresh()
+  }, [refresh])
+  const scheduleWrite = useCallback(
+    (path: string, content: string): void => {
+      pendingWritesRef.current.set(path, content)
+      if (writeTimerRef.current) clearTimeout(writeTimerRef.current)
+      writeTimerRef.current = setTimeout(() => {
+        writeTimerRef.current = null
+        void flushWrites()
+      }, 400)
+    },
+    [flushWrites]
+  )
+  // flush on unmount so navigating away / closing the window never loses the last edit
+  useEffect(() => {
+    return () => {
+      if (writeTimerRef.current) {
+        clearTimeout(writeTimerRef.current)
+        writeTimerRef.current = null
+        void flushWrites()
+      }
+    }
+  }, [flushWrites])
+
   useEffect(() => {
     window.planfold.getVault().then(async (dir) => {
       setVaultDir(dir)
@@ -143,12 +177,15 @@ export default function App(): JSX.Element {
   }, [])
   const newPlan = (): void => setSelectedPath(null)
 
-  const onChange = async (nextRaw: string): Promise<void> => {
-    if (!selectedPath) return
-    setRaw(nextRaw)
-    await window.planfold.writePlan(selectedPath, nextRaw)
-    await refresh()
-  }
+  const onChange = useCallback(
+    (nextRaw: string): void => {
+      const path = selectedPathRef.current
+      if (!path) return
+      setRaw(nextRaw)
+      scheduleWrite(path, nextRaw)
+    },
+    [scheduleWrite]
+  )
 
   const submitComposer = async (config: ComposerConfig): Promise<void> => {
     const contextDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
@@ -262,11 +299,10 @@ export default function App(): JSX.Element {
     async (path: string, status: string): Promise<void> => {
       const current = await window.planfold.readPlan(path)
       const next = serializePlan(withStatus(parsePlan(current), status))
-      await window.planfold.writePlan(path, next)
-      await refresh()
-      if (selectedPath === path) setRaw(next)
+      if (selectedPathRef.current === path) setRaw(next)
+      scheduleWrite(path, next)
     },
-    [refresh, selectedPath]
+    [scheduleWrite]
   )
   const onNewFolder = useCallback(
     async (name: string): Promise<void> => {
