@@ -4,6 +4,9 @@ import { cn } from './lib/cn'
 
 export const ContextMenu = RC.Root
 export const ContextMenuTrigger = RC.Trigger
+export const ContextMenuSub = RC.Sub
+export const ContextMenuSubTrigger = RC.SubTrigger
+export const ContextMenuSubContent = RC.SubContent
 
 export function ContextMenuContent({
   className,
@@ -48,4 +51,21 @@ export function ContextMenuSeparator({
   ...props
 }: React.ComponentPropsWithoutRef<typeof RC.Separator>): JSX.Element {
   return <RC.Separator className={cn('my-1 h-px bg-line', className)} {...props} />
+}
+
+export function ContextMenuSubPanel({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof RC.SubContent>): JSX.Element {
+  return (
+    <RC.Portal>
+      <RC.SubContent
+        className={cn(
+          'z-50 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[0_14px_36px_rgba(30,27,23,0.18)]',
+          className
+        )}
+        {...props}
+      />
+    </RC.Portal>
+  )
 }

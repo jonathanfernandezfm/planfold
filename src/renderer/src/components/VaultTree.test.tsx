@@ -1,11 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
 
 const entries: VaultEntry[] = [
   { path: '/v/Portal/auth.md', relPath: 'Portal/auth.md', folder: 'Portal', title: 'Auth', status: 'doing' },
   { path: '/v/loose.md', relPath: 'loose.md', folder: '', title: 'Loose', status: 'todo' }
+]
+const nestedEntries: VaultEntry[] = [
+  ...entries,
+  {
+    path: '/v/Portal/API/routes.md',
+    relPath: 'Portal/API/routes.md',
+    folder: 'Portal/API',
+    title: 'Routes',
+    status: 'done'
+  }
 ]
 const noop = (): void => {}
 const base = {
@@ -45,17 +56,27 @@ describe('VaultTree', () => {
   it('opens a context menu on right-click and deletes', () => {
     const onDelete = vi.fn()
     render(<VaultTree {...base} onDelete={onDelete} />)
-    fireEvent.contextMenu(screen.getByText('Loose'))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith('/v/loose.md')
   })
 
   it('deletes a folder via folder right-click', () => {
     const onDeleteFolder = vi.fn()
     render(<VaultTree {...base} onDeleteFolder={onDeleteFolder} />)
-    fireEvent.contextMenu(screen.getByText('Empty'))
-    fireEvent.click(screen.getByRole('button', { name: 'Delete folder' }))
+    fireEvent.contextMenu(screen.getByText('Empty').closest('.folder-group')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete folder' }))
     expect(onDeleteFolder).toHaveBeenCalledWith('Empty')
+  })
+
+  it('moves a plan via the context menu submenu', async () => {
+    const user = userEvent.setup()
+    const onMove = vi.fn()
+    render(<VaultTree {...base} onMove={onMove} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    await user.hover(await screen.findByRole('menuitem', { name: 'Move to' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Portal' }))
+    expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
   })
 
   it('moves a plan via drag-and-drop onto a folder', () => {
@@ -65,6 +86,24 @@ describe('VaultTree', () => {
     fireEvent.dragStart(screen.getByText('Loose').closest('.trow')!, { dataTransfer: dt })
     fireEvent.drop(screen.getByText('Portal').closest('.folder')!, { dataTransfer: dt })
     expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
+  })
+
+  it('preserves nested folder rendering, recursive counts, and nested collapse state', () => {
+    render(
+      <VaultTree
+        {...base}
+        entries={nestedEntries}
+        folders={['Empty', 'Portal', 'Portal/API']}
+      />
+    )
+
+    expect(screen.getByText('API')).toBeInTheDocument()
+    expect(screen.getByText('Routes')).toBeInTheDocument()
+    expect(screen.getByText('Portal').closest('.folder')?.querySelector('.folder-count')).toHaveTextContent('2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle API' }))
+    expect(screen.queryByText('Routes')).not.toBeInTheDocument()
+    expect(localStorage.getItem('planfold.collapsedFolders')).toContain('Portal/API')
   })
 
   it('creates a new folder', () => {

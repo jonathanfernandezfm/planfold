@@ -34,7 +34,8 @@ export async function listPlans(vaultDir: string): Promise<VaultEntry[]> {
     const raw = await fs.readFile(file, 'utf8')
     const { meta, blocks } = parsePlan(raw)
     const relPath = relative(vaultDir, file).split(sep).join('/')
-    const folder = relPath.includes('/') ? relPath.split('/')[0] : ''
+    const parts = relPath.split('/')
+    const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
     entries.push({ path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status })
   }
   return entries.sort((a, b) => a.relPath.localeCompare(b.relPath))
@@ -146,17 +147,26 @@ export async function createFolder(vaultDir: string, folder: string): Promise<vo
   await fs.mkdir(dir, { recursive: true })
 }
 
-export async function listFolders(vaultDir: string): Promise<string[]> {
-  const entries = await fs.readdir(vaultDir, { withFileTypes: true })
-  return entries
-    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
-    .map((e) => e.name)
-    .sort((a, b) => a.localeCompare(b))
+async function walkFolders(dir: string, vaultDir: string, out: string[]): Promise<void> {
+  const entries = await fs.readdir(dir, { withFileTypes: true })
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+    const full = join(dir, entry.name)
+    const rel = relative(vaultDir, full).split(sep).join('/')
+    out.push(rel)
+    await walkFolders(full, vaultDir, out)
+  }
 }
 
-export async function renameFolder(vaultDir: string, folder: string, newName: string): Promise<void> {
+export async function listFolders(vaultDir: string): Promise<string[]> {
+  const result: string[] = []
+  await walkFolders(vaultDir, vaultDir, result)
+  return result.sort((a, b) => a.localeCompare(b))
+}
+
+export async function renameFolder(vaultDir: string, folder: string, newLeafName: string): Promise<void> {
   const src = join(vaultDir, folder)
-  const dest = join(vaultDir, newName)
+  const dest = join(dirname(src), newLeafName)
   assertInsideVault(vaultDir, src)
   assertInsideVault(vaultDir, dest)
   await fs.rename(src, dest)

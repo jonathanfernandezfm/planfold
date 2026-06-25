@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
+import {
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubPanel,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+  TextField
+} from '@ui'
 
 interface Props {
   entries: VaultEntry[]
@@ -14,7 +29,15 @@ interface Props {
   onDeleteFolder: (folder: string) => void
 }
 
+interface FolderNode {
+  name: string
+  path: string
+  children: FolderNode[]
+  entries: VaultEntry[]
+}
+
 type Menu = { kind: 'plan'; path: string; title: string; folder: string } | { kind: 'folder'; folder: string }
+
 const COLLAPSE_KEY = 'planfold.collapsedFolders'
 
 function loadCollapsed(): Set<string> {
@@ -25,34 +48,55 @@ function loadCollapsed(): Set<string> {
   }
 }
 
+function buildFolderTree(folders: string[], entries: VaultEntry[]): { roots: FolderNode[]; rootEntries: VaultEntry[] } {
+  const nodeMap = new Map<string, FolderNode>()
+  for (const folder of folders) {
+    const parts = folder.split('/')
+    nodeMap.set(folder, { name: parts[parts.length - 1], path: folder, children: [], entries: [] })
+  }
+  for (const entry of entries) {
+    if (!entry.folder) continue
+    nodeMap.get(entry.folder)?.entries.push(entry)
+  }
+  const roots: FolderNode[] = []
+  for (const [path, node] of nodeMap) {
+    const parts = path.split('/')
+    if (parts.length === 1) {
+      roots.push(node)
+    } else {
+      const parentPath = parts.slice(0, -1).join('/')
+      const parent = nodeMap.get(parentPath)
+      if (parent) parent.children.push(node)
+      else roots.push(node)
+    }
+  }
+  const sortNodes = (nodes: FolderNode[]): void => {
+    nodes.sort((a, b) => a.name.localeCompare(b.name))
+    nodes.forEach((n) => sortNodes(n.children))
+  }
+  sortNodes(roots)
+  return { roots, rootEntries: entries.filter((e) => !e.folder) }
+}
+
+function countEntries(node: FolderNode): number {
+  return node.entries.length + node.children.reduce((s, c) => s + countEntries(c), 0)
+}
+
 export function VaultTree(props: Props): JSX.Element {
   const { entries, folders, selectedPath, onSelect, onMove, onRename, onDelete, onNewFolder, onRenameFolder, onDeleteFolder } = props
-  const [menu, setMenu] = useState<{ x: number; y: number; target: Menu } | null>(null)
   const [renaming, setRenaming] = useState<Menu | null>(null)
   const [renameText, setRenameText] = useState('')
   const [newFolder, setNewFolder] = useState(false)
   const [newFolderText, setNewFolderText] = useState('')
+  const [newSubfolder, setNewSubfolder] = useState<string | null>(null)
+  const [newSubfolderText, setNewSubfolderText] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]))
   }, [collapsed])
 
-  useEffect(() => {
-    if (!menu) return
-    const close = (): void => setMenu(null)
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [menu])
-
-  const root = entries.filter((e) => e.folder === '')
-  const byFolder = new Map<string, VaultEntry[]>()
-  for (const e of entries) {
-    if (!e.folder) continue
-    const list = byFolder.get(e.folder) ?? []
-    list.push(e)
-    byFolder.set(e.folder, list)
-  }
+  const { roots, rootEntries } = buildFolderTree(folders, entries)
 
   const toggle = (folder: string): void =>
     setCollapsed((prev) => {
@@ -62,11 +106,6 @@ export function VaultTree(props: Props): JSX.Element {
       return next
     })
 
-  const openMenu = (e: React.MouseEvent, target: Menu): void => {
-    e.preventDefault()
-    e.stopPropagation()
-    setMenu({ x: e.clientX, y: e.clientY, target })
-  }
   const allowDrop = (ev: React.DragEvent): void => ev.preventDefault()
   const dropTo = (folder: string) => (ev: React.DragEvent): void => {
     ev.preventDefault()
@@ -82,21 +121,26 @@ export function VaultTree(props: Props): JSX.Element {
     setRenaming(null)
   }
   const startRename = (target: Menu): void => {
-    setMenu(null)
     setRenaming(target)
-    setRenameText(target.kind === 'plan' ? target.title : target.folder)
+    const text = target.kind === 'plan' ? target.title : (target.folder.split('/').pop() ?? target.folder)
+    setRenameText(text)
   }
   const commitNewFolder = (): void => {
     if (newFolderText.trim()) onNewFolder(newFolderText.trim())
     setNewFolder(false)
     setNewFolderText('')
   }
+  const commitNewSubfolder = (): void => {
+    if (newSubfolder && newSubfolderText.trim()) onNewFolder(`${newSubfolder}/${newSubfolderText.trim()}`)
+    setNewSubfolder(null)
+    setNewSubfolderText('')
+  }
 
   const renderRow = (e: VaultEntry): JSX.Element => {
     if (renaming?.kind === 'plan' && renaming.path === e.path) {
       return (
         <div key={e.path} className="trow">
-          <input
+          <TextField
             className="rename-input"
             autoFocus
             value={renameText}
@@ -111,71 +155,195 @@ export function VaultTree(props: Props): JSX.Element {
       )
     }
     const target: Menu = { kind: 'plan', path: e.path, title: e.title, folder: e.folder }
+    let moveHandled = false
+    const movePlan = (folder: string): void => {
+      if (moveHandled) return
+      moveHandled = true
+      onMove(e.path, folder)
+      window.setTimeout(() => {
+        moveHandled = false
+      }, 0)
+    }
     return (
-      <div
-        key={e.path}
-        className={'trow' + (e.path === selectedPath ? ' on' : '')}
-        draggable
-        onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
-        onContextMenu={(ev) => openMenu(ev, target)}
-      >
-        <button type="button" className="trow-main" onClick={() => onSelect(e.path)}>
-          <span className="name">{e.title}</span>
-          <span className={'rstat ' + e.status}>{e.status}</span>
-        </button>
-        <button type="button" className="trow-more" aria-label={`Actions for ${e.title}`} onClick={(ev) => openMenu(ev, target)}>
-          ⋯
-        </button>
-      </div>
+      <ContextMenu key={e.path}>
+        <ContextMenuTrigger asChild>
+          <div
+            className={'trow' + (e.path === selectedPath ? ' on' : '')}
+            draggable
+            onDragStart={(ev) => ev.dataTransfer.setData('text/plain', e.path)}
+            onContextMenu={(ev) => ev.stopPropagation()}
+          >
+            <Button type="button" variant="ghost" className="trow-main" onClick={() => onSelect(e.path)}>
+              <span className="name">{e.title}</span>
+              <span className={'rstat ' + e.status}>{e.status}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="trow-more"
+              aria-label={`Actions for ${e.title}`}
+              onClick={(ev) => {
+                ev.preventDefault()
+                ev.currentTarget.dispatchEvent(
+                  new MouseEvent('contextmenu', {
+                    bubbles: true,
+                    cancelable: true,
+                    clientX: ev.clientX,
+                    clientY: ev.clientY
+                  })
+                )
+              }}
+            >
+              ⋯
+            </Button>
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger className="menu-sub-label">Move to</ContextMenuSubTrigger>
+            <ContextMenuSubPanel>
+              <ContextMenuItem
+                onClick={() => movePlan('')}
+                onSelect={() => movePlan('')}
+              >
+                Root
+              </ContextMenuItem>
+              {folders
+                .filter((f) => f !== e.folder)
+                .map((f) => (
+                  <ContextMenuItem
+                    key={f}
+                    onClick={() => movePlan(f)}
+                    onSelect={() => movePlan(f)}
+                  >
+                    {f}
+                  </ContextMenuItem>
+                ))}
+            </ContextMenuSubPanel>
+          </ContextMenuSub>
+          <ContextMenuSeparator />
+          <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
+            Delete
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    )
+  }
+
+  const renderFolder = (node: FolderNode): JSX.Element => {
+    const isCollapsed = collapsed.has(node.path)
+    const folderMenuTarget: Menu = { kind: 'folder', folder: node.path }
+    let folderActionHandled = false
+    const runFolderAction = (action: () => void): void => {
+      if (folderActionHandled) return
+      folderActionHandled = true
+      action()
+      window.setTimeout(() => {
+        folderActionHandled = false
+      }, 0)
+    }
+    const startNewSubfolder = (): void => {
+      setCollapsed((prev) => {
+        const next = new Set(prev)
+        next.delete(node.path)
+        return next
+      })
+      setNewSubfolder(node.path)
+    }
+
+    if (renaming?.kind === 'folder' && renaming.folder === node.path) {
+      return (
+        <TextField
+          key={node.path}
+          className="rename-input folder-rename"
+          autoFocus
+          value={renameText}
+          onChange={(ev) => setRenameText(ev.target.value)}
+          onBlur={commitRename}
+          onKeyDown={(ev) => {
+            if (ev.key === 'Enter') commitRename()
+            if (ev.key === 'Escape') setRenaming(null)
+          }}
+        />
+      )
+    }
+
+    return (
+      <ContextMenu key={node.path}>
+        <ContextMenuTrigger asChild>
+          <div className="folder-group" onContextMenu={(ev) => ev.stopPropagation()}>
+            <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
+              <div className="trow folder" onDragOver={allowDrop} onDrop={dropTo(node.path)}>
+                <CollapsibleTrigger asChild>
+                  <Button type="button" variant="ghost" className="folder-toggle" aria-label={`Toggle ${node.name}`}>
+                    <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
+                    <span className="name">{node.name}</span>
+                  </Button>
+                </CollapsibleTrigger>
+                <span className="folder-count">{countEntries(node) || ''}</span>
+              </div>
+              <CollapsibleContent className="children">
+                {node.entries.map(renderRow)}
+                {node.children.map(renderFolder)}
+                {newSubfolder === node.path && (
+                  <TextField
+                    className="rename-input"
+                    autoFocus
+                    placeholder="Subfolder name"
+                    value={newSubfolderText}
+                    onChange={(e) => setNewSubfolderText(e.target.value)}
+                    onBlur={commitNewSubfolder}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') commitNewSubfolder()
+                      if (e.key === 'Escape') {
+                        setNewSubfolder(null)
+                        setNewSubfolderText('')
+                      }
+                    }}
+                  />
+                )}
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem
+            onClick={() => runFolderAction(() => startRename(folderMenuTarget))}
+            onSelect={() => runFolderAction(() => startRename(folderMenuTarget))}
+          >
+            Rename folder
+          </ContextMenuItem>
+          <ContextMenuItem
+            onClick={() => runFolderAction(startNewSubfolder)}
+            onSelect={() => runFolderAction(startNewSubfolder)}
+          >
+            New subfolder
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            danger
+            onClick={() => runFolderAction(() => onDeleteFolder(node.path))}
+            onSelect={() => runFolderAction(() => onDeleteFolder(node.path))}
+          >
+            Delete folder
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
     )
   }
 
   return (
     <nav className="tree">
       <div className="tree-root" onDragOver={allowDrop} onDrop={dropTo('')}>
-        {root.map(renderRow)}
+        {rootEntries.map(renderRow)}
       </div>
 
-      {folders.map((folder) => {
-        const items = byFolder.get(folder) ?? []
-        const isCollapsed = collapsed.has(folder)
-        if (renaming?.kind === 'folder' && renaming.folder === folder) {
-          return (
-            <input
-              key={folder}
-              className="rename-input folder-rename"
-              autoFocus
-              value={renameText}
-              onChange={(ev) => setRenameText(ev.target.value)}
-              onBlur={commitRename}
-              onKeyDown={(ev) => {
-                if (ev.key === 'Enter') commitRename()
-                if (ev.key === 'Escape') setRenaming(null)
-              }}
-            />
-          )
-        }
-        return (
-          <div key={folder} className="folder-group">
-            <div
-              className="trow folder"
-              onDragOver={allowDrop}
-              onDrop={dropTo(folder)}
-              onContextMenu={(ev) => openMenu(ev, { kind: 'folder', folder })}
-            >
-              <button type="button" className="folder-toggle" aria-label={`Toggle ${folder}`} onClick={() => toggle(folder)}>
-                <span className={'chev' + (isCollapsed ? ' closed' : '')}>▾</span>
-                <span className="name">{folder}</span>
-              </button>
-              <span className="folder-count">{items.length || ''}</span>
-            </div>
-            {!isCollapsed && <div className="children">{items.map(renderRow)}</div>}
-          </div>
-        )
-      })}
+      {roots.map(renderFolder)}
 
       {newFolder ? (
-        <input
+        <TextField
           className="rename-input"
           autoFocus
           placeholder="Folder name"
@@ -188,46 +356,9 @@ export function VaultTree(props: Props): JSX.Element {
           }}
         />
       ) : (
-        <button type="button" className="newfolder" onClick={() => setNewFolder(true)}>
+        <Button type="button" variant="ghost" className="newfolder" onClick={() => setNewFolder(true)}>
           + New folder
-        </button>
-      )}
-
-      {menu && (
-        <div className="ctxmenu" style={{ left: menu.x, top: menu.y }} role="menu" onMouseDown={(e) => e.stopPropagation()}>
-          {menu.target.kind === 'plan' ? (
-            <>
-              <button type="button" onClick={() => startRename(menu.target)}>
-                Rename
-              </button>
-              <div className="menu-sub">
-                <span className="menu-sub-label">Move to</span>
-                <button type="button" onClick={() => { onMove((menu.target as { path: string }).path, ''); setMenu(null) }}>
-                  Root
-                </button>
-                {folders
-                  .filter((f) => f !== (menu.target as { folder: string }).folder)
-                  .map((f) => (
-                    <button key={f} type="button" onClick={() => { onMove((menu.target as { path: string }).path, f); setMenu(null) }}>
-                      {f}
-                    </button>
-                  ))}
-              </div>
-              <button type="button" className="menu-danger" onClick={() => { onDelete((menu.target as { path: string }).path); setMenu(null) }}>
-                Delete
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={() => startRename(menu.target)}>
-                Rename folder
-              </button>
-              <button type="button" className="menu-danger" onClick={() => { onDeleteFolder((menu.target as { folder: string }).folder); setMenu(null) }}>
-                Delete folder
-              </button>
-            </>
-          )}
-        </div>
+        </Button>
       )}
     </nav>
   )

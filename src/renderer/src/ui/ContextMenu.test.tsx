@@ -5,7 +5,10 @@ import {
   ContextMenu,
   ContextMenuTrigger,
   ContextMenuContent,
-  ContextMenuItem
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubTrigger,
+  ContextMenuSubPanel
 } from './ContextMenu'
 
 describe('ContextMenu', () => {
@@ -44,5 +47,11 @@ describe('ContextMenu', () => {
     expect((await screen.findByRole('menuitem', { name: 'Delete' })).className).toContain(
       'text-[#a23b3b]'
     )
+  })
+
+  it('exports submenu primitives', () => {
+    expect(ContextMenuSub).toBeDefined()
+    expect(ContextMenuSubTrigger).toBeDefined()
+    expect(ContextMenuSubPanel).toBeDefined()
   })
 })
