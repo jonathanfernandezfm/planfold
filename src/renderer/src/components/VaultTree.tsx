@@ -192,7 +192,6 @@ export function VaultTree(props: Props): JSX.Element {
             <Button type="button" variant="ghost" className="trow-main" onClick={() => onSelect(e.path)}>
               <Page className="row-icon" width={15} height={15} aria-hidden />
               <span className="name">{e.title}</span>
-              <span className={'rstat ' + e.status}>{e.status}</span>
             </Button>
             <Button
               type="button"
@@ -214,6 +213,7 @@ export function VaultTree(props: Props): JSX.Element {
             >
               <MoreHoriz width={16} height={16} aria-hidden />
             </Button>
+            <span className={'rstat ' + e.status} aria-label={e.status} />
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent>

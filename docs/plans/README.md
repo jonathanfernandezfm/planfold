@@ -15,7 +15,7 @@ before trusting the "Current state" sections.
 |------|-------|----------|--------|------------|--------|
 | 001  | Add hover states to "+ New plan" / "+ New folder" | P3 | S | — | DONE |
 | 002  | Add dark mode theme support | P2 | M | — | DONE |
-| 003  | Select-to-improve: floating "Ask AI" popup on selection | P2 | M | — | TODO |
+| 003  | Select-to-improve: floating "Ask AI" popup on selection | P2 | M | — | DONE |
 | 004  | Section hover: top-right "Ask AI" button on every block | P2 | M | 003 | TODO |
 | 005  | Settings + Help icon buttons pinned to nav rail bottom | P3 | S | — | DONE |
 | 006  | Change a plan's status from the navigation tree | P2 | S | — | DONE |

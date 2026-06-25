@@ -48,8 +48,8 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
 .brand .dot { width:9px; height:9px; border-radius:3px; background:var(--accent); }
 
 .name { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.rstat { display:inline-flex; align-items:center; gap:5px; font-size:10.5px; font-weight:500; }
-.rstat::before { content:""; width:6px; height:6px; border-radius:50%; }
+.rstat { display:inline-flex; align-items:center; flex-shrink:0; padding-right:2px; }
+.rstat::before { content:""; width:9px; height:9px; border-radius:50%; }
 .rstat.todo { color:var(--ink-soft); } .rstat.todo::before { background:var(--todo); }
 .rstat.doing { color:var(--rstat-doing-text); } .rstat.doing::before { background:var(--doing); }
 .rstat.done { color:var(--rstat-done-text); } .rstat.done::before { background:var(--done); }
@@ -203,7 +203,7 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
   font-size:13px; color:var(--ink); background:none; border:none; width:100%; text-align:left;
   cursor:pointer; font-family:var(--ui); transition:background .12s; }
 .trow:hover { background:var(--hover-bg); }
-.trow.on { background:var(--accent-soft); box-shadow:inset 2px 0 0 var(--accent); }
+.trow.on { background:var(--accent-soft); }
 .trow.on .name { color:var(--accent); font-weight:500; }
 .trow.folder { font-weight:600; cursor:default; }
 
@@ -279,3 +279,27 @@ html[data-theme="dark"] {
   --color-foreground:#EAE5DC; --color-border:#302C27;
   --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
 }
+
+/* ask-AI: floating selection trigger + popup */
+.sel-ask { z-index:40; }
+.sel-ask-btn,
+.block-ask-btn {
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:var(--ui); font-size:12px; line-height:1;
+  color:#fff; background:var(--accent);
+  border:none; border-radius:8px; padding:6px 8px;
+  cursor:pointer; box-shadow:0 6px 18px rgba(91,83,224,.30);
+  transition:transform .05s ease, opacity .12s ease;
+}
+.sel-ask-btn:hover,
+.block-ask-btn:hover { transform:translateY(-1px); }
+
+.askai-pop { min-width:280px; gap:8px; padding:10px; }
+.askai-input {
+  width:100%; resize:none; font-family:var(--ui); font-size:13px;
+  line-height:1.4; border:1px solid var(--line); border-radius:8px;
+  padding:7px 9px; background:#fff; outline:none;
+}
+.askai-input:focus { border-color:#cfc9f4; box-shadow:0 0 0 3px rgba(91,83,224,.10); }
+.askai-presets { display:flex; flex-wrap:wrap; gap:4px; }
+.askai-actions { display:flex; justify-content:flex-end; }

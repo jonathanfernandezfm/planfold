@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
+import type { Effort } from '@shared/agent'
 import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
@@ -17,6 +18,34 @@ function deriveTitle(task: string): string {
 function loadRailWidth(): number {
   const v = Number(localStorage.getItem('planfold.railWidth'))
   return v >= 180 && v <= 480 ? v : 256
+}
+
+function loadGenDefaults(): { model: string; effort: Effort; contextDirs: string[] } {
+  try {
+    const d = JSON.parse(localStorage.getItem('planfold.genDefaults') ?? '') as Partial<{
+      model: string
+      effort: Effort
+      contextDirs: string[]
+    }>
+    return {
+      model: d.model ?? 'claude-opus-4-8',
+      effort: d.effort ?? 'medium',
+      contextDirs: d.contextDirs ?? []
+    }
+  } catch {
+    return { model: 'claude-opus-4-8', effort: 'medium', contextDirs: [] }
+  }
+}
+
+function buildScopedTask(instruction: string, focus: string): string {
+  return [
+    instruction,
+    '',
+    'Apply this change ONLY to the following excerpt from the plan. Leave the rest of the plan unchanged. Output the full updated plan.',
+    '',
+    '--- EXCERPT TO CHANGE ---',
+    focus
+  ].join('\n')
 }
 
 export default function App(): JSX.Element {
@@ -124,6 +153,26 @@ export default function App(): JSX.Element {
     gen.cancel()
     setGeneratingPath(null)
     setReviseFallback('')
+  }
+
+  const askAi = async (instruction: string, focus: string): Promise<void> => {
+    if (!selectedPath) return
+    if (generatingPath !== null) return
+    const trimmed = instruction.trim()
+    if (!trimmed) return
+    const d = loadGenDefaults()
+    const contextDirs = d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
+    setStreamModel(d.model)
+    setReviseFallback(raw)
+    setGeneratingPath(selectedPath)
+    await gen.start({
+      task: buildScopedTask(trimmed, focus),
+      mode: 'revise',
+      currentPlan: raw,
+      model: d.model,
+      effort: d.effort,
+      contextDirs
+    })
   }
 
   const syncPaths = (oldP: string, newP: string): void => {
@@ -268,7 +317,7 @@ export default function App(): JSX.Element {
               onCancel={stopGeneration}
             />
           ) : selectedPath ? (
-            <PlanDocument raw={raw} onChange={onChange} />
+            <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
           ) : (
             <div className="welcome">Describe a task below to start a new plan.</div>
           )}

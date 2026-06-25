@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import {
   parsePlan,
   serializePlan,
@@ -12,17 +12,21 @@ import { ProseEditable } from './blocks/ProseEditable'
 import { ForkBlock } from './blocks/ForkBlock'
 import { TaskList } from './blocks/TaskList'
 import { DiagramBlock } from './blocks/DiagramBlock'
+import { SelectionAsk } from './SelectionAsk'
 
 export function PlanDocument({
   raw,
   onChange,
-  editable = true
+  editable = true,
+  onAskAi
 }: {
   raw: string
   onChange: (nextRaw: string) => void | Promise<void>
   editable?: boolean
+  onAskAi?: (instruction: string, focus: string) => void
 }): JSX.Element {
   const doc = useMemo(() => parsePlan(raw), [raw])
+  const docRef = useRef<HTMLElement>(null)
 
   const selectFork = (index: number, optionId: string): void | Promise<void> =>
     onChange(serializePlan(withForkSelection(doc, index, optionId)))
@@ -32,31 +36,34 @@ export function PlanDocument({
     onChange(serializePlan(withProseEdit(doc, index, markdown)))
 
   return (
-    <article className="doc">
-      {doc.blocks.map((block, i) => {
-        switch (block.kind) {
-          case 'prose':
-            return editable ? (
-              <ProseEditable key={i} markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
-            ) : (
-              <Prose key={i} markdown={block.markdown} />
-            )
-          case 'fork':
-            return (
-              <ForkBlock
-                key={i}
-                question={block.question}
-                options={block.options}
-                why={block.why}
-                onSelect={(id) => selectFork(i, id)}
-              />
-            )
-          case 'tasks':
-            return <TaskList key={i} items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
-          case 'diagram':
-            return <DiagramBlock key={i} diagramKind={block.diagramKind} source={block.source} />
-        }
-      })}
-    </article>
+    <>
+      <article className="doc" ref={docRef}>
+        {doc.blocks.map((block, i) => {
+          switch (block.kind) {
+            case 'prose':
+              return editable ? (
+                <ProseEditable key={i} markdown={block.markdown} onEdit={(md) => editProse(i, md)} />
+              ) : (
+                <Prose key={i} markdown={block.markdown} />
+              )
+            case 'fork':
+              return (
+                <ForkBlock
+                  key={i}
+                  question={block.question}
+                  options={block.options}
+                  why={block.why}
+                  onSelect={(id) => selectFork(i, id)}
+                />
+              )
+            case 'tasks':
+              return <TaskList key={i} items={block.items} onToggle={(j, next) => toggleTask(i, j, next)} />
+            case 'diagram':
+              return <DiagramBlock key={i} diagramKind={block.diagramKind} source={block.source} />
+          }
+        })}
+      </article>
+      {onAskAi && <SelectionAsk containerRef={docRef} onAsk={onAskAi} />}
+    </>
   )
 }
