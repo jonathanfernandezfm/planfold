@@ -1,10 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   --paper:#FCFBF9; --ink:#1E1B17; --ink-soft:#6B655C; --line:#EAE6DE;
   --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
   --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
-  --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  --ui:'Hanken Grotesk',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
 }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui); }
