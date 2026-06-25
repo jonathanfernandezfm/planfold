@@ -35,4 +35,15 @@ describe('Button', () => {
     render(<Button>Open</Button>)
     expect(screen.getByRole('button', { name: 'Open' }).className).toContain('cursor-pointer')
   })
+
+  it('supports Radix asChild composition', () => {
+    render(
+      <Button asChild>
+        <a href="#plan">Open plan</a>
+      </Button>
+    )
+    const link = screen.getByRole('link', { name: 'Open plan' })
+    expect(link).toHaveAttribute('href', '#plan')
+    expect(link.className).toContain('inline-flex')
+  })
 })

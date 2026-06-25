@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { Primitive } from '@radix-ui/react-primitive'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from './lib/cn'
 
@@ -13,7 +14,8 @@ const button = cva(
       },
       size: {
         sm: 'px-3 py-1 text-xs',
-        md: 'px-4 py-2 text-[13px]'
+        md: 'px-4 py-2 text-[13px]',
+        icon: 'h-7 w-7 p-0 text-[13px]'
       }
     },
     defaultVariants: { variant: 'primary', size: 'md' }
@@ -21,14 +23,19 @@ const button = cva(
 )
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends React.ComponentPropsWithoutRef<typeof Primitive.button>,
     VariantProps<typeof button> {}
 
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+export const Button = forwardRef<React.ElementRef<typeof Primitive.button>, ButtonProps>(function Button(
   { className, variant, size, type = 'button', ...props },
   ref
 ) {
   return (
-    <button ref={ref} type={type} className={cn(button({ variant, size }), className)} {...props} />
+    <Primitive.button
+      ref={ref}
+      type={type}
+      className={cn(button({ variant, size }), className)}
+      {...props}
+    />
   )
 })
