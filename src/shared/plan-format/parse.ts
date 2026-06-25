@@ -19,6 +19,7 @@ function parseFrontmatter(raw: string): { data: Record<string, unknown>; content
 
 const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
 const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
+const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
@@ -64,6 +65,7 @@ export function parseBlocks(body: string): Block[] {
     const line = lines[i]
     const fork = FORK_OPEN.exec(line)
     const diagram = DIAGRAM_OPEN.exec(line)
+    const callout = CALLOUT_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -94,6 +96,17 @@ export function parseBlocks(body: string): Block[] {
         kind: 'diagram',
         diagramKind: attrs.kind ?? 'flow',
         source: src.join('\n').trim()
+      })
+    } else if (callout) {
+      flushProse()
+      const attrs = parseAttrs(callout[1])
+      const body: string[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) body.push(lines[i])
+      blocks.push({
+        kind: 'callout',
+        calloutKind: attrs.kind ?? 'note',
+        markdown: body.join('\n').trim()
       })
     } else if (TASK_LINE.test(line)) {
       flushProse()

@@ -52,6 +52,20 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a callout block with kind and markdown body', () => {
+    const body = ':::callout{kind=warning}\n**Heads up:** clear the cache.\n:::'
+    expect(parseBlocks(body)).toEqual([
+      { kind: 'callout', calloutKind: 'warning', markdown: '**Heads up:** clear the cache.' }
+    ])
+  })
+
+  it('defaults a callout with no attributes to kind=note', () => {
+    const body = ':::callout\nJust a note.\n:::'
+    expect(parseBlocks(body)).toEqual([
+      { kind: 'callout', calloutKind: 'note', markdown: 'Just a note.' }
+    ])
+  })
+
   it('parses a contiguous task list with three statuses', () => {
     const body = '- [x] done one\n- [/] doing two\n- [ ] todo three'
     expect(parseBlocks(body)).toEqual([

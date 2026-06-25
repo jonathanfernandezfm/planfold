@@ -32,6 +32,13 @@ Then write the plan using these constructs:
 Input -> Transformer\* -> Output
 :::
 
+- For a note, warning, risk, or tip, use a callout block. `kind` is one of
+  `note` | `warning` | `risk` | `tip` (defaults to `note`). The body is Markdown:
+
+:::callout{kind=warning}
+**Heads up:** clear the singleton cache before deploy, or stale tokens persist.
+:::
+
 - For concrete steps, use a task list. Use [ ] for todo, [/] for in-progress, [x] for done:
 
 - [ ] First step

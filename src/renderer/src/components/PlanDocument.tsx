@@ -13,6 +13,7 @@ import { ProseEditable } from './blocks/ProseEditable'
 import { ForkBlock } from './blocks/ForkBlock'
 import { TaskList } from './blocks/TaskList'
 import { DiagramBlock } from './blocks/DiagramBlock'
+import { CalloutBlock } from './blocks/CalloutBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
 
@@ -91,6 +92,8 @@ export function PlanDocument({
                 return <TaskList items={block.items} onToggle={taskCallbacks[i]} />
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
+              case 'callout':
+                return <CalloutBlock calloutKind={block.calloutKind} markdown={block.markdown} />
             }
           })()
           return (

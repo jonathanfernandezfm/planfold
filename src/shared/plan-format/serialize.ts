@@ -22,6 +22,12 @@ export function serializeBlock(block: Block): string {
     }
     case 'diagram':
       return [`:::diagram{kind=${block.diagramKind}}`, block.source, ':::'].join('\n')
+    case 'callout':
+      return [
+        `:::callout{kind=${block.calloutKind}}`,
+        block.markdown.trim(),
+        ':::'
+      ].join('\n')
     case 'tasks':
       return block.items
         .map((it) => {

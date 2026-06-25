@@ -40,6 +40,17 @@ describe('serializeBlock', () => {
     const block: Block = { kind: 'diagram', diagramKind: 'flow', source: 'A -> B' }
     expect(serializeBlock(block)).toBe(':::diagram{kind=flow}\nA -> B\n:::')
   })
+
+  it('serializes a callout', () => {
+    const block: Block = {
+      kind: 'callout',
+      calloutKind: 'warning',
+      markdown: '**Heads up:** clear the cache.'
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::callout{kind=warning}', '**Heads up:** clear the cache.', ':::'].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

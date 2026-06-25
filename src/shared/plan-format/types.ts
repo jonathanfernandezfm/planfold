@@ -25,6 +25,7 @@ export type Block =
   | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
   | { kind: 'diagram'; diagramKind: string; source: string }
   | { kind: 'tasks'; items: TaskItem[] }
+  | { kind: 'callout'; calloutKind: string; markdown: string }
 
 export interface PlanDoc {
   meta: PlanMeta
