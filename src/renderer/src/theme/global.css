@@ -5,6 +5,27 @@
   --card:#FFFFFF; --accent:#5B53E0; --accent-soft:#EEEDFB;
   --doing:#E9A23B; --done:#4CA06A; --todo:#9A948A;
   --ui:'Inter',system-ui,sans-serif; --read:'Newsreader',Georgia,serif; --mono:'JetBrains Mono',monospace;
+  /* Secondary surface tokens */
+  --rail-bg:#FAF8F4; --subtle-bg:#FBFAF7; --hover-bg:#F1EEE8;
+  --code-bg:#F4F2ED; --typing-bg:#F6F4EF;
+  /* AI/thinking display */
+  --thinking-bg:#FBFAFF; --thinking-border:#E7E4F4; --thinking-text:#4a4660;
+  --ia-text:#46413a;
+  /* Prose and status text */
+  --prose-body:#2A2620; --rstat-doing-text:#9a6a12; --rstat-done-text:#3f7a57;
+  /* Accent variants */
+  --focus-border:#cfc9f4; --accent-ring:#ddd9f6; --accent-text:#37327a; --accent-deep:#2c2895;
+  /* State-specific */
+  --doing-soft:#FBEAC9;
+  /* Danger */
+  --danger-border:#eccaca; --danger-bg:#fdf5f5; --danger-text:#a23b3b;
+  /* Transparent paper (for gradient fade) */
+  --paper-transparent:rgba(252,251,249,0);
+  /* Shadows */
+  --shadow-composer:0 6px 22px rgba(30,27,23,.06);
+  --shadow-composer-focus:0 10px 30px rgba(91,83,224,.12);
+  --shadow-popover:0 14px 36px rgba(30,27,23,0.16);
+  --shadow-dialog:0 24px 60px rgba(30,27,23,0.22);
 }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui); }
