@@ -17,7 +17,7 @@ export function DropdownMenuContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'z-30 flex min-w-[150px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[0_14px_36px_rgba(30,27,23,0.16)]',
+          'z-30 flex min-w-[150px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-popover)]',
           className
         )}
         {...props}
@@ -38,7 +38,7 @@ export function DropdownMenuItem({
   return (
     <RD.Item
       className={cn(
-        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[#F1EEE8]',
+        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[var(--hover-bg)]',
         active && 'font-semibold text-accent',
         className
       )}

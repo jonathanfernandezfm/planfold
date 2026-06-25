@@ -45,7 +45,7 @@ describe('ContextMenu', () => {
     )
     fireEvent.contextMenu(screen.getByText('target'))
     expect((await screen.findByRole('menuitem', { name: 'Delete' })).className).toContain(
-      'text-[#a23b3b]'
+      'text-[var(--danger-text)]'
     )
   })
 

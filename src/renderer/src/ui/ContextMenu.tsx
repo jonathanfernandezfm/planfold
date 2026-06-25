@@ -13,7 +13,7 @@ export function ContextMenuSubTrigger({
   return (
     <RC.SubTrigger
       className={cn(
-        'flex cursor-pointer select-none items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[#F1EEE8] data-[state=open]:bg-[#F1EEE8]',
+        'flex cursor-pointer select-none items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[var(--hover-bg)] data-[state=open]:bg-[var(--hover-bg)]',
         className
       )}
       {...props}
@@ -32,7 +32,7 @@ export function ContextMenuContent({
     <RC.Portal>
       <RC.Content
         className={cn(
-          'z-40 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[0_14px_36px_rgba(30,27,23,0.18)]',
+          'z-40 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-popover)]',
           className
         )}
         {...props}
@@ -53,8 +53,8 @@ export function ContextMenuItem({
   return (
     <RC.Item
       className={cn(
-        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[#F1EEE8]',
-        danger && 'text-[#a23b3b]',
+        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[var(--hover-bg)]',
+        danger && 'text-[var(--danger-text)]',
         className
       )}
       {...props}
@@ -77,7 +77,7 @@ export function ContextMenuSubPanel({
     <RC.Portal>
       <RC.SubContent
         className={cn(
-          'z-50 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[0_14px_36px_rgba(30,27,23,0.18)]',
+          'z-50 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-popover)]',
           className
         )}
         {...props}

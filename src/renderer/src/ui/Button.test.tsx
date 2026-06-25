@@ -12,7 +12,7 @@ describe('Button', () => {
 
   it('applies the danger variant styling', () => {
     render(<Button variant="danger">Delete</Button>)
-    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-[#a23b3b]')
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-[var(--danger-text)]')
   })
 
   it('forwards disabled and merges a custom className', () => {
