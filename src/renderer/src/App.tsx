@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
 import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
@@ -72,6 +72,7 @@ export default function App(): JSX.Element {
     selectedPathRef.current = selectedPath
   }, [selectedPath])
   const gen = useGeneration()
+  const { cancel: genCancel } = gen
   const { theme, setTheme } = useTheme()
 
   useEffect(() => {
@@ -122,6 +123,11 @@ export default function App(): JSX.Element {
       })
   }, [gen.status, gen.raw, generatingPath, refresh])
 
+  const selectedEntry = useMemo(
+    () => (selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null),
+    [entries, selectedPath]
+  )
+
   const pickVault = async (): Promise<void> => {
     const dir = await window.planfold.pickVault()
     if (dir) {
@@ -130,11 +136,11 @@ export default function App(): JSX.Element {
     }
   }
 
-  const openPlan = async (path: string): Promise<void> => {
+  const openPlan = useCallback(async (path: string): Promise<void> => {
     // background generation keeps running; we just change what is shown
     setSelectedPath(path)
     setRaw(await window.planfold.readPlan(path))
-  }
+  }, [])
   const newPlan = (): void => setSelectedPath(null)
 
   const onChange = async (nextRaw: string): Promise<void> => {
@@ -182,11 +188,11 @@ export default function App(): JSX.Element {
     }
   }
 
-  const stopGeneration = (): void => {
-    gen.cancel()
+  const stopGeneration = useCallback((): void => {
+    genCancel()
     setGeneratingPath(null)
     setReviseFallback('')
-  }
+  }, [genCancel])
 
   const askAi = async (instruction: string, focus: string): Promise<void> => {
     if (!selectedPath) return
@@ -216,49 +222,73 @@ export default function App(): JSX.Element {
     }
   }
 
-  const syncPaths = (oldP: string, newP: string): void => {
-    if (selectedPath === oldP) setSelectedPath(newP)
-    if (generatingPath === oldP) setGeneratingPath(newP)
-  }
-  const onMove = async (path: string, folder: string): Promise<void> => {
-    const np = await window.planfold.movePlan(path, folder)
-    await refresh()
-    syncPaths(path, np)
-  }
-  const onRename = async (path: string, title: string): Promise<void> => {
-    const np = await window.planfold.renamePlan(path, title)
-    await refresh()
-    syncPaths(path, np)
-    if (selectedPath === path) setRaw(await window.planfold.readPlan(np))
-  }
-  const onDelete = async (path: string): Promise<void> => {
-    if (generatingPath === path) stopGeneration()
-    await window.planfold.deletePlan(path)
-    await refresh()
-    if (selectedPath === path) {
-      setSelectedPath(null)
-      setRaw('')
-    }
-  }
-  const onSetStatus = async (path: string, status: string): Promise<void> => {
-    const current = await window.planfold.readPlan(path)
-    const next = serializePlan(withStatus(parsePlan(current), status))
-    await window.planfold.writePlan(path, next)
-    await refresh()
-    if (selectedPath === path) setRaw(next)
-  }
-  const onNewFolder = async (name: string): Promise<void> => {
-    await window.planfold.createFolder(name)
-    await refresh()
-  }
-  const onRenameFolder = async (folder: string, newName: string): Promise<void> => {
-    await window.planfold.renameFolder(folder, newName)
-    await refresh()
-  }
-  const onDeleteFolder = async (folder: string): Promise<void> => {
-    await window.planfold.deleteFolder(folder)
-    await refresh()
-  }
+  const syncPaths = useCallback(
+    (oldP: string, newP: string): void => {
+      if (selectedPath === oldP) setSelectedPath(newP)
+      if (generatingPath === oldP) setGeneratingPath(newP)
+    },
+    [selectedPath, generatingPath]
+  )
+  const onMove = useCallback(
+    async (path: string, folder: string): Promise<void> => {
+      const np = await window.planfold.movePlan(path, folder)
+      await refresh()
+      syncPaths(path, np)
+    },
+    [refresh, syncPaths]
+  )
+  const onRename = useCallback(
+    async (path: string, title: string): Promise<void> => {
+      const np = await window.planfold.renamePlan(path, title)
+      await refresh()
+      syncPaths(path, np)
+      if (selectedPath === path) setRaw(await window.planfold.readPlan(np))
+    },
+    [refresh, syncPaths, selectedPath]
+  )
+  const onDelete = useCallback(
+    async (path: string): Promise<void> => {
+      if (generatingPath === path) stopGeneration()
+      await window.planfold.deletePlan(path)
+      await refresh()
+      if (selectedPath === path) {
+        setSelectedPath(null)
+        setRaw('')
+      }
+    },
+    [stopGeneration, refresh, selectedPath, generatingPath]
+  )
+  const onSetStatus = useCallback(
+    async (path: string, status: string): Promise<void> => {
+      const current = await window.planfold.readPlan(path)
+      const next = serializePlan(withStatus(parsePlan(current), status))
+      await window.planfold.writePlan(path, next)
+      await refresh()
+      if (selectedPath === path) setRaw(next)
+    },
+    [refresh, selectedPath]
+  )
+  const onNewFolder = useCallback(
+    async (name: string): Promise<void> => {
+      await window.planfold.createFolder(name)
+      await refresh()
+    },
+    [refresh]
+  )
+  const onRenameFolder = useCallback(
+    async (folder: string, newName: string): Promise<void> => {
+      await window.planfold.renameFolder(folder, newName)
+      await refresh()
+    },
+    [refresh]
+  )
+  const onDeleteFolder = useCallback(
+    async (folder: string): Promise<void> => {
+      await window.planfold.deleteFolder(folder)
+      await refresh()
+    },
+    [refresh]
+  )
 
   const startResize = (e: React.MouseEvent): void => {
     e.preventDefault()
@@ -291,7 +321,6 @@ export default function App(): JSX.Element {
 
   const isStreaming = selectedPath !== null && selectedPath === generatingPath
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
-  const selectedEntry = selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null
 
   if (view === 'settings') {
     return (
