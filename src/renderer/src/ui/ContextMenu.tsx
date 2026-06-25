@@ -1,0 +1,51 @@
+import * as React from 'react'
+import * as RC from '@radix-ui/react-context-menu'
+import { cn } from './lib/cn'
+
+export const ContextMenu = RC.Root
+export const ContextMenuTrigger = RC.Trigger
+
+export function ContextMenuContent({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof RC.Content>): JSX.Element {
+  return (
+    <RC.Portal>
+      <RC.Content
+        className={cn(
+          'z-40 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[0_14px_36px_rgba(30,27,23,0.18)]',
+          className
+        )}
+        {...props}
+      />
+    </RC.Portal>
+  )
+}
+
+export interface ContextMenuItemProps extends React.ComponentPropsWithoutRef<typeof RC.Item> {
+  danger?: boolean
+}
+
+export function ContextMenuItem({
+  className,
+  danger,
+  ...props
+}: ContextMenuItemProps): JSX.Element {
+  return (
+    <RC.Item
+      className={cn(
+        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[#F1EEE8]',
+        danger && 'text-[#a23b3b]',
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export function ContextMenuSeparator({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof RC.Separator>): JSX.Element {
+  return <RC.Separator className={cn('my-1 h-px bg-line', className)} {...props} />
+}
