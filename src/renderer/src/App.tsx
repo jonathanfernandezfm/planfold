@@ -6,7 +6,7 @@ import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { useGeneration } from './streaming/useGeneration'
 import { Button } from '@ui'
-import { Plus } from 'iconoir-react'
+import { Plus, Settings, HelpCircle } from 'iconoir-react'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -191,25 +191,49 @@ export default function App(): JSX.Element {
   return (
     <div className="app">
       <aside className="rail" style={{ width: railWidth }}>
-        <div className="brand">
-          <span className="dot" /> Planfold
+        <div className="rail-body">
+          <div className="brand">
+            <span className="dot" /> Planfold
+          </div>
+          <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
+            <Plus width={14} height={14} aria-hidden />
+            New plan
+          </Button>
+          <VaultTree
+            entries={entries}
+            folders={folders}
+            selectedPath={selectedPath}
+            onSelect={openPlan}
+            onMove={onMove}
+            onRename={onRename}
+            onDelete={onDelete}
+            onNewFolder={onNewFolder}
+            onRenameFolder={onRenameFolder}
+            onDeleteFolder={onDeleteFolder}
+          />
         </div>
-        <Button type="button" variant="ghost" className="newplan" aria-label="New plan" onClick={newPlan}>
-          <Plus width={14} height={14} aria-hidden />
-          New plan
-        </Button>
-        <VaultTree
-          entries={entries}
-          folders={folders}
-          selectedPath={selectedPath}
-          onSelect={openPlan}
-          onMove={onMove}
-          onRename={onRename}
-          onDelete={onDelete}
-          onNewFolder={onNewFolder}
-          onRenameFolder={onRenameFolder}
-          onDeleteFolder={onDeleteFolder}
-        />
+        <div className="rail-footer">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rail-foot-btn"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <Settings width={16} height={16} aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rail-foot-btn"
+            aria-label="Help"
+            title="Help"
+          >
+            <HelpCircle width={16} height={16} aria-hidden />
+          </Button>
+        </div>
       </aside>
       <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
       <main className="stage">
