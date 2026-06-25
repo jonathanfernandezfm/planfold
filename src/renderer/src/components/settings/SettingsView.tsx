@@ -5,7 +5,7 @@ import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { MODELS, EFFORTS } from '../../models'
 import type { Effort } from '@shared/agent'
-import { Button, SingleSelect, SegmentedControl } from '@ui'
+import { Button, SingleSelect } from '@ui'
 
 type SectionId =
   | 'general'
@@ -148,10 +148,10 @@ function AppearanceSection(): JSX.Element {
           <div className="setting-row-desc">Choose light or dark. (System theme is coming later.)</div>
         </div>
         <div className="setting-row-control">
-          <SegmentedControl
+          <SingleSelect
             ariaLabel="Theme"
             value={theme}
-            onChange={(t) => setTheme(t as 'light' | 'dark')}
+            onValueChange={(t) => setTheme(t as 'light' | 'dark')}
             options={[
               { value: 'light', label: 'Light' },
               { value: 'dark', label: 'Dark' }
@@ -189,10 +189,10 @@ function ModelsSection(): JSX.Element {
           <div className="setting-row-desc">Higher effort is slower but more thorough.</div>
         </div>
         <div className="setting-row-control">
-          <SegmentedControl
+          <SingleSelect
             ariaLabel="Default effort"
             value={settings.defaultEffort}
-            onChange={(e) => update({ defaultEffort: e as Effort })}
+            onValueChange={(e) => update({ defaultEffort: e as Effort })}
             options={EFFORTS.map((e) => ({ value: e, label: e }))}
           />
         </div>
