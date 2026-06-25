@@ -500,7 +500,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
         <Button
           type="button"
           variant="ghost"
-          className="mx-2 mt-2.5 flex items-center gap-1.5 rounded-[7px] border-none bg-transparent px-2 py-[5px] text-left font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+          className="newfolder mx-2 mt-2.5 flex items-center gap-1.5 rounded-[7px] border-none bg-transparent px-2 py-[5px] text-left font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
           aria-label="New folder"
           onClick={() => setNewFolder(true)}
         >
