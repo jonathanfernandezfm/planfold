@@ -22,4 +22,9 @@ describe('InlineActivity', () => {
     expect(screen.getByText('reasoning text')).toBeInTheDocument()
     expect(screen.getByText(/getSession\(/)).toBeInTheDocument()
   })
+
+  it('marks the thinking disclosure as collapsed by default', () => {
+    render(<InlineActivity activities={[]} thinking={'reasoning text'} />)
+    expect(screen.getByRole('button', { name: /thinking/i })).toHaveAttribute('aria-expanded', 'false')
+  })
 })

@@ -1,3 +1,4 @@
+import { Button } from '@ui'
 import type { GenStatus } from '../streaming/useGeneration'
 
 const LABEL: Record<GenStatus, string> = {
@@ -22,9 +23,9 @@ export function DraftBar({
       <span className="draft-label">{LABEL[status]}</span>
       <span className="modelchip">{model}</span>
       {status === 'drafting' && (
-        <button type="button" className="btn stop" onClick={onCancel}>
+        <Button type="button" variant="danger" size="sm" className="btn stop" onClick={onCancel}>
           Stop
-        </button>
+        </Button>
       )}
     </div>
   )

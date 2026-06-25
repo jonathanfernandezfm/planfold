@@ -5,6 +5,7 @@ import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { useGeneration } from './streaming/useGeneration'
+import { Button } from '@ui'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -176,7 +177,9 @@ export default function App(): JSX.Element {
   if (!vaultDir) {
     return (
       <div className="empty">
-        <button onClick={pickVault}>Choose a vault folder…</button>
+        <Button variant="ghost" onClick={pickVault}>
+          Choose a vault folder…
+        </Button>
       </div>
     )
   }
@@ -190,9 +193,9 @@ export default function App(): JSX.Element {
         <div className="brand">
           <span className="dot" /> Planfold
         </div>
-        <button type="button" className="newplan" onClick={newPlan}>
+        <Button type="button" variant="ghost" className="newplan" onClick={newPlan}>
           + New plan
-        </button>
+        </Button>
         <VaultTree
           entries={entries}
           folders={folders}

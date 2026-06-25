@@ -1,8 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import App from './App'
 import type { PlanfoldApi, VaultEntry } from '@shared/ipc'
 import type { AgentEventMessage } from '@shared/agent'
+import App from './App'
+
+vi.mock('./components/VaultTree', () => ({
+  VaultTree({
+    entries,
+    selectedPath,
+    onSelect
+  }: {
+    entries: VaultEntry[]
+    selectedPath: string | null
+    onSelect: (path: string) => void
+  }) {
+    return (
+      <div data-testid="vault-tree">
+        {entries.map((entry) => (
+          <button
+            key={entry.path}
+            type="button"
+            aria-current={entry.path === selectedPath ? 'page' : undefined}
+            onClick={() => onSelect(entry.path)}
+          >
+            {entry.title} {entry.status}
+          </button>
+        ))}
+      </div>
+    )
+  }
+}))
 
 const entries: VaultEntry[] = [
   { path: '/v/a.md', relPath: 'a.md', folder: '', title: 'Plan A', status: 'todo' },
@@ -80,7 +107,9 @@ describe('App', () => {
     fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'tweak' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
-    fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    })
     expect(api.cancelGeneration).not.toHaveBeenCalled()
   })
 })

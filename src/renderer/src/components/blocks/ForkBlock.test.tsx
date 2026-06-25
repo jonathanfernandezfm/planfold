@@ -12,14 +12,14 @@ describe('ForkBlock', () => {
   it('renders the question and options and marks the selected one', () => {
     render(<ForkBlock question="Where?" options={options} onSelect={() => {}} />)
     expect(screen.getByText('Where?')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Context \+ hook/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /Store \+ selector/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('radio', { name: /Context \+ hook/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: /Store \+ selector/ })).toHaveAttribute('aria-checked', 'false')
   })
 
   it('calls onSelect with the option id when clicked', () => {
     const onSelect = vi.fn()
     render(<ForkBlock question="Where?" options={options} onSelect={onSelect} />)
-    fireEvent.click(screen.getByRole('button', { name: /Store \+ selector/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Store \+ selector/ }))
     expect(onSelect).toHaveBeenCalledWith('store')
   })
 })

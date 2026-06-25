@@ -1,3 +1,4 @@
+import { ToggleGroup, ToggleGroupItem } from '@ui'
 import type { ForkOption } from '@shared/plan-format'
 
 export function ForkBlock({
@@ -11,28 +12,31 @@ export function ForkBlock({
   why?: string
   onSelect: (optionId: string) => void
 }): JSX.Element {
+  const selected = options.find((o) => o.selected)?.id ?? ''
+
   return (
     <div className="fork">
       <div className="fork-h">
         <span className="lbl">Fork</span>
         <span className="q">{question}</span>
       </div>
-      <div className="fork-opts">
+      <ToggleGroup
+        type="single"
+        value={selected}
+        onValueChange={(value) => {
+          if (value) onSelect(value)
+        }}
+        className="fork-opts"
+      >
         {options.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={'opt' + (o.selected ? ' sel' : '')}
-            aria-pressed={o.selected}
-            onClick={() => onSelect(o.id)}
-          >
+          <ToggleGroupItem key={o.id} value={o.id} className={'opt' + (o.selected ? ' sel' : '')}>
             <span className="ot">
               {o.text}
               <span className="tick" />
             </span>
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {why && <div className="fork-why">✦ {why}</div>}
     </div>
   )

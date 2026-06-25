@@ -28,7 +28,7 @@ describe('PlanDocument', () => {
   it('emits updated raw with the new fork selection on click', () => {
     const onChange = vi.fn()
     render(<PlanDocument raw={raw} onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: /B/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /B/ }))
     expect(onChange).toHaveBeenCalledTimes(1)
     const next = onChange.mock.calls[0][0] as string
     expect(next).toContain('option(id=b, selected) B')
@@ -38,7 +38,7 @@ describe('PlanDocument', () => {
   it('emits updated raw with the cycled task status on click', () => {
     const onChange = vi.fn()
     render(<PlanDocument raw={raw} onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: /first step/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /first step/ }))
     const next = onChange.mock.calls[0][0] as string
     expect(next).toContain('- [/] first step')
   })

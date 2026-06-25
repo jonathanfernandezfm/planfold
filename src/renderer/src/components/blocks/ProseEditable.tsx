@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import TurndownService from 'turndown'
+import { Primitive } from '@ui'
 
 const turndown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
 
@@ -24,7 +25,7 @@ export function ProseEditable({
   // contentEditable owns the DOM while focused; React only re-renders when `markdown`
   // changes (after commit), so editing is never interrupted.
   return (
-    <div
+    <Primitive.div
       ref={ref}
       className="prose editable-inline"
       contentEditable
@@ -37,6 +38,6 @@ export function ProseEditable({
       }}
     >
       <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
-    </div>
+    </Primitive.div>
   )
 }
