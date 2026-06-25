@@ -182,4 +182,8 @@ describe('deleteFolder', () => {
     await deleteFolder(dir, 'Trash')
     expect(existsSync(join(dir, 'Trash'))).toBe(false)
   })
+
+  it('refuses to delete the vault root', async () => {
+    await expect(deleteFolder(dir, '')).rejects.toThrow('Refusing to delete the vault root')
+  })
 })
