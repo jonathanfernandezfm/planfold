@@ -25,6 +25,7 @@ interface Props {
   onMove: (path: string, folder: string) => void
   onRename: (path: string, title: string) => void
   onDelete: (path: string) => void
+  onSetStatus: (path: string, status: string) => void
   onNewFolder: (name: string) => void
   onRenameFolder: (folder: string, newName: string) => void
   onDeleteFolder: (folder: string) => void
@@ -40,6 +41,11 @@ interface FolderNode {
 type Menu = { kind: 'plan'; path: string; title: string; folder: string } | { kind: 'folder'; folder: string }
 
 const COLLAPSE_KEY = 'planfold.collapsedFolders'
+const STATUS_OPTIONS = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' }
+] as const
 
 function loadCollapsed(): Set<string> {
   try {
@@ -84,7 +90,7 @@ function countEntries(node: FolderNode): number {
 }
 
 export function VaultTree(props: Props): JSX.Element {
-  const { entries, folders, selectedPath, onSelect, onMove, onRename, onDelete, onNewFolder, onRenameFolder, onDeleteFolder } = props
+  const { entries, folders, selectedPath, onSelect, onMove, onRename, onDelete, onSetStatus, onNewFolder, onRenameFolder, onDeleteFolder } = props
   const [renaming, setRenaming] = useState<Menu | null>(null)
   const [renameText, setRenameText] = useState('')
   const [newFolder, setNewFolder] = useState(false)
@@ -165,6 +171,15 @@ export function VaultTree(props: Props): JSX.Element {
         moveHandled = false
       }, 0)
     }
+    let statusHandled = false
+    const setStatusAction = (status: string): void => {
+      if (statusHandled) return
+      statusHandled = true
+      onSetStatus(e.path, status)
+      window.setTimeout(() => {
+        statusHandled = false
+      }, 0)
+    }
     return (
       <ContextMenu key={e.path}>
         <ContextMenuTrigger asChild>
@@ -223,6 +238,26 @@ export function VaultTree(props: Props): JSX.Element {
                     {f}
                   </ContextMenuItem>
                 ))}
+            </ContextMenuSubPanel>
+          </ContextMenuSub>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>Status</ContextMenuSubTrigger>
+            <ContextMenuSubPanel>
+              {STATUS_OPTIONS.map((s) => (
+                <ContextMenuItem
+                  key={s.value}
+                  onClick={() => setStatusAction(s.value)}
+                  onSelect={() => setStatusAction(s.value)}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className={'rstat ' + s.value} aria-hidden />
+                    {s.label}
+                    {e.status === s.value && (
+                      <span aria-hidden style={{ opacity: 0.6 }}>✓</span>
+                    )}
+                  </span>
+                </ContextMenuItem>
+              ))}
             </ContextMenuSubPanel>
           </ContextMenuSub>
           <ContextMenuSeparator />

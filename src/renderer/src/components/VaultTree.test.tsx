@@ -27,6 +27,7 @@ const base = {
   onMove: noop,
   onRename: noop,
   onDelete: noop,
+  onSetStatus: noop,
   onNewFolder: noop,
   onRenameFolder: noop,
   onDeleteFolder: noop
@@ -77,6 +78,16 @@ describe('VaultTree', () => {
     await user.hover(await screen.findByRole('menuitem', { name: 'Move to' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Portal' }))
     expect(onMove).toHaveBeenCalledWith('/v/loose.md', 'Portal')
+  })
+
+  it('sets a plan status via the status submenu', async () => {
+    const user = userEvent.setup()
+    const onSetStatus = vi.fn()
+    render(<VaultTree {...base} onSetStatus={onSetStatus} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('.trow')!)
+    await user.hover(await screen.findByRole('menuitem', { name: 'Status' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Done' }))
+    expect(onSetStatus).toHaveBeenCalledWith('/v/loose.md', 'done')
   })
 
   it('moves a plan via drag-and-drop onto a folder', () => {

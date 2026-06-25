@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
+import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig } from './components/Composer'
@@ -147,6 +148,13 @@ export default function App(): JSX.Element {
       setRaw('')
     }
   }
+  const onSetStatus = async (path: string, status: string): Promise<void> => {
+    const current = await window.planfold.readPlan(path)
+    const next = serializePlan(withStatus(parsePlan(current), status))
+    await window.planfold.writePlan(path, next)
+    await refresh()
+    if (selectedPath === path) setRaw(next)
+  }
   const onNewFolder = async (name: string): Promise<void> => {
     await window.planfold.createFolder(name)
     await refresh()
@@ -207,6 +215,7 @@ export default function App(): JSX.Element {
             onMove={onMove}
             onRename={onRename}
             onDelete={onDelete}
+            onSetStatus={onSetStatus}
             onNewFolder={onNewFolder}
             onRenameFolder={onRenameFolder}
             onDeleteFolder={onDeleteFolder}
