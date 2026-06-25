@@ -426,13 +426,6 @@ html[data-theme="dark"] {
   padding:32px; color:var(--ink-soft); font-size:13px; }
 .settings-stub h3 { font-family:var(--ui); font-size:14px; color:var(--ink); margin:0 0 8px; }
 .settings-stub ul { margin:16px 0 0; padding-left:18px; line-height:1.7; }
-.settings-seg { display:inline-flex; border:1px solid var(--line); border-radius:10px;
-  padding:3px; background:var(--card); gap:3px; }
-.settings-seg button { all:unset; cursor:pointer; font-family:var(--ui); font-size:12.5px;
-  padding:7px 15px; border-radius:7px; color:var(--ink-soft);
-  transition:background .12s, color .12s; }
-.settings-seg button:hover { color:var(--ink); }
-.settings-seg button.on { background:var(--accent-soft); color:var(--accent); font-weight:500; }
 .settings-dir-row { display:flex; align-items:center; gap:8px; padding:8px 0;
   font-family:var(--mono); font-size:11.5px; color:var(--ink-soft); }
 .settings-dir-path { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
