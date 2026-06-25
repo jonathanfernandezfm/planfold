@@ -6,11 +6,15 @@ import type { AgentEvent } from '../../shared/agent'
 function fakeChild() {
   const child = new EventEmitter() as EventEmitter & {
     stdout: EventEmitter & { setEncoding: () => void }
+    stderr: EventEmitter & { setEncoding: () => void }
     kill: () => void
   }
   const stdout = new EventEmitter() as EventEmitter & { setEncoding: () => void }
   stdout.setEncoding = () => {}
   child.stdout = stdout
+  const stderr = new EventEmitter() as EventEmitter & { setEncoding: () => void }
+  stderr.setEncoding = () => {}
+  child.stderr = stderr
   child.kill = vi.fn()
   return child
 }
@@ -69,5 +73,15 @@ describe('runAgent', () => {
     runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
     child.emit('error', new Error('spawn failed'))
     expect(events).toEqual([{ type: 'error', message: 'spawn failed' }])
+  })
+
+  it('does not emit done after cancel', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    const handle = runAgent({ task: 'T' }, (e) => events.push(e), { spawn: spawn as never, contractPath: '/c.md' })
+    handle.cancel()
+    child.emit('close', 0)
+    expect(events).toEqual([])
   })
 })

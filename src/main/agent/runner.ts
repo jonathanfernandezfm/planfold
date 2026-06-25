@@ -33,6 +33,14 @@ export function runAgent(
 
   const child = spawn('claude', args, { cwd: req.contextDir ?? process.cwd() })
   const buffer = createLineBuffer()
+  let settled = false
+  let stderrBuf = ''
+
+  const settle = (event: AgentEvent): void => {
+    if (settled) return
+    settled = true
+    onEvent(event)
+  }
 
   const handleLines = (lines: string[]): void => {
     for (const line of lines) {
@@ -48,11 +56,17 @@ export function runAgent(
 
   child.stdout?.setEncoding('utf8')
   child.stdout?.on('data', (chunk: string) => handleLines(buffer.push(chunk)))
+  child.stderr?.setEncoding('utf8')
+  child.stderr?.on('data', (chunk: string) => { stderrBuf += chunk })
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
-    onEvent({ type: 'done', ok: code === 0 })
+    if (code === 0) {
+      settle({ type: 'done', ok: true })
+    } else {
+      settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
+    }
   })
-  child.on('error', (err: Error) => onEvent({ type: 'error', message: err.message }))
+  child.on('error', (err: Error) => settle({ type: 'error', message: err.message }))
 
-  return { cancel: () => child.kill() }
+  return { cancel: () => { settled = true; child.kill() } }
 }

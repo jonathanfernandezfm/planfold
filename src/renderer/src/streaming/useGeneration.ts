@@ -43,14 +43,21 @@ export function useGeneration(): GenerationState {
       setRaw('')
       setActivities([])
       setStatus('drafting')
-      unsubRef.current = window.planfold.onAgentEvent(({ event }) => apply(event))
-      runIdRef.current = await window.planfold.startGeneration(req)
+      const currentRunId = await window.planfold.startGeneration(req)
+      runIdRef.current = currentRunId
+      unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
+        if (runId !== currentRunId) return
+        apply(event)
+      })
     },
     [apply]
   )
 
   const cancel = useCallback((): void => {
     if (runIdRef.current) window.planfold.cancelGeneration(runIdRef.current)
+    runIdRef.current = null
+    setRaw('')
+    setActivities([])
     setStatus('idle')
     cleanup()
   }, [cleanup])

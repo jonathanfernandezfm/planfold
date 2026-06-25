@@ -62,7 +62,11 @@ function registerIpc(): void {
     return writePlan(path, raw)
   })
 
-  ipcMain.handle(IPC.startGeneration, (_event, req: GenerateRequest) => {
+  ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
+    if (req.contextDir) {
+      const dir = await readVaultDir(configPath())
+      if (dir) assertInsideVault(dir, req.contextDir)
+    }
     const runId = `run-${++runCounter}`
     const handle = runAgent(req, (event) => {
       mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
@@ -81,6 +85,7 @@ function registerIpc(): void {
     const dir = await readVaultDir(configPath())
     if (!dir) throw new Error('No vault selected')
     const path = await uniquePlanPath(dir, title)
+    assertInsideVault(dir, path)
     await writePlan(path, raw)
     return path
   })

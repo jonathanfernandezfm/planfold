@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
@@ -20,6 +20,7 @@ export default function App(): JSX.Element {
   const [raw, setRaw] = useState<string>('')
   const [mode, setMode] = useState<Mode>('view')
   const [task, setTask] = useState<string>('')
+  const savingRef = useRef(false)
   const gen = useGeneration()
 
   const refresh = useCallback(async (): Promise<void> => {
@@ -35,12 +36,14 @@ export default function App(): JSX.Element {
 
   // when a streaming run finishes, save it to the vault and open it
   useEffect(() => {
-    if (mode !== 'stream' || gen.status !== 'done') return
+    if (mode !== 'stream' || gen.status !== 'done' || savingRef.current) return
+    savingRef.current = true
     const title = titleFromRaw(gen.raw, task || 'Untitled plan')
     window.planfold.savePlan(title, gen.raw).then(async (path) => {
       await refresh()
       setSelectedPath(path)
       setRaw(gen.raw)
+      savingRef.current = false
       setMode('view')
     })
   }, [mode, gen.status, gen.raw, task, refresh])
