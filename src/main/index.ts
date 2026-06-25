@@ -40,6 +40,7 @@ function createWindow(): void {
       nodeIntegration: false
     }
   })
+  mainWindow.on('closed', () => { mainWindow = null })
   if (process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -82,7 +83,9 @@ export function registerIpc(): void {
     const handle = runAgent(
       req,
       (event) => {
-        mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send(IPC.agentEvent, { runId, event })
+        }
         if (event.type === 'done' || event.type === 'error') runs.delete(runId)
       },
       { log: createFileLogger(app.getPath('logs')) }
@@ -139,6 +142,10 @@ export function registerIpc(): void {
 app.whenReady().then(() => {
   registerIpc()
   createWindow()
+  app.on('before-quit', () => {
+    for (const handle of runs.values()) handle.cancel()
+    runs.clear()
+  })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
