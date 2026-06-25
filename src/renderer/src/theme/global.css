@@ -378,12 +378,13 @@ html[data-theme="dark"] {
 .settings-body { flex:1; min-height:0; display:flex; overflow:hidden; }
 .settings-nav { flex:0 0 300px; border-right:1px solid var(--line); background:var(--rail-bg);
   padding:28px 16px; overflow-y:auto; }
+.settings-nav-group + .settings-nav-group { margin-top:20px; padding-top:16px;
+  border-top:1px solid var(--line); }
 .settings-nav-sec { font-size:10px; text-transform:uppercase; letter-spacing:.09em;
-  color:var(--ink-soft); margin:36px 14px 10px; }
-.settings-nav-sec:first-child { margin-top:6px; }
-.settings-nav-item { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:12px; width:100%;
-  text-align:left; font-family:var(--ui); font-size:13px; color:var(--ink);
-  padding:12px 14px; border-radius:9px; transition:background .12s, color .12s; }
+  color:var(--ink-soft); margin:0 14px 10px; }
+.settings-nav-item { all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:10px; width:100%;
+  text-align:left; font-family:var(--ui); font-size:12.5px; color:var(--ink);
+  padding:8px 12px; border-radius:8px; transition:background .12s, color .12s; }
 .settings-nav-item + .settings-nav-item { margin-top:2px; }
 .settings-nav-item > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .settings-nav-item:hover { background:var(--hover-bg); }

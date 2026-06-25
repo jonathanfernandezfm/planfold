@@ -9,6 +9,9 @@ Implementation plans live in `docs/plans/`. The index/status table is
 Do not create or recreate a top-level `/plans/` directory — that is a legacy
 location and is no longer used.
 
+When executing plan, create a worktree and a branch for the plan execution changes.
+Then create a PR in github with the changes.
+
 ## Stack
 
 Electron 31 + electron-vite + React 18 + TypeScript + Vitest + Tailwind v4
