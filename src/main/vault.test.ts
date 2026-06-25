@@ -122,6 +122,18 @@ describe('renamePlan', () => {
     expect(existsSync(src)).toBe(false)
     expect(readFileSync(renamed, 'utf8')).toContain('# New Title')
   })
+
+  it('updates H1 in place when new title slugifies to the same filename', async () => {
+    // e.g. "My Plan" → slug "my-plan" and "My  Plan!" → slug "my-plan" (same slug)
+    const src = await createPlan(dir, 'My Plan')
+    // Rename to a title whose slug is identical ("My Plan!" → "my-plan")
+    const result = await renamePlan(dir, src, 'My Plan!')
+    // File should still exist at the original path — no rename/delete occurred
+    expect(result).toBe(src)
+    expect(existsSync(src)).toBe(true)
+    // H1 should be updated to the new display title
+    expect(readFileSync(src, 'utf8')).toContain('# My Plan!')
+  })
 })
 
 describe('deletePlan', () => {
