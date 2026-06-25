@@ -101,7 +101,7 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
   })
 
-  it('navigating to another plan during generation does not cancel it', async () => {
+  it('navigating to another plan during generation does not cancel it, and saves to the originating path', async () => {
     const api = installApi()
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
@@ -112,6 +112,55 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
     })
     expect(api.cancelGeneration).not.toHaveBeenCalled()
+    // drive the generation to completion after navigating away
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: '# Revised A\n' } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+    // the save must target plan A's path, not plan B's
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# Revised A\n')
+    )
+  })
+
+  it('done-save does not clobber the navigated-to plan (cross-plan corruption regression)', async () => {
+    // The bug: writePlan(A) resolves, then the .then checks a stale `selectedPath`
+    // (still A) and calls setRaw(A's content) even though the user has navigated to B.
+    // We need writePlan to be async so navigation can happen between the call and the resolve.
+    let resolveWritePlan!: () => void
+    const writePlanPromise = new Promise<void>((res) => {
+      resolveWritePlan = res
+    })
+    const api = installApi({
+      writePlan: vi.fn().mockReturnValue(writePlanPromise)
+    })
+    render(<App />)
+    // open plan A and start a revision
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), { target: { value: 'revise A' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+    // drive the generation to done — this triggers writePlan(A, ...) which is now pending
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: '# A output\n' } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# A output\n')
+    )
+    // while writePlan(A) is still pending, user navigates to plan B
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    })
+    // plan B's content is now displayed
+    expect(screen.queryByRole('heading', { level: 1, name: 'A output' })).toBeNull()
+    // now resolve writePlan(A) — the .then fires
+    await act(async () => {
+      resolveWritePlan()
+    })
+    // after the save resolves, the editor must still show plan B's content, not A's output
+    expect(screen.queryByRole('heading', { level: 1, name: 'A output' })).toBeNull()
   })
 
   it('opens the Help menu showing the version and the inert items', async () => {
