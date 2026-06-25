@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import { useSettings, SETTINGS_KEY, DEFAULT_SETTINGS } from './useSettings'
+import { useSettings, SETTINGS_KEY, DEFAULT_SETTINGS, _resetSettingsStore } from './useSettings'
 
 beforeEach(() => {
   localStorage.clear()
+  _resetSettingsStore()
 })
 
 describe('useSettings', () => {
@@ -27,6 +28,7 @@ describe('useSettings', () => {
       'planfold.genDefaults',
       JSON.stringify({ model: 'claude-haiku-4-5-20251001', effort: 'high', contextDirs: ['/r'] })
     )
+    _resetSettingsStore()
     const { result } = renderHook(() => useSettings())
     expect(result.current.settings).toEqual({
       defaultModel: 'claude-haiku-4-5-20251001',
@@ -38,7 +40,38 @@ describe('useSettings', () => {
   it('prefers the new key over the legacy key when both exist', () => {
     localStorage.setItem('planfold.genDefaults', JSON.stringify({ model: 'legacy' }))
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'new' }))
+    _resetSettingsStore()
     const { result } = renderHook(() => useSettings())
     expect(result.current.settings.defaultModel).toBe('new')
+  })
+})
+
+describe('useSettings cross-instance sync', () => {
+  it('two concurrent callers stay in sync after update', () => {
+    const { result: a } = renderHook(() => useSettings())
+    const { result: b } = renderHook(() => useSettings())
+
+    act(() => a.current.update({ defaultModel: 'claude-sonnet-4-6' }))
+
+    expect(a.current.settings.defaultModel).toBe('claude-sonnet-4-6')
+    expect(b.current.settings.defaultModel).toBe('claude-sonnet-4-6')
+  })
+
+  it('update from second caller is reflected in first caller', () => {
+    const { result: a } = renderHook(() => useSettings())
+    const { result: b } = renderHook(() => useSettings())
+
+    act(() => b.current.update({ defaultEffort: 'high' }))
+
+    expect(a.current.settings.defaultEffort).toBe('high')
+    expect(b.current.settings.defaultEffort).toBe('high')
+  })
+
+  it('persists to localStorage when update is called from any caller', () => {
+    const { result: a } = renderHook(() => useSettings())
+    act(() => a.current.update({ defaultContextDirs: ['/foo'] }))
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
+      defaultContextDirs: ['/foo']
+    })
   })
 })

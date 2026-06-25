@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 type Theme = 'light' | 'dark'
-const STORAGE_KEY = 'planfold.theme'
+export const STORAGE_KEY = 'planfold.theme'
 
 function getInitialTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY)
@@ -9,17 +9,43 @@ function getInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
-  const [theme, setThemeState] = useState<Theme>(getInitialTheme)
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : ''
-    localStorage.setItem(STORAGE_KEY, theme)
-  }, [theme])
-
-  function setTheme(t: Theme): void {
-    setThemeState(t)
+function applyThemeDom(t: Theme): void {
+  document.documentElement.dataset.theme = t === 'dark' ? 'dark' : ''
+  try {
+    localStorage.setItem(STORAGE_KEY, t)
+  } catch {
+    /* ignore quota / private-mode errors */
   }
+}
 
+// Module-level shared store
+let themeState: Theme = getInitialTheme()
+const listeners = new Set<() => void>()
+
+function emit(): void {
+  for (const l of listeners) l()
+}
+
+export function setTheme(t: Theme): void {
+  themeState = t
+  applyThemeDom(t)
+  emit()
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => {
+    listeners.delete(cb)
+  }
+}
+
+/** @internal — test helper only; reloads state from localStorage */
+export function _resetThemeStore(): void {
+  themeState = getInitialTheme()
+  emit()
+}
+
+export function useTheme(): { theme: Theme; setTheme: (t: Theme) => void } {
+  const theme = useSyncExternalStore(subscribe, () => themeState, () => themeState)
   return { theme, setTheme }
 }

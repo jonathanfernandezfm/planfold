@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
 import { DEFAULT_MODEL, DEFAULT_EFFORT } from '../models'
 
@@ -44,23 +44,56 @@ function loadSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...readLegacy() }
 }
 
+// Module-level shared store
+let settingsState: Settings = loadSettings()
+const listeners = new Set<() => void>()
+
+function emit(): void {
+  for (const l of listeners) l()
+}
+
+function setSettings(next: Settings): void {
+  settingsState = next
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
+  } catch {
+    /* ignore quota / private-mode errors */
+  }
+  emit()
+}
+
+export function updateSettings(patch: Partial<Settings>): void {
+  setSettings({ ...settingsState, ...patch })
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb)
+  return () => {
+    listeners.delete(cb)
+  }
+}
+
+// Sync across browser windows/tabs
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === SETTINGS_KEY) {
+      settingsState = loadSettings()
+      emit()
+    }
+  })
+}
+
+/** @internal — test helper only; reloads state from localStorage */
+export function _resetSettingsStore(): void {
+  settingsState = loadSettings()
+  emit()
+}
+
 export function useSettings(): {
   settings: Settings
   update: (patch: Partial<Settings>) => void
 } {
-  const [settings, setSettings] = useState<Settings>(loadSettings)
-
-  const update = useCallback((patch: Partial<Settings>): void => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch }
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
-      } catch {
-        /* ignore quota / private-mode errors */
-      }
-      return next
-    })
-  }, [])
-
+  const settings = useSyncExternalStore(subscribe, () => settingsState, () => settingsState)
+  const update = useCallback((patch: Partial<Settings>) => updateSettings(patch), [])
   return { settings, update }
 }
