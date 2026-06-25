@@ -23,8 +23,8 @@ import { createFileLogger } from './agent/log'
 
 let mainWindow: BrowserWindow | null = null
 
-const runs = new Map<string, AgentHandle>()
-let runCounter = 0
+export const runs = new Map<string, AgentHandle>()
+export let runCounter = 0
 
 function configPath(): string {
   return join(app.getPath('userData'), 'planfold.json')
@@ -47,7 +47,7 @@ function createWindow(): void {
   }
 }
 
-function registerIpc(): void {
+export function registerIpc(): void {
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
 
   ipcMain.handle(IPC.pickVault, async () => {

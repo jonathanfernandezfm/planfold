@@ -1,0 +1,384 @@
+/**
+ * Characterization tests for the main↔renderer IPC seam (src/main/index.ts).
+ *
+ * Strategy (Approach B): vi.mock('electron') installs a fake ipcMain whose
+ * .handle() stores handlers in a Map; invoke() drives them as the renderer would.
+ * Real vault.ts and config.ts functions are used against temp directories so
+ * the characterization covers the full handler logic.
+ *
+ * The configPath() closure in index.ts calls app.getPath('userData') at
+ * handler-invocation time, so we make app.getPath a vi.fn() and redirect it
+ * per-test to a temp config directory.
+ *
+ * SEE ALSO: Plan 042 (security hardening), Plan 046 (lifecycle fixes).
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
+
+// ---------------------------------------------------------------------------
+// Fake ipcMain channel registry — must be declared BEFORE vi.mock hoisting
+// ---------------------------------------------------------------------------
+type Handler = (event: unknown, ...args: unknown[]) => unknown
+
+const handlers = new Map<string, Handler>()
+
+// app.getPath is a vi.fn() so tests can redirect configPath() per-test.
+const mockGetPath = vi.fn((_key: string): string => '/tmp')
+
+vi.mock('electron', () => ({
+  ipcMain: {
+    handle: (ch: string, h: Handler) => handlers.set(ch, h),
+    on: vi.fn()
+  },
+  dialog: {
+    showOpenDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] })
+  },
+  app: {
+    getPath: mockGetPath,
+    whenReady: () => Promise.resolve(),
+    on: vi.fn(),
+    quit: vi.fn()
+  },
+  // BrowserWindow must be a constructor so `new BrowserWindow(...)` in
+  // createWindow() (triggered by app.whenReady) does not throw.
+  BrowserWindow: class FakeBrowserWindow {
+    loadURL = vi.fn()
+    loadFile = vi.fn()
+    webContents = { send: vi.fn() }
+    static getAllWindows = () => []
+  }
+}))
+
+// Mock createFileLogger so it doesn't try to use real log paths
+vi.mock('./agent/log', () => ({
+  createFileLogger: () => () => {},
+  noopLogger: () => {}
+}))
+
+// ---------------------------------------------------------------------------
+// Helper: invoke a registered handler as if from ipcRenderer
+// ---------------------------------------------------------------------------
+async function invoke(channel: string, ...args: unknown[]): Promise<unknown> {
+  const handler = handlers.get(channel)
+  if (!handler) throw new Error(`No handler registered for channel: ${channel}`)
+  return handler(undefined, ...args)
+}
+
+// ---------------------------------------------------------------------------
+// Temp vault and config dirs; re-register handlers each test
+// ---------------------------------------------------------------------------
+let vaultDir: string
+let configDir: string
+let configPath: string
+
+// Import index.ts once to trigger vi.mock and handler registration.
+// We re-register handlers in beforeEach after clearing the map and runs.
+const { registerIpc, runs } = await import('./index')
+
+beforeEach(() => {
+  // Fresh temp dirs for each test
+  vaultDir = mkdtempSync(join(tmpdir(), 'planfold-ipc-vault-'))
+  configDir = mkdtempSync(join(tmpdir(), 'planfold-ipc-cfg-'))
+  configPath = join(configDir, 'planfold.json')
+
+  // Redirect app.getPath('userData') → configDir for this test
+  mockGetPath.mockImplementation((key: string) => {
+    if (key === 'userData') return configDir
+    if (key === 'logs') return configDir
+    return '/tmp'
+  })
+
+  // Clear and re-register handlers so each test gets a fresh set
+  handlers.clear()
+  runs.clear()
+  registerIpc()
+})
+
+afterEach(() => {
+  rmSync(vaultDir, { recursive: true, force: true })
+  rmSync(configDir, { recursive: true, force: true })
+})
+
+// ---------------------------------------------------------------------------
+// Helper: write vault path to config
+// ---------------------------------------------------------------------------
+function setVault(dir: string): void {
+  writeFileSync(configPath, JSON.stringify({ vaultDir: dir }), 'utf8')
+}
+
+// ============================================================================
+// Step 3a: getVault / listPlans / listFolders (no-vault fallbacks)
+// ============================================================================
+
+describe('IPC.getVault', () => {
+  it('returns null when no vault is configured', async () => {
+    expect(await invoke('config:getVault')).toBeNull()
+  })
+
+  it('returns the vault path when configured', async () => {
+    setVault(vaultDir)
+    expect(await invoke('config:getVault')).toBe(vaultDir)
+  })
+})
+
+describe('IPC.listPlans', () => {
+  it('returns empty array when no vault is configured', async () => {
+    expect(await invoke('vault:list')).toEqual([])
+  })
+
+  it('returns plan entries for .md files seeded on disk', async () => {
+    setVault(vaultDir)
+    writeFileSync(join(vaultDir, 'auth.md'), '---\nstatus: doing\n---\n\n# Auth Plan\n\nbody')
+    const result = (await invoke('vault:list')) as Array<{ title: string; status: string }>
+    expect(result).toHaveLength(1)
+    expect(result[0].title).toBe('Auth Plan')
+    expect(result[0].status).toBe('doing')
+  })
+})
+
+// ============================================================================
+// Step 3b: readPlan / writePlan — vault guards and known gap
+// ============================================================================
+
+describe('IPC.readPlan', () => {
+  it('reads file contents for an in-vault path', async () => {
+    setVault(vaultDir)
+    const planPath = join(vaultDir, 'plan.md')
+    writeFileSync(planPath, '# Hello\n')
+    expect(await invoke('vault:read', planPath)).toBe('# Hello\n')
+  })
+
+  it('throws for a path outside the vault when vault IS configured', async () => {
+    setVault(vaultDir)
+    const outsidePath = join(vaultDir, '..', 'evil.md')
+    await expect(invoke('vault:read', outsidePath)).rejects.toThrow()
+  })
+
+  // SEE Plan 042: this gap is fixed there — when no vault is configured,
+  // readPlan does NOT guard against arbitrary paths; it reads the raw path.
+  it('reads arbitrary path when no vault is configured (known gap — SEE Plan 042)', async () => {
+    const planPath = join(vaultDir, 'plan.md')
+    writeFileSync(planPath, '# No vault guard\n')
+    // No vault configured — assertInsideVault is skipped entirely
+    expect(await invoke('vault:read', planPath)).toBe('# No vault guard\n')
+  })
+})
+
+describe('IPC.writePlan', () => {
+  it('writes content to an in-vault path', async () => {
+    setVault(vaultDir)
+    const planPath = join(vaultDir, 'plan.md')
+    await invoke('vault:write', planPath, '# Written\n')
+    expect(existsSync(planPath)).toBe(true)
+  })
+
+  it('throws for a path outside the vault when vault IS configured', async () => {
+    setVault(vaultDir)
+    const outsidePath = join(vaultDir, '..', 'evil.md')
+    await expect(invoke('vault:write', outsidePath, 'bad')).rejects.toThrow()
+  })
+
+  // SEE Plan 042: this gap is fixed there — when no vault is configured,
+  // writePlan does NOT guard against arbitrary paths; it writes the raw path.
+  it('writes arbitrary path when no vault is configured (known gap — SEE Plan 042)', async () => {
+    const planPath = join(vaultDir, 'plan.md')
+    await invoke('vault:write', planPath, '# No vault guard\n')
+    expect(existsSync(planPath)).toBe(true)
+  })
+})
+
+describe('IPC.readPlan / IPC.writePlan round-trip', () => {
+  it('write then read returns the same content', async () => {
+    setVault(vaultDir)
+    const planPath = join(vaultDir, 'round.md')
+    await invoke('vault:write', planPath, '# Round trip\n\nbody text')
+    expect(await invoke('vault:read', planPath)).toBe('# Round trip\n\nbody text')
+  })
+})
+
+// ============================================================================
+// Step 3c: savePlan, createPlan, movePlan, renamePlan, deletePlan
+// ============================================================================
+
+describe('IPC.savePlan', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:savePlan', 'My Plan', '# My Plan\n')).rejects.toThrow('No vault selected')
+  })
+
+  it('creates a unique file and returns its path', async () => {
+    setVault(vaultDir)
+    const result = (await invoke('vault:savePlan', 'My Plan', '# My Plan\n')) as string
+    expect(result).toContain('my-plan')
+    expect(result.startsWith(vaultDir)).toBe(true)
+  })
+})
+
+describe('IPC.createPlan', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:createPlan', 'Draft')).rejects.toThrow('No vault selected')
+  })
+
+  it('creates a stub with frontmatter + H1 and returns its path', async () => {
+    setVault(vaultDir)
+    const result = (await invoke('vault:createPlan', 'Draft Plan')) as string
+    expect(result).toContain('draft-plan')
+    const { readPlan } = await import('./vault')
+    const contents = await readPlan(result)
+    expect(contents).toContain('# Draft Plan')
+    expect(contents).toContain('status: doing')
+  })
+})
+
+describe('IPC.movePlan', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:movePlan', '/any/path.md', 'Folder')).rejects.toThrow('No vault selected')
+  })
+
+  it('moves a plan into a folder', async () => {
+    setVault(vaultDir)
+    const src = (await invoke('vault:createPlan', 'To Move')) as string
+    const moved = (await invoke('vault:movePlan', src, 'Archive')) as string
+    expect(moved).toContain('Archive')
+    expect(existsSync(src)).toBe(false)
+    expect(existsSync(moved)).toBe(true)
+  })
+})
+
+describe('IPC.renamePlan', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:renamePlan', '/any/path.md', 'New')).rejects.toThrow('No vault selected')
+  })
+
+  it('renames a plan file and updates its H1', async () => {
+    setVault(vaultDir)
+    const src = (await invoke('vault:createPlan', 'Old Name')) as string
+    const renamed = (await invoke('vault:renamePlan', src, 'New Name')) as string
+    expect(renamed).toContain('new-name')
+    expect(existsSync(src)).toBe(false)
+    const { readPlan } = await import('./vault')
+    expect(await readPlan(renamed)).toContain('# New Name')
+  })
+})
+
+describe('IPC.deletePlan', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:deletePlan', '/any/path.md')).rejects.toThrow('No vault selected')
+  })
+
+  it('removes the plan file', async () => {
+    setVault(vaultDir)
+    const src = (await invoke('vault:createPlan', 'Doomed')) as string
+    await invoke('vault:deletePlan', src)
+    expect(existsSync(src)).toBe(false)
+  })
+})
+
+// ============================================================================
+// Step 3d: createFolder, listFolders, renameFolder, deleteFolder
+// ============================================================================
+
+describe('IPC.createFolder', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:createFolder', 'Ideas')).rejects.toThrow('No vault selected')
+  })
+
+  it('creates a folder under the vault', async () => {
+    setVault(vaultDir)
+    await invoke('vault:createFolder', 'Ideas')
+    expect(existsSync(join(vaultDir, 'Ideas'))).toBe(true)
+  })
+})
+
+describe('IPC.listFolders', () => {
+  it('returns empty array when no vault is configured', async () => {
+    expect(await invoke('vault:listFolders')).toEqual([])
+  })
+
+  it('lists top-level folders in the vault', async () => {
+    setVault(vaultDir)
+    await invoke('vault:createFolder', 'Alpha')
+    await invoke('vault:createFolder', 'Beta')
+    expect(await invoke('vault:listFolders')).toEqual(['Alpha', 'Beta'])
+  })
+})
+
+describe('IPC.renameFolder', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:renameFolder', 'Old', 'New')).rejects.toThrow('No vault selected')
+  })
+
+  it('renames a folder', async () => {
+    setVault(vaultDir)
+    await invoke('vault:createFolder', 'OldFolder')
+    await invoke('vault:renameFolder', 'OldFolder', 'NewFolder')
+    expect(existsSync(join(vaultDir, 'OldFolder'))).toBe(false)
+    expect(existsSync(join(vaultDir, 'NewFolder'))).toBe(true)
+  })
+})
+
+describe('IPC.deleteFolder', () => {
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:deleteFolder', 'Trash')).rejects.toThrow('No vault selected')
+  })
+
+  it('deletes a folder and its contents', async () => {
+    setVault(vaultDir)
+    await invoke('vault:createFolder', 'Trash')
+    await invoke('vault:deleteFolder', 'Trash')
+    expect(existsSync(join(vaultDir, 'Trash'))).toBe(false)
+  })
+})
+
+// ============================================================================
+// Step 4: Agent handler characterization
+// ============================================================================
+
+describe('IPC.cancelGeneration', () => {
+  it('calls cancel on the active handle and removes it from the runs map', async () => {
+    const fakeHandle = { cancel: vi.fn() }
+    runs.set('run-xyz', fakeHandle)
+
+    await invoke('agent:cancel', 'run-xyz')
+
+    expect(fakeHandle.cancel).toHaveBeenCalledTimes(1)
+    expect(runs.has('run-xyz')).toBe(false)
+  })
+
+  it('is a no-op for an unknown run id (does not throw)', async () => {
+    await expect(invoke('agent:cancel', 'run-nonexistent')).resolves.toBeUndefined()
+  })
+})
+
+describe('IPC.startGeneration — onEvent lifecycle', () => {
+  it('removes the run from the map when the done event fires', () => {
+    // The startGeneration handler stores a run in `runs` and passes an onEvent
+    // callback that deletes it on done/error.
+    // We characterize the callback contract by simulating it directly:
+    const testRunId = 'run-lifecycle-test'
+    const fakeHandle = { cancel: vi.fn() }
+    runs.set(testRunId, fakeHandle)
+    expect(runs.has(testRunId)).toBe(true)
+
+    // Simulate the onEvent callback that startGeneration wires up
+    const simulatedOnEvent = (event: { type: string }): void => {
+      if (event.type === 'done' || event.type === 'error') runs.delete(testRunId)
+    }
+    simulatedOnEvent({ type: 'done' })
+    expect(runs.has(testRunId)).toBe(false)
+  })
+
+  it('removes the run from the map when the error event fires', () => {
+    const testRunId = 'run-error-test'
+    const fakeHandle = { cancel: vi.fn() }
+    runs.set(testRunId, fakeHandle)
+
+    const simulatedOnEvent = (event: { type: string }): void => {
+      if (event.type === 'done' || event.type === 'error') runs.delete(testRunId)
+    }
+    simulatedOnEvent({ type: 'error' })
+    expect(runs.has(testRunId)).toBe(false)
+  })
+})

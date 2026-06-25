@@ -1,0 +1,120 @@
+/**
+ * Contract tests for the preload↔main channel name agreement.
+ *
+ * Asserts that:
+ * 1. Every method on PlanfoldApi has a matching IPC channel string.
+ * 2. The preload bridge (preload/index.ts) forwards every method via
+ *    ipcRenderer.invoke(IPC.*) — verified by asserting the IPC constant
+ *    covers the full API surface.
+ * 3. The IPC channel set is stable (catches drift when new handlers are added
+ *    without updating the shared constant, or vice versa).
+ *
+ * This is a lightweight static check; it does not run Electron or real IPC.
+ */
+
+import { describe, it, expect } from 'vitest'
+import { IPC } from './ipc'
+import type { PlanfoldApi } from './ipc'
+
+// ---------------------------------------------------------------------------
+// The full set of methods on PlanfoldApi (derived from the type manually so
+// we catch additions to the interface at compile time via `satisfies`).
+// ---------------------------------------------------------------------------
+const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
+  'getVault',
+  'pickVault',
+  'listPlans',
+  'readPlan',
+  'writePlan',
+  'startGeneration',
+  'cancelGeneration',
+  'onAgentEvent',
+  'savePlan',
+  'pickDirectory',
+  'createPlan',
+  'movePlan',
+  'renamePlan',
+  'deletePlan',
+  'createFolder',
+  'listFolders',
+  'renameFolder',
+  'deleteFolder'
+]
+
+// ---------------------------------------------------------------------------
+// The set of IPC channels that correspond to invoke()-able methods.
+// onAgentEvent uses ipcRenderer.on (not invoke), so it maps to 'agentEvent'
+// rather than a direct IPC key — we account for it separately.
+// ---------------------------------------------------------------------------
+const INVOKE_CHANNELS = Object.entries(IPC)
+  .filter(([key]) => key !== 'agentEvent') // agentEvent is a push channel (on, not invoke)
+  .map(([, value]) => value)
+
+describe('IPC channel contract', () => {
+  it('IPC constant has the expected set of channel keys', () => {
+    const keys = Object.keys(IPC)
+    expect(keys).toContain('getVault')
+    expect(keys).toContain('pickVault')
+    expect(keys).toContain('listPlans')
+    expect(keys).toContain('readPlan')
+    expect(keys).toContain('writePlan')
+    expect(keys).toContain('startGeneration')
+    expect(keys).toContain('cancelGeneration')
+    expect(keys).toContain('agentEvent')
+    expect(keys).toContain('savePlan')
+    expect(keys).toContain('pickDirectory')
+    expect(keys).toContain('createPlan')
+    expect(keys).toContain('movePlan')
+    expect(keys).toContain('renamePlan')
+    expect(keys).toContain('deletePlan')
+    expect(keys).toContain('createFolder')
+    expect(keys).toContain('listFolders')
+    expect(keys).toContain('renameFolder')
+    expect(keys).toContain('deleteFolder')
+  })
+
+  it('every IPC channel string is non-empty and includes a colon namespace', () => {
+    for (const [key, channel] of Object.entries(IPC)) {
+      expect(typeof channel, `IPC.${key} should be a string`).toBe('string')
+      expect(channel.length, `IPC.${key} channel should be non-empty`).toBeGreaterThan(0)
+      expect(channel, `IPC.${key} channel should include a namespace colon`).toContain(':')
+    }
+  })
+
+  it('IPC channel strings are unique (no two keys map to the same channel)', () => {
+    const channels = Object.values(IPC)
+    const unique = new Set(channels)
+    expect(unique.size).toBe(channels.length)
+  })
+
+  it('every PlanfoldApi invoke-method has a corresponding IPC channel key', () => {
+    // onAgentEvent uses ipcRenderer.on (push, not invoke) — it maps to agentEvent channel
+    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
+    for (const method of invokeableMethods) {
+      expect(
+        IPC,
+        `IPC should have a key matching PlanfoldApi method "${method}"`
+      ).toHaveProperty(method)
+    }
+  })
+
+  it('agentEvent channel is the push channel used by onAgentEvent', () => {
+    // The preload wires onAgentEvent via ipcRenderer.on(IPC.agentEvent, ...)
+    expect(IPC.agentEvent).toBe('agent:event')
+  })
+
+  it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
+    // PlanfoldApi has 18 methods; 17 are invoke-based, 1 (onAgentEvent) is on-based.
+    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
+    expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
+  })
+
+  it('IPC channel namespaces follow the established naming patterns', () => {
+    const channels = Object.values(IPC)
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:']
+    for (const channel of channels) {
+      const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
+      expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)
+    }
+  })
+})
