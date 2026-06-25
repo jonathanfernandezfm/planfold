@@ -320,13 +320,6 @@ html[data-theme="dark"] {
   --shadow-composer-focus:0 10px 30px rgba(91,83,224,.25);
   --shadow-popover:0 14px 36px rgba(0,0,0,.4);
   --shadow-dialog:0 24px 60px rgba(0,0,0,.55);
-
-  /* Tailwind token mirrors (--color-* used by Tailwind v4 utilities) */
-  --color-paper:#1A1714; --color-ink:#EAE5DC; --color-ink-soft:#9B9389;
-  --color-line:#302C27; --color-card:#211E1A; --color-accent:#7B74EE;
-  --color-accent-soft:#201C38; --color-background:#1A1714;
-  --color-foreground:#EAE5DC; --color-border:#302C27;
-  --color-primary:#7B74EE; --color-muted-foreground:#9B9389;
 }
 
 /* ask-AI: floating selection trigger + popup */
