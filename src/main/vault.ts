@@ -145,3 +145,26 @@ export async function createFolder(vaultDir: string, folder: string): Promise<vo
   assertInsideVault(vaultDir, dir)
   await fs.mkdir(dir, { recursive: true })
 }
+
+export async function listFolders(vaultDir: string): Promise<string[]> {
+  const entries = await fs.readdir(vaultDir, { withFileTypes: true })
+  return entries
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b))
+}
+
+export async function renameFolder(vaultDir: string, folder: string, newName: string): Promise<void> {
+  const src = join(vaultDir, folder)
+  const dest = join(vaultDir, newName)
+  assertInsideVault(vaultDir, src)
+  assertInsideVault(vaultDir, dest)
+  await fs.rename(src, dest)
+}
+
+export async function deleteFolder(vaultDir: string, folder: string): Promise<void> {
+  const target = join(vaultDir, folder)
+  assertInsideVault(vaultDir, target)
+  if (resolve(target) === resolve(vaultDir)) throw new Error('Refusing to delete the vault root')
+  await fs.rm(target, { recursive: true, force: true })
+}

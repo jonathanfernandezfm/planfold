@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
-import { createPlan, movePlan, renamePlan, deletePlan, createFolder } from './vault'
+import { createPlan, movePlan, renamePlan, deletePlan, createFolder, listFolders, renameFolder, deleteFolder } from './vault'
 
 let dir: string
 
@@ -148,5 +148,38 @@ describe('createFolder', () => {
   it('creates a folder under the vault', async () => {
     await createFolder(dir, 'Ideas')
     expect(existsSync(join(dir, 'Ideas'))).toBe(true)
+  })
+})
+
+describe('listFolders', () => {
+  it('returns top-level folders including empty ones, sorted', async () => {
+    await createFolder(dir, 'Beta')
+    await createFolder(dir, 'Alpha')
+    await createPlan(join(dir, 'Alpha'), 'p') // Alpha has a plan; Beta is empty
+    expect(await listFolders(dir)).toEqual(['Alpha', 'Beta'])
+  })
+
+  it('ignores dot-directories', async () => {
+    mkdirSync(join(dir, '.hidden'))
+    await createFolder(dir, 'Visible')
+    expect(await listFolders(dir)).toEqual(['Visible'])
+  })
+})
+
+describe('renameFolder', () => {
+  it('renames a folder', async () => {
+    await createFolder(dir, 'Old')
+    await renameFolder(dir, 'Old', 'New')
+    expect(existsSync(join(dir, 'Old'))).toBe(false)
+    expect(existsSync(join(dir, 'New'))).toBe(true)
+  })
+})
+
+describe('deleteFolder', () => {
+  it('deletes a folder and its contents', async () => {
+    await createFolder(dir, 'Trash')
+    await createPlan(join(dir, 'Trash'), 'x')
+    await deleteFolder(dir, 'Trash')
+    expect(existsSync(join(dir, 'Trash'))).toBe(false)
   })
 })
