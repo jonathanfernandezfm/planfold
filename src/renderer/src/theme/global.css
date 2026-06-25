@@ -73,12 +73,6 @@ body {
   border-bottom: 1px solid var(--line);
 }
 
-.app {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
 .empty {
   display: flex;
   align-items: center;
@@ -87,71 +81,9 @@ body {
   min-height: 0;
   color: var(--ink-soft);
 }
-.empty button {
-  font-family: var(--ui);
-  font-size: 14px;
-  padding: 10px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  cursor: pointer;
-}
-
-.rail {
-  width: 256px;
-  border-right: 1px solid var(--line);
-  padding: 14px 10px;
-  background: var(--rail-bg);
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.rail-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-.rail-footer {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  padding: 8px 4px 2px;
-  border-top: 1px solid var(--line);
-}
-.rail-foot-btn {
-  all: unset;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  color: var(--ink-soft);
-  transition:
-    background 0.12s,
-    color 0.12s;
-}
-.rail-foot-btn:hover {
-  background: var(--hover-bg);
-  color: var(--ink);
-}
-.rail-foot-btn svg {
-  color: inherit;
-}
-.rail-foot-btn[data-state='open'] {
-  background: var(--hover-bg);
-  color: var(--ink);
-}
-
 /* keyboard focus for elements reset with all:unset (default outline was stripped) */
-.rail-foot-btn:focus-visible,
 .theme-toggle:focus-visible,
 .newfolder:focus-visible,
-.trow-more:focus-visible,
 .settings-back:focus-visible,
 .settings-nav-item:focus-visible,
 .rename-input:focus-visible,
@@ -163,27 +95,6 @@ body {
   border-radius: 8px;
 }
 
-.brand {
-  font-weight: 600;
-  font-size: 13.5px;
-  margin: 4px 6px 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.brand .dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-  background: var(--accent);
-}
-
-.name {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .rstat {
   display: inline-flex;
   align-items: center;
@@ -346,27 +257,6 @@ body {
   min-width: 0;
   cursor: pointer;
 }
-.box {
-  width: 17px;
-  height: 17px;
-  border-radius: 5px;
-  border: 1.5px solid var(--todo);
-  flex: 0 0 auto;
-}
-.box-done {
-  background: var(--done);
-  border-color: var(--done);
-}
-.box-doing {
-  border-color: var(--doing);
-  background: repeating-linear-gradient(
-    45deg,
-    var(--card),
-    var(--card) 3px,
-    var(--doing-soft) 3px,
-    var(--doing-soft) 6px
-  );
-}
 .task-label {
   flex: 1;
 }
@@ -421,34 +311,6 @@ body {
   height: 1.5px;
   background: var(--line);
   margin: 0 2px;
-}
-
-.newplan {
-  margin: 8px 6px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px dashed var(--line);
-  border-radius: 9px;
-  color: var(--ink-soft);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  background: none;
-  width: calc(100% - 12px);
-  font-family: var(--ui);
-}
-.newplan {
-  transition:
-    background 0.12s ease,
-    color 0.12s ease,
-    border-color 0.12s ease;
-}
-.newplan:hover {
-  background: #f1eee8;
-  color: var(--ink);
-  border-color: var(--ink-soft);
 }
 
 /* ===== workspace header (topbar) ===== */
@@ -694,72 +556,6 @@ button.pill:hover {
   margin-right: 6px;
 }
 
-/* tree organize */
-.tree-root {
-  min-height: 6px;
-}
-.trow-main {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  text-align: left;
-  cursor: pointer;
-  font-family: var(--ui);
-  font-size: 13px;
-  color: var(--ink);
-  padding: 0;
-}
-.row-icon {
-  flex: 0 0 auto;
-  color: var(--ink-soft);
-  opacity: 0.85;
-}
-.trow:hover .row-icon {
-  opacity: 1;
-}
-.folder-icon {
-  color: var(--accent);
-  opacity: 0.9;
-}
-.trow-more {
-  all: unset;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 4px;
-  color: var(--ink-soft);
-  opacity: 0;
-  transition: opacity 0.12s;
-  border-radius: 6px;
-}
-.trow-more:hover {
-  color: var(--ink);
-}
-.trow:hover .trow-more {
-  opacity: 1;
-}
-.menu-sub-label {
-  display: block;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--ink-soft);
-  padding: 2px 9px;
-}
-.rename-input {
-  width: 100%;
-  font-family: var(--ui);
-  font-size: 13px;
-  padding: 5px 8px;
-  border: 1px solid var(--accent);
-  border-radius: 7px;
-  background: var(--card);
-}
 .rename-inline {
   flex: 1;
   min-width: 0;
@@ -775,61 +571,6 @@ button.pill:hover {
 .rename-inline:focus {
   border-color: var(--accent);
   background: var(--card);
-}
-.newfolder {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  margin: 10px 8px 0;
-  padding: 5px 8px;
-  font-size: 12px;
-  color: var(--ink-soft);
-  background: none;
-  border: none;
-  border-radius: 7px;
-  transition:
-    background 0.12s,
-    color 0.12s;
-}
-.newfolder:hover {
-  background: var(--hover-bg);
-  color: var(--ink);
-}
-.newfolder svg {
-  color: var(--ink-soft);
-}
-.newfolder-input {
-  width: 100%;
-  max-width: calc(100% - 16px);
-  margin: 10px 8px 0;
-  padding: 5px 8px;
-  font-family: var(--ui);
-  font-size: 12px;
-  color: var(--ink);
-  border: 1px solid var(--accent);
-  border-radius: 7px;
-  background: var(--card);
-}
-
-/* stage holds a scroll area + a pinned composer */
-.stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.stage-scroll {
-  flex: 1;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.welcome {
-  margin: auto;
-  color: var(--ink-soft);
-  font-size: 14px;
 }
 
 /* rail resizer */
@@ -851,95 +592,6 @@ button.pill:hover {
 }
 .rail-resizer:hover::after {
   background: var(--accent);
-}
-
-/* tree breathing room + collapse */
-.tree {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 0;
-}
-.tree > .folder-group {
-  margin-top: 2px;
-}
-.children > .folder-group {
-  margin-top: 1px;
-}
-.folder-toggle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-}
-.chev {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  color: var(--ink-soft);
-  transform: rotate(90deg);
-  transition: transform 0.15s ease;
-}
-.chev.closed {
-  transform: rotate(0deg);
-}
-.folder-count {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--ink-soft);
-  padding-right: 4px;
-}
-.trow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  font-size: 13px;
-  color: var(--ink);
-  background: none;
-  border: none;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  font-family: var(--ui);
-  transition: background 0.12s;
-}
-.trow:hover {
-  background: var(--hover-bg);
-}
-.trow.on {
-  background: var(--accent-soft);
-}
-.trow.on .name {
-  color: var(--accent);
-  font-weight: 500;
-}
-.trow.folder {
-  font-weight: 600;
-  cursor: default;
-}
-
-/* indentation + guide line for nested rows */
-.children {
-  position: relative;
-  margin-left: 15px;
-  padding-left: 9px;
-  margin-top: 0;
-  border-left: 1px solid var(--line);
-  overflow: hidden;
 }
 
 /* smooth expand/collapse (Radix Collapsible) */
@@ -970,11 +622,6 @@ button.pill:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chev,
-  .trow,
-  .trow-more {
-    transition: none;
-  }
   .children[data-state='open'],
   .children[data-state='closed'] {
     animation: none;
@@ -994,19 +641,6 @@ button.pill:hover {
 .editable-inline:focus,
 .editable-inline:focus-visible {
   outline: none;
-}
-
-.theme-toggle {
-  all: unset;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  color: var(--ink-soft);
-  margin-left: auto;
-  padding: 2px 0;
-}
-.theme-toggle:hover {
-  color: var(--ink);
 }
 
 /* ===== Dark theme ===== */
