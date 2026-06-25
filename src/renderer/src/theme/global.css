@@ -91,13 +91,6 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--ui
   margin-left:1px; animation:blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity:0; } }
 
-.actcard { margin:12px 0; border:1px solid #E7E4F4; border-radius:13px;
-  background:linear-gradient(180deg,#FBFAFF,#F6F4FE); padding:13px 14px; max-width:440px; }
-.trail { display:flex; flex-direction:column; gap:5px; }
-.act { display:flex; align-items:center; gap:8px; font-size:12px; }
-.act.done { color:#9a958c; } .act.now { color:#37327a; font-weight:500; }
-.act-kind { text-transform:uppercase; letter-spacing:.05em; font-size:10px; opacity:.7; }
-.act-detail { font-family:var(--mono); font-size:11px; }
 
 .draftbar { position:sticky; bottom:0; display:flex; align-items:center; gap:12px; margin-top:18px;
   padding:9px 4px; border-top:1px solid var(--line); background:var(--paper); font-size:12px; color:var(--ink-soft); }
