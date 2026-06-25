@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { Composer } from './Composer'
 import type { PlanfoldApi } from '@shared/ipc'
 
@@ -32,11 +33,12 @@ describe('Composer', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument()
   })
 
-  it('changes the model via the inline popover', () => {
+  it('changes the model via the dropdown', async () => {
+    const user = userEvent.setup()
     const onSubmit = vi.fn()
     render(<Composer mode="create" onSubmit={onSubmit} />)
-    fireEvent.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Sonnet 4.6' }))
+    await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Sonnet 4.6' }))
     fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
     expect(onSubmit.mock.calls[0][0].model).toBe('claude-sonnet-4-6')

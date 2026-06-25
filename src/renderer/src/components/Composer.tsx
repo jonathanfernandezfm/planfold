@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@ui'
 
 export interface ComposerConfig {
   task: string
@@ -16,7 +23,7 @@ const MODELS = [
 const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 const DEFAULTS_KEY = 'planfold.genDefaults'
 
-type Popover = null | 'model' | 'effort' | 'context'
+type Popover = null | 'context'
 
 function modelLabel(id: string): string {
   return MODELS.find((m) => m.id === id)?.label ?? id
@@ -108,62 +115,38 @@ export function Composer({
         />
         <div className="composer-tools">
           <div className="composer-controls">
-            <div className="ctl-wrap">
-              <button
-                type="button"
-                className="ctl"
-                aria-haspopup="menu"
-                aria-expanded={popover === 'model'}
-                onClick={() => setPopover(popover === 'model' ? null : 'model')}
-              >
-                {modelLabel(model)} <span className="ctl-caret">▾</span>
-              </button>
-              {popover === 'model' && (
-                <div className="popover" role="menu">
-                  {MODELS.map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className={m.id === model ? 'on' : ''}
-                      onClick={() => {
-                        setModel(m.id)
-                        setPopover(null)
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="ctl-wrap">
-              <button
-                type="button"
-                className="ctl"
-                aria-haspopup="menu"
-                aria-expanded={popover === 'effort'}
-                onClick={() => setPopover(popover === 'effort' ? null : 'effort')}
-              >
-                think: {effort} <span className="ctl-caret">▾</span>
-              </button>
-              {popover === 'effort' && (
-                <div className="popover" role="menu">
-                  {EFFORTS.map((e) => (
-                    <button
-                      key={e}
-                      type="button"
-                      className={e === effort ? 'on' : ''}
-                      onClick={() => {
-                        setEffort(e)
-                        setPopover(null)
-                      }}
-                    >
-                      {e}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  {modelLabel(model)} <span className="ctl-caret">▾</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {MODELS.map((m) => (
+                  <DropdownMenuItem
+                    key={m.id}
+                    active={m.id === model}
+                    onSelect={() => setModel(m.id)}
+                  >
+                    {m.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  think: {effort} <span className="ctl-caret">▾</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {EFFORTS.map((e) => (
+                  <DropdownMenuItem key={e} active={e === effort} onSelect={() => setEffort(e)}>
+                    {e}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <div className="ctl-wrap">
               <button
                 type="button"
