@@ -44,4 +44,12 @@ describe('TaskList', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /third task/ }))
     expect(onToggle).toHaveBeenCalledWith(2, 'todo')
   })
+
+  it('toggles when clicking the label text', async () => {
+    const user = userEvent.setup()
+    const onToggle = vi.fn()
+    render(<TaskList items={items} onToggle={onToggle} />)
+    await user.click(screen.getByText('second task'))
+    expect(onToggle).toHaveBeenCalledWith(1, 'done')
+  })
 })

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { parsePlan } from '@shared/plan-format'
 import type { VaultEntry } from '@shared/ipc'
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
 
 const STATUS_COLORS: Record<string, string> = {
   doing: 'var(--doing)',
@@ -8,12 +9,20 @@ const STATUS_COLORS: Record<string, string> = {
   todo: 'var(--todo)',
 }
 
+const STATUS_OPTIONS = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' }
+] as const
+
 export function WorkspaceHeader({
   entry,
   raw,
+  onSetStatus,
 }: {
   entry: VaultEntry
   raw: string
+  onSetStatus: (path: string, status: string) => void
 }): JSX.Element {
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
@@ -31,10 +40,30 @@ export function WorkspaceHeader({
         )}
       </span>
 
-      <span className="pill">
-        <span className="s" style={{ background: dotColor }} />
-        {entry.status}
-      </span>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className="pill status-pill"
+            aria-label={`Status: ${entry.status}. Change status`}
+          >
+            <span className="s" style={{ background: dotColor }} />
+            {entry.status}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {STATUS_OPTIONS.map((s) => (
+            <DropdownMenuItem
+              key={s.value}
+              active={entry.status === s.value}
+              onSelect={() => onSetStatus(entry.path, s.value)}
+            >
+              <span className={'rstat ' + s.value} aria-hidden />
+              {s.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {meta.version != null && (
         <span className="chip">v{meta.version}</span>

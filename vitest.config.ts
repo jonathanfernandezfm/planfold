@@ -1,6 +1,6 @@
 import { resolve } from 'path'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
@@ -13,6 +13,7 @@ export default defineConfig({
   test: {
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
-    environmentMatchGlobs: [['**/*.tsx', 'jsdom']]
+    environmentMatchGlobs: [['**/*.tsx', 'jsdom']],
+    exclude: [...configDefaults.exclude, '.claude/**']
   }
 })

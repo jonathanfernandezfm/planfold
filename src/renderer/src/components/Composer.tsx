@@ -11,32 +11,14 @@ import {
   PopoverContent,
   Textarea
 } from '@ui'
+import { useSettings } from '../settings/useSettings'
+import { MODELS, EFFORTS, modelLabel } from '../models'
 
 export interface ComposerConfig {
   task: string
   model: string
   effort: Effort
   contextDirs: string[]
-}
-
-const MODELS = [
-  { id: 'claude-opus-4-8', label: 'Opus 4.8' },
-  { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6' },
-  { id: 'claude-haiku-4-5-20251001', label: 'Haiku 4.5' }
-]
-const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
-const DEFAULTS_KEY = 'planfold.genDefaults'
-
-function modelLabel(id: string): string {
-  return MODELS.find((m) => m.id === id)?.label ?? id
-}
-function loadDefaults(): { model: string; effort: Effort; contextDirs: string[] } {
-  try {
-    const d = JSON.parse(localStorage.getItem(DEFAULTS_KEY) ?? '') as Partial<ComposerConfig>
-    return { model: d.model ?? 'claude-opus-4-8', effort: d.effort ?? 'medium', contextDirs: d.contextDirs ?? [] }
-  } catch {
-    return { model: 'claude-opus-4-8', effort: 'medium', contextDirs: [] }
-  }
 }
 
 export function Composer({
@@ -54,12 +36,13 @@ export function Composer({
   const [contextDirs, setContextDirs] = useState<string[]>([])
   const taRef = useRef<HTMLTextAreaElement>(null)
 
+  const { settings } = useSettings()
+
   useEffect(() => {
-    const d = loadDefaults()
-    setModel(d.model)
-    setEffort(d.effort)
-    setContextDirs(d.contextDirs)
-  }, [])
+    setModel(settings.defaultModel)
+    setEffort(settings.defaultEffort)
+    setContextDirs(settings.defaultContextDirs)
+  }, [settings.defaultModel, settings.defaultEffort, settings.defaultContextDirs])
 
   // auto-grow (not resizable)
   useEffect(() => {
@@ -79,7 +62,6 @@ export function Composer({
   const canSubmit = trimmed !== '' && !busy
   const submit = (): void => {
     if (!canSubmit) return
-    localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ model, effort, contextDirs }))
     onSubmit({ task: trimmed, model, effort, contextDirs })
     setTask('')
   }

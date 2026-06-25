@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { PlanfoldApi, VaultEntry } from '@shared/ipc'
 import type { AgentEventMessage } from '@shared/agent'
 import App from './App'
@@ -111,5 +112,26 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
     })
     expect(api.cancelGeneration).not.toHaveBeenCalled()
+  })
+
+  it('opens the Help menu showing the version and the inert items', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    // Wait until the vault has loaded and the rail (incl. footer) is rendered.
+    await screen.findByRole('button', { name: 'Plan A todo' })
+    await user.click(screen.getByRole('button', { name: 'Help' }))
+    expect(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Documentation' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
+    expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
+  })
+
+  it('opens the Settings page from the rail and returns via Back', async () => {
+    render(<App />)
+    await screen.findByPlaceholderText(/Describe the task/)
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByRole('button', { name: /Back to workspace/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Back to workspace/ }))
+    await screen.findByPlaceholderText(/Describe the task/)
   })
 })

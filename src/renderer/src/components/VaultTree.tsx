@@ -271,6 +271,7 @@ export function VaultTree(props: Props): JSX.Element {
 
   const renderFolder = (node: FolderNode): JSX.Element => {
     const isCollapsed = collapsed.has(node.path)
+    const hasContent = node.entries.length > 0 || node.children.length > 0
     const folderMenuTarget: Menu = { kind: 'folder', folder: node.path }
     let folderActionHandled = false
     const runFolderAction = (action: () => void): void => {
@@ -324,27 +325,29 @@ export function VaultTree(props: Props): JSX.Element {
                 </CollapsibleTrigger>
                 <span className="folder-count">{countEntries(node) || ''}</span>
               </div>
-              <CollapsibleContent className="children">
-                {node.entries.map(renderRow)}
-                {node.children.map(renderFolder)}
-                {newSubfolder === node.path && (
-                  <TextField
-                    className="rename-input"
-                    autoFocus
-                    placeholder="Subfolder name"
-                    value={newSubfolderText}
-                    onChange={(e) => setNewSubfolderText(e.target.value)}
-                    onBlur={commitNewSubfolder}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') commitNewSubfolder()
-                      if (e.key === 'Escape') {
-                        setNewSubfolder(null)
-                        setNewSubfolderText('')
-                      }
-                    }}
-                  />
-                )}
-              </CollapsibleContent>
+              {(hasContent || newSubfolder === node.path) && (
+                <CollapsibleContent className="children">
+                  {node.entries.map(renderRow)}
+                  {node.children.map(renderFolder)}
+                  {newSubfolder === node.path && (
+                    <TextField
+                      className="rename-input"
+                      autoFocus
+                      placeholder="Subfolder name"
+                      value={newSubfolderText}
+                      onChange={(e) => setNewSubfolderText(e.target.value)}
+                      onBlur={commitNewSubfolder}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') commitNewSubfolder()
+                        if (e.key === 'Escape') {
+                          setNewSubfolder(null)
+                          setNewSubfolderText('')
+                        }
+                      }}
+                    />
+                  )}
+                </CollapsibleContent>
+              )}
             </Collapsible>
           </div>
         </ContextMenuTrigger>
@@ -384,7 +387,8 @@ export function VaultTree(props: Props): JSX.Element {
 
       {newFolder ? (
         <TextField
-          className="rename-input"
+          className="newfolder-input"
+          size={14}
           autoFocus
           placeholder="Folder name"
           value={newFolderText}

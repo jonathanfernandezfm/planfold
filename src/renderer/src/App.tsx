@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
-import type { Effort } from '@shared/agent'
 import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
@@ -8,9 +7,19 @@ import { Composer, type ComposerConfig } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { useGeneration } from './streaming/useGeneration'
-import { Button } from '@ui'
-import { Plus, Settings, HelpCircle } from 'iconoir-react'
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator
+} from '@ui'
+import { Plus, Settings, HelpCircle, ShortcutSquare, Book, ChatLines } from 'iconoir-react'
+import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
+import { SettingsView } from './components/settings/SettingsView'
+import { useSettings } from './settings/useSettings'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -19,23 +28,6 @@ function deriveTitle(task: string): string {
 function loadRailWidth(): number {
   const v = Number(localStorage.getItem('planfold.railWidth'))
   return v >= 180 && v <= 480 ? v : 256
-}
-
-function loadGenDefaults(): { model: string; effort: Effort; contextDirs: string[] } {
-  try {
-    const d = JSON.parse(localStorage.getItem('planfold.genDefaults') ?? '') as Partial<{
-      model: string
-      effort: Effort
-      contextDirs: string[]
-    }>
-    return {
-      model: d.model ?? 'claude-opus-4-8',
-      effort: d.effort ?? 'medium',
-      contextDirs: d.contextDirs ?? []
-    }
-  } catch {
-    return { model: 'claude-opus-4-8', effort: 'medium', contextDirs: [] }
-  }
 }
 
 function buildScopedTask(instruction: string, focus: string): string {
@@ -59,6 +51,8 @@ export default function App(): JSX.Element {
   const [reviseFallback, setReviseFallback] = useState('')
   const [streamModel, setStreamModel] = useState('claude-opus-4-8')
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
+  const [view, setView] = useState<'workspace' | 'settings'>('workspace')
+  const { settings } = useSettings()
   const savingRef = useRef(false)
   const gen = useGeneration()
   const { theme, setTheme } = useTheme()
@@ -161,17 +155,20 @@ export default function App(): JSX.Element {
     if (generatingPath !== null) return
     const trimmed = instruction.trim()
     if (!trimmed) return
-    const d = loadGenDefaults()
-    const contextDirs = d.contextDirs.length ? d.contextDirs : vaultDir ? [vaultDir] : []
-    setStreamModel(d.model)
+    const contextDirs = settings.defaultContextDirs.length
+      ? settings.defaultContextDirs
+      : vaultDir
+        ? [vaultDir]
+        : []
+    setStreamModel(settings.defaultModel)
     setReviseFallback(raw)
     setGeneratingPath(selectedPath)
     await gen.start({
       task: buildScopedTask(trimmed, focus),
       mode: 'revise',
       currentPlan: raw,
-      model: d.model,
-      effort: d.effort,
+      model: settings.defaultModel,
+      effort: settings.defaultEffort,
       contextDirs
     })
   }
@@ -249,6 +246,16 @@ export default function App(): JSX.Element {
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
   const selectedEntry = selectedPath ? entries.find((e) => e.path === selectedPath) ?? null : null
 
+  if (view === 'settings') {
+    return (
+      <SettingsView
+        vaultDir={vaultDir}
+        onChangeVault={pickVault}
+        onBack={() => setView('workspace')}
+      />
+    )
+  }
+
   return (
     <div className="app">
       <aside className="rail" style={{ width: railWidth }}>
@@ -290,25 +297,48 @@ export default function App(): JSX.Element {
             className="rail-foot-btn"
             aria-label="Settings"
             title="Settings"
+            onClick={() => setView('settings')}
           >
             <Settings width={16} height={16} aria-hidden />
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="rail-foot-btn"
-            aria-label="Help"
-            title="Help"
-          >
-            <HelpCircle width={16} height={16} aria-hidden />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="rail-foot-btn"
+                aria-label="Help"
+                title="Help"
+              >
+                <HelpCircle width={16} height={16} aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="start" sideOffset={6}>
+              <DropdownMenuItem className="flex items-center gap-2">
+                <ShortcutSquare width={14} height={14} aria-hidden />
+                Keyboard shortcuts
+              </DropdownMenuItem>
+              <DropdownMenuItem className="flex items-center gap-2">
+                <Book width={14} height={14} aria-hidden />
+                Documentation
+              </DropdownMenuItem>
+              <DropdownMenuItem className="flex items-center gap-2">
+                <ChatLines width={14} height={14} aria-hidden />
+                Feedback
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
+                Planfold v{APP_VERSION}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
       <div className="rail-resizer" role="separator" aria-orientation="vertical" onMouseDown={startResize} />
       <main className="stage">
         {selectedEntry && (
-          <WorkspaceHeader entry={selectedEntry} raw={raw} />
+          <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />
         )}
         <div className="stage-scroll">
           {isStreaming ? (
