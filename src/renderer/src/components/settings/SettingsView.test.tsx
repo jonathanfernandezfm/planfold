@@ -38,7 +38,8 @@ describe('SettingsView', () => {
     const user = userEvent.setup()
     render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: /Models & generation/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'high' }))
+    await user.click(screen.getByRole('button', { name: 'medium' }))
+    await user.click(screen.getByRole('menuitem', { name: 'high' }))
     expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
       defaultEffort: 'high'
     })
