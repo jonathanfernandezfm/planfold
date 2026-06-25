@@ -106,10 +106,17 @@ describe('VaultTree', () => {
     expect(localStorage.getItem('planfold.collapsedFolders')).toContain('Portal/API')
   })
 
+  it('renders folder and file icons', () => {
+    const { container } = render(<VaultTree {...base} />)
+    // file icon on a plan row, folder icon on a folder row
+    expect(container.querySelector('.trow-main .row-icon')).toBeInTheDocument()
+    expect(container.querySelector('.folder-toggle .folder-icon')).toBeInTheDocument()
+  })
+
   it('creates a new folder', () => {
     const onNewFolder = vi.fn()
     render(<VaultTree {...base} onNewFolder={onNewFolder} />)
-    fireEvent.click(screen.getByRole('button', { name: '+ New folder' }))
+    fireEvent.click(screen.getByRole('button', { name: 'New folder' }))
     const input = screen.getByPlaceholderText('Folder name')
     fireEvent.change(input, { target: { value: 'Ideas' } })
     fireEvent.keyDown(input, { key: 'Enter' })
