@@ -2,6 +2,7 @@ import { spawn as nodeSpawn } from 'child_process'
 import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapClaudeEvent } from './map'
+import { noopLogger, type AgentLogger } from './log'
 
 const FORMAT_SPEC = `Planfold plan format:
 - YAML frontmatter beginning with --- and a status: field.
@@ -37,6 +38,7 @@ export interface AgentHandle {
 export interface RunnerDeps {
   spawn?: typeof nodeSpawn
   contractContent?: string
+  log?: AgentLogger
 }
 
 function buildPrompt(req: GenerateRequest): string {
@@ -69,9 +71,11 @@ export function runAgent(
   deps: RunnerDeps = {}
 ): AgentHandle {
   const spawn = deps.spawn ?? nodeSpawn
+  const log: AgentLogger = deps.log ?? noopLogger
   const contract = deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
   const child = spawn('claude', buildArgs(req, contract), { cwd: dirs[0] ?? process.cwd() })
+  log('spawn', { mode: req.mode ?? 'create', model: req.model, effort: req.effort, dirs: req.contextDirs ?? [], promptChars: buildPrompt(req).length })
 
   const buffer = createLineBuffer()
   let settled = false
@@ -90,7 +94,10 @@ export function runAgent(
       } catch {
         continue
       }
-      for (const event of mapClaudeEvent(json)) onEvent(event)
+      for (const event of mapClaudeEvent(json)) {
+        log('event', event.type)
+        onEvent(event)
+      }
     }
   }
 
@@ -99,13 +106,18 @@ export function runAgent(
   child.stderr?.setEncoding('utf8')
   child.stderr?.on('data', (chunk: string) => {
     stderrBuf += chunk
+    log('stderr', chunk.trim())
   })
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
+    log('close', { code })
     if (code === 0) settle({ type: 'done', ok: true })
     else settle({ type: 'error', message: stderrBuf.trim() ? `Exit ${code}: ${stderrBuf.trim()}` : `Exit ${code}` })
   })
-  child.on('error', (err: Error) => settle({ type: 'error', message: err.message }))
+  child.on('error', (err: Error) => {
+    log('error', err.message)
+    settle({ type: 'error', message: err.message })
+  })
 
   return {
     cancel: () => {

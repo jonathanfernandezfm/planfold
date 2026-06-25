@@ -19,6 +19,7 @@ import {
 import { runAgent, type AgentHandle } from './agent/runner'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
+import { createFileLogger } from './agent/log'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -78,10 +79,14 @@ function registerIpc(): void {
 
   ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
     const runId = `run-${++runCounter}`
-    const handle = runAgent(req, (event) => {
-      mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
-      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-    })
+    const handle = runAgent(
+      req,
+      (event) => {
+        mainWindow?.webContents.send(IPC.agentEvent, { runId, event })
+        if (event.type === 'done' || event.type === 'error') runs.delete(runId)
+      },
+      { log: createFileLogger(app.getPath('logs')) }
+    )
     runs.set(runId, handle)
     return runId
   })
