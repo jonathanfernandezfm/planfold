@@ -13,6 +13,7 @@ beforeEach(() => {
   ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold = {
     pickDirectory: vi.fn().mockResolvedValue('/repo/y'),
     hasApiKey: vi.fn().mockResolvedValue(false),
+    listPlans: vi.fn().mockResolvedValue([]),
     backendStatus: vi.fn().mockResolvedValue([
       { id: 'claude-cli', ready: true, detail: 'Installed' },
       { id: 'anthropic-api', ready: false, detail: 'No API key — add one in Settings → Developer' },
@@ -108,5 +109,19 @@ describe('SettingsView', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove /writing-plans' }))
     expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}').defaultCommands).toEqual([])
+  })
+
+  it('clicking Statistics nav item renders the section with plan totals', async () => {
+    const user = userEvent.setup()
+    ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold.listPlans = vi
+      .fn()
+      .mockResolvedValue([
+        { path: 'a', relPath: 'a.md', folder: '', title: 'A', status: 'done' },
+        { path: 'b', relPath: 'x/b.md', folder: 'x', title: 'B', status: 'todo' },
+        { path: 'c', relPath: 'x/c.md', folder: 'x', title: 'C', status: 'doing' }
+      ])
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Statistics/ }))
+    expect(await screen.findByText('3')).toBeInTheDocument()
   })
 })
