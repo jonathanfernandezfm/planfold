@@ -43,4 +43,11 @@ criteria: simplicity, SSR-fit, refactor-cost
 winner: context
 :::
 
+:::diagram{kind=sequence}
+Client -> API: GET /session
+API -> DB: loadUser
+DB --> API: user
+API --> Client: 200 {user}
+:::
+
 Wrap-up prose after the callout.

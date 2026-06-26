@@ -32,6 +32,16 @@ Then write the plan using these constructs:
 Input -> Transformer\* -> Output
 :::
 
+- For an interaction sequence, use `kind=sequence`. Each line is
+  `A -> B: msg` (solid request) or `A --> B: msg` (dashed reply):
+
+:::diagram{kind=sequence}
+Client -> API: GET /session
+API -> DB: loadUser
+DB --> API: user
+API --> Client: 200 {user}
+:::
+
 - For a note, warning, risk, or tip, use a callout block. `kind` is one of
   `note` | `warning` | `risk` | `tip` (defaults to `note`). The body is Markdown:
 
