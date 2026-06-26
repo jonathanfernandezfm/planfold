@@ -15,12 +15,16 @@ export type AgentEvent =
 
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 
-export type GenerationMode = 'create' | 'revise'
+export type GenerationMode = 'create' | 'revise' | 'edit'
 
 export interface GenerateRequest {
   task: string
   mode?: GenerationMode
   currentPlan?: string
+  /** For mode 'edit': what the user is focused on. Absent ⇒ whole-document edit. */
+  editScope?: 'document' | 'section' | 'selection'
+  /** For mode 'edit' with a section/selection scope: the focused excerpt, verbatim. */
+  focus?: string
   model?: string
   effort?: Effort
   contextDirs?: string[]

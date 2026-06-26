@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { EventEmitter } from 'events'
-import { runAgent } from './runner'
+import { runAgent, buildPrompt, EDIT_CONTRACT } from './runner'
 import type { AgentEvent } from '../../shared/agent'
 
 function fakeChild() {
@@ -102,6 +102,40 @@ describe('runAgent', () => {
     const prompt = args[args.indexOf('-p') + 1]
     expect(prompt).toContain('make it shorter')
     expect(prompt).toContain('# Existing')
+  })
+
+  it('buildPrompt in edit mode with focus includes the plan, focus, and CURRENT PLAN', () => {
+    const prompt = buildPrompt({
+      task: 'rename the heading',
+      mode: 'edit',
+      currentPlan: '# Old heading\n\nbody',
+      focus: '# Old heading',
+      editScope: 'section'
+    })
+    expect(prompt).toContain('# Old heading\n\nbody')
+    expect(prompt).toContain('# Old heading')
+    expect(prompt).toContain('CURRENT PLAN')
+  })
+
+  it('buildPrompt in edit mode without focus uses the whole-document guidance', () => {
+    const prompt = buildPrompt({
+      task: 'add a risks section',
+      mode: 'edit',
+      currentPlan: '# Plan\n\nbody'
+    })
+    expect(prompt).toContain('as a whole')
+    expect(prompt).toContain('append')
+  })
+
+  it('in edit mode selects EDIT_CONTRACT as the appended system prompt', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    runAgent({ task: 'tweak', mode: 'edit', currentPlan: '# P' }, () => {}, {
+      spawn: spawn as never
+    })
+    const args = spawn.mock.calls[0][1] as string[]
+    const contract = args[args.indexOf('--append-system-prompt') + 1]
+    expect(contract).toBe(EDIT_CONTRACT)
   })
 
   it('emits an error event when the process errors', () => {

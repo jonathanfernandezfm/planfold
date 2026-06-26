@@ -112,9 +112,75 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
-    expect(req).toMatchObject({ mode: 'revise', task: 'shorten it' })
+    expect(req).toMatchObject({ mode: 'edit', task: 'shorten it' })
     // no content streamed yet → existing plan still on screen (no blank)
     expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
+  })
+
+  it('composer revise starts an edit run and splices a SEARCH/REPLACE block on done', async () => {
+    const api = installApi()
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak the body' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+    const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(req).toMatchObject({ mode: 'edit', task: 'tweak the body', editScope: 'document' })
+
+    const editBlock = [
+      '<<<<<<< SEARCH',
+      'body A',
+      '=======',
+      'body B',
+      '>>>>>>> REPLACE'
+    ].join('\n')
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# Plan A\n\nbody B'
+      )
+    )
+    expect((api.writePlan as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1)
+  })
+
+  it('falls back to a full revise run when the edit SEARCH is not found', async () => {
+    const api = installApi()
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+
+    const badBlock = [
+      '<<<<<<< SEARCH',
+      'text that is not present',
+      '=======',
+      'whatever',
+      '>>>>>>> REPLACE'
+    ].join('\n')
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: badBlock } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+    // A second run is started, this time a full revise with the original plan
+    await waitFor(() =>
+      expect((api.startGeneration as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(2)
+    )
+    const fallback = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[1][0]
+    expect(fallback).toMatchObject({ mode: 'revise' })
+    expect(fallback.currentPlan).toBe('---\nstatus: todo\n---\n\n# Plan A\n\nbody A')
+    // The unparseable edit output must NOT have been written
+    expect(api.writePlan).not.toHaveBeenCalled()
   })
 
   it('navigating to another plan during generation does not cancel it, and saves to the originating path', async () => {
@@ -131,12 +197,18 @@ describe('App', () => {
     })
     expect(api.cancelGeneration).not.toHaveBeenCalled()
     // drive the generation to completion after navigating away
+    const editBlock = ['<<<<<<< SEARCH', 'body A', '=======', 'body C', '>>>>>>> REPLACE'].join('\n')
     await act(async () => {
-      emit({ runId: 'run-1', event: { type: 'text', text: '# Revised A\n' } })
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
     })
     // the save must target plan A's path, not plan B's
-    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# Revised A\n'))
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# Plan A\n\nbody C'
+      )
+    )
   })
 
   it('done-save does not clobber the navigated-to plan (cross-plan corruption regression)', async () => {
@@ -160,11 +232,19 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     // drive the generation to done — this triggers writePlan(A, ...) which is now pending
+    const editBlock = ['<<<<<<< SEARCH', '# Plan A', '=======', '# A output', '>>>>>>> REPLACE'].join(
+      '\n'
+    )
     await act(async () => {
-      emit({ runId: 'run-1', event: { type: 'text', text: '# A output\n' } })
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
     })
-    await waitFor(() => expect(api.writePlan).toHaveBeenCalledWith('/v/a.md', '# A output\n'))
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# A output\n\nbody A'
+      )
+    )
     // while writePlan(A) is still pending, user navigates to plan B
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
