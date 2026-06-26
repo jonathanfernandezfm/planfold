@@ -858,6 +858,14 @@ button.pill:hover {
   cursor: pointer;
 }
 
+.doc-with-activity {
+  max-width: 720px;
+  width: 100%;
+}
+.activity-persisted {
+  padding: 18px 28px 0;
+}
+
 /* inline activity */
 .inline-activity {
   margin: 8px 0 2px;

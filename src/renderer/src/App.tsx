@@ -6,6 +6,7 @@ import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig, type ComposerHandle } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { RunStatusBar } from './components/RunStatusBar'
+import { InlineActivity } from './components/InlineActivity'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { TitleBar } from './components/TitleBar'
 import { useGeneration } from './streaming/useGeneration'
@@ -69,6 +70,7 @@ export default function App(): JSX.Element {
   const [generatingPath, setGeneratingPath] = useState<string | null>(null)
   const [reviseFallback, setReviseFallback] = useState('')
   const [genMode, setGenMode] = useState<'create' | 'revise'>('create')
+  const [lastGeneratedPath, setLastGeneratedPath] = useState<string | null>(null)
   const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
@@ -200,6 +202,7 @@ export default function App(): JSX.Element {
     if (selectedPath) {
       setReviseFallback(raw)
       setGeneratingPath(selectedPath)
+      setLastGeneratedPath(selectedPath)
       setGenMode('revise')
       try {
         await gen.start({
@@ -221,6 +224,7 @@ export default function App(): JSX.Element {
       setSelectedPath(path)
       setReviseFallback('')
       setGeneratingPath(path)
+      setLastGeneratedPath(path)
       setGenMode('create')
       try {
         await gen.start({
@@ -255,6 +259,7 @@ export default function App(): JSX.Element {
     setStreamModel(settings.defaultModel)
     setReviseFallback(raw)
     setGeneratingPath(selectedPath)
+    setLastGeneratedPath(selectedPath)
     setGenMode('revise')
     try {
       await gen.start({
@@ -517,7 +522,16 @@ export default function App(): JSX.Element {
               status={gen.status}
             />
           ) : selectedPath ? (
-            <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
+            <div className="doc-with-activity">
+              {gen.status === 'done' &&
+                selectedPath === lastGeneratedPath &&
+                (gen.activities.length > 0 || gen.thinking !== '') && (
+                  <div className="activity-persisted">
+                    <InlineActivity activities={gen.activities} thinking={gen.thinking} />
+                  </div>
+                )}
+              <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
+            </div>
           ) : (
             <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>
           )}
