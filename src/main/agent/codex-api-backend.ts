@@ -3,7 +3,8 @@ import type { AgentBackend, AgentHandle } from './backend'
 import type { ActivityKind, AgentEvent, GenerateRequest } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { OPENAI_TOOLS, executeTool } from './openai-tools'
-import { getSecret, OPENAI_KEY_ID } from '../secrets'
+import { getSecret, hasSecret, OPENAI_KEY_ID } from '../secrets'
+import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
 const CODEX_DEFAULT_MODEL = 'gpt-5-codex'
@@ -44,6 +45,7 @@ export interface CodexTransport {
 export interface CodexBackendDeps {
   transport?: CodexTransport
   getKey?: () => Promise<string | null>
+  hasKey?: () => Promise<boolean>
 }
 
 function realTransport(apiKey: string): CodexTransport {
@@ -152,6 +154,15 @@ export class CodexApiBackend implements AgentBackend {
         cancelled = true
         controller.abort()
       }
+    }
+  }
+
+  async status(): Promise<BackendStatus> {
+    const has = this.deps.hasKey ? await this.deps.hasKey() : await hasSecret(OPENAI_KEY_ID)
+    return {
+      id: this.id,
+      ready: has,
+      detail: has ? 'API key set' : 'No API key — add one in Settings → Developer'
     }
   }
 }

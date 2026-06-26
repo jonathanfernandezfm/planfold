@@ -1,13 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SettingsView } from './SettingsView'
 import type { PlanfoldApi } from '@shared/ipc'
+import { _resetBackendStatus } from '../../status/useBackendStatus'
+import { _resetSettingsStore } from '../../settings/useSettings'
 
 beforeEach(() => {
   localStorage.clear()
+  _resetBackendStatus()
+  _resetSettingsStore()
   ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold = {
-    pickDirectory: vi.fn().mockResolvedValue('/repo/y')
+    pickDirectory: vi.fn().mockResolvedValue('/repo/y'),
+    hasApiKey: vi.fn().mockResolvedValue(false),
+    backendStatus: vi.fn().mockResolvedValue([
+      { id: 'claude-cli', ready: true, detail: 'Installed' },
+      { id: 'anthropic-api', ready: false, detail: 'No API key — add one in Settings → Developer' },
+      { id: 'codex-cli', ready: false, detail: '`codex` not found on PATH' },
+      { id: 'codex-api', ready: true, detail: 'API key set' }
+    ])
   }
 })
 
@@ -50,5 +61,37 @@ describe('SettingsView', () => {
     render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: /Integrations/ }))
     expect(screen.getByText('Coming soon')).toBeInTheDocument()
+  })
+
+  it('shows ready/not-configured provider states and per-transport status', async () => {
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Providers/ }))
+    // Claude: claude-cli ready → provider Ready
+    expect(await screen.findByLabelText(/Claude provider/)).toBeInTheDocument()
+    expect(screen.getAllByText('Ready')[0]).toBeInTheDocument()
+    expect(screen.getByText('Installed')).toBeInTheDocument()
+    // Codex: codex-api ready (codex-cli not) → still Ready overall
+    expect(screen.getByText('API key set')).toBeInTheDocument()
+  })
+
+  it('toggling a transport off persists to settings', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Providers/ }))
+    await screen.findByLabelText(/Claude provider/)
+    await user.click(screen.getByRole('button', { name: /Disable Claude Anthropic API/ }))
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+      providers: { claude: { api: false } }
+    })
+  })
+
+  it('Refresh re-calls backendStatus', async () => {
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Providers/ }))
+    await screen.findByLabelText(/Claude provider/)
+    const planfold = (window as unknown as { planfold: { backendStatus: ReturnType<typeof vi.fn> } }).planfold
+    const calls = planfold.backendStatus.mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: /Refresh/ }))
+    await waitFor(() => expect(planfold.backendStatus.mock.calls.length).toBeGreaterThan(calls))
   })
 })

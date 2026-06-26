@@ -10,17 +10,28 @@ import {
   Code,
   Puzzle,
   User,
-  Flask
+  Flask,
+  Server,
+  CheckCircle,
+  WarningCircle,
+  Refresh,
+  Terminal,
+  Key
 } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
-import { MODELS, EFFORTS, BACKENDS } from '../../models'
+import { EFFORTS, PROVIDERS, providerReady, type ProviderId, type TransportKind } from '../../models'
 import type { Effort } from '@shared/agent'
+import type { BackendStatus } from '@shared/agent'
 import { Button, SingleSelect, cn } from '@ui'
+import { ModelSelect } from '../ModelSelect'
+import { ProviderIcon } from '../icons/ProviderIcon'
+import { useBackendStatus } from '../../status/useBackendStatus'
 
 type SectionId =
   | 'general'
   | 'appearance'
+  | 'providers'
   | 'models'
   | 'context'
   | 'developer'
@@ -49,6 +60,11 @@ const NAV: { group: string; items: NavItem[] }[] = [
         id: 'appearance',
         label: 'Appearance',
         icon: <SunLight width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'providers',
+        label: 'Providers',
+        icon: <Server width={16} height={16} aria-hidden />
       },
       {
         id: 'models',
@@ -167,6 +183,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
               <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
             )}
             {section === 'appearance' && <AppearanceSection />}
+            {section === 'providers' && <ProvidersSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
             {section === 'developer' && <DeveloperSection />}
@@ -262,6 +279,113 @@ function AppearanceSection(): JSX.Element {
   )
 }
 
+function ProvidersSection(): JSX.Element {
+  const { settings, update } = useSettings()
+  const { statuses, loading, refresh } = useBackendStatus()
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const setTransport = (p: ProviderId, k: TransportKind, on: boolean): void => {
+    const cur = settings.providers[p]
+    update({ providers: { ...settings.providers, [p]: { ...cur, [k]: on } } })
+  }
+
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Providers</h2>
+      <p className="mb-8 text-[13.5px] leading-[1.5] text-ink-soft">
+        AI providers used to generate plans. Enable a transport per provider; when several are
+        ready, the CLI is preferred and the API is the fallback.
+      </p>
+      <div className="mb-6 flex justify-end">
+        <Button variant="ghost" size="sm" onClick={() => void refresh()} disabled={loading}>
+          <Refresh width={14} height={14} aria-hidden /> Refresh
+        </Button>
+      </div>
+      {PROVIDERS.map((p) => {
+        const ready = providerReady(p.id, settings.providers, statuses)
+        return (
+          <div
+            key={p.id}
+            className="mb-4 rounded-2xl border border-line bg-card p-4"
+            aria-label={`${p.label} provider`}
+          >
+            <div className="flex items-center gap-2">
+              <ProviderIcon provider={p.id} size={16} />
+              <span className="font-ui text-[14px] font-medium text-ink">{p.label}</span>
+              <span
+                className={
+                  'ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ' +
+                  (ready
+                    ? 'border-line bg-subtle text-done'
+                    : 'border-danger-border bg-danger-bg text-danger')
+                }
+              >
+                {ready ? (
+                  <CheckCircle width={12} height={12} aria-hidden />
+                ) : (
+                  <WarningCircle width={12} height={12} aria-hidden />
+                )}
+                {ready ? 'Ready' : 'Not configured'}
+              </span>
+            </div>
+            {!ready && (
+              <div className="mt-2 text-[12px] text-danger">
+                No enabled transport is ready. Install the CLI, or add an API key in Developer.
+              </div>
+            )}
+            <div className="mt-3 flex flex-col gap-2">
+              {p.transports.map((t) => {
+                const st: BackendStatus | undefined = statuses[t.backendId]
+                const on = settings.providers[p.id]?.[t.kind] ?? true
+                const ok = st?.ready ?? false
+                return (
+                  <div
+                    key={t.backendId}
+                    className="flex items-center gap-2 rounded-lg border border-line bg-subtle px-3 py-2"
+                  >
+                    <span className="text-ink-soft">
+                      {t.kind === 'cli' ? (
+                        <Terminal width={14} height={14} aria-hidden />
+                      ) : (
+                        <Key width={14} height={14} aria-hidden />
+                      )}
+                    </span>
+                    <span className="font-ui text-[12.5px] text-ink">{t.label}</span>
+                    <span
+                      className={
+                        'ml-1 text-[11.5px] ' + (ok ? 'text-done' : 'text-danger')
+                      }
+                    >
+                      {st ? st.detail : loading ? 'Checking…' : 'Unknown'}
+                    </span>
+                    <button
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`${on ? 'Disable' : 'Enable'} ${p.label} ${t.label}`}
+                      onClick={() => setTransport(p.id, t.kind, !on)}
+                      className={
+                        'ml-auto rounded-md border px-2 py-0.5 text-[11px] ' +
+                        (on
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-line bg-transparent text-ink-soft')
+                      }
+                    >
+                      {on ? 'On' : 'Off'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
 function ModelsSection(): JSX.Element {
   const { settings, update } = useSettings()
   return (
@@ -272,33 +396,16 @@ function ModelsSection(): JSX.Element {
       </p>
       <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
         <div className="min-w-0 flex-1">
-          <div className="text-[14.5px] font-medium text-ink">Backend</div>
-          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-            Where plans are generated. "Claude CLI" uses your local <code>claude</code>; "Anthropic API" uses your API key (set it in Developer).
-          </div>
-        </div>
-        <div className="shrink-0">
-          <SingleSelect
-            ariaLabel="Backend"
-            value={settings.defaultBackendId}
-            onValueChange={(v) => update({ defaultBackendId: v })}
-            options={BACKENDS.map((b) => ({ value: b.id, label: b.label }))}
-          />
-        </div>
-      </div>
-      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
-        <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-medium text-ink">Default model</div>
           <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
             The planning model selected by default in the composer.
           </div>
         </div>
         <div className="shrink-0">
-          <SingleSelect
+          <ModelSelect
             ariaLabel="Default model"
             value={settings.defaultModel}
             onValueChange={(v) => update({ defaultModel: v })}
-            options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
           />
         </div>
       </div>

@@ -29,7 +29,8 @@ const api: PlanfoldApi = {
   setWindowControlsTheme: (theme) => ipcRenderer.invoke(IPC.setWindowControlsTheme, theme),
   setApiKey: (id, value) => ipcRenderer.invoke(IPC.setApiKey, id, value),
   hasApiKey: (id) => ipcRenderer.invoke(IPC.hasApiKey, id),
-  deleteApiKey: (id) => ipcRenderer.invoke(IPC.deleteApiKey, id)
+  deleteApiKey: (id) => ipcRenderer.invoke(IPC.deleteApiKey, id),
+  backendStatus: () => ipcRenderer.invoke(IPC.backendStatus)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)

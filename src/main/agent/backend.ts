@@ -1,4 +1,4 @@
-import type { AgentEvent, GenerateRequest } from '../../shared/agent'
+import type { AgentEvent, GenerateRequest, BackendStatus } from '../../shared/agent'
 
 /**
  * Lifecycle handle returned by AgentBackend.start().
@@ -34,4 +34,9 @@ export interface AgentBackend {
    * Events are pushed via onEvent; the caller owns the runId → handle map.
    */
   start(req: GenerateRequest, onEvent: (event: AgentEvent) => void): AgentHandle
+  /**
+   * Whether this backend is usable right now. Optional — backends/tests that
+   * don't report readiness are treated as "unknown" by the status aggregator.
+   */
+  status?(): Promise<BackendStatus> | BackendStatus
 }

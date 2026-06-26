@@ -4,7 +4,8 @@ import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { mapClaudeEvent, activityKind, describeTool } from './map'
 import { ANTHROPIC_TOOLS, executeTool } from './anthropic-tools'
-import { getSecret, ANTHROPIC_KEY_ID } from '../secrets'
+import { getSecret, hasSecret, ANTHROPIC_KEY_ID } from '../secrets'
+import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
 const MAX_TOKENS = 16_000
@@ -27,6 +28,8 @@ export interface AnthropicBackendDeps {
   transport?: AnthropicTransport
   /** Override key lookup (tests). Default: getSecret(ANTHROPIC_KEY_ID). */
   getKey?: () => Promise<string | null>
+  /** Override key presence check for status() (tests). Default: hasSecret(ANTHROPIC_KEY_ID). */
+  hasKey?: () => Promise<boolean>
 }
 
 function realTransport(apiKey: string): AnthropicTransport {
@@ -122,6 +125,15 @@ export class AnthropicApiBackend implements AgentBackend {
         cancelled = true
         controller.abort()
       }
+    }
+  }
+
+  async status(): Promise<BackendStatus> {
+    const has = this.deps.hasKey ? await this.deps.hasKey() : await hasSecret(ANTHROPIC_KEY_ID)
+    return {
+      id: this.id,
+      ready: has,
+      detail: has ? 'API key set' : 'No API key — add one in Settings → Developer'
     }
   }
 }

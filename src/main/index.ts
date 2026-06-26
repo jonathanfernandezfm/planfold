@@ -21,7 +21,7 @@ import { ClaudeCliBackend } from './agent/claude-cli-backend'
 import { AnthropicApiBackend } from './agent/anthropic-api-backend'
 import { CodexApiBackend } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
-import { registerBackend, getBackend, DEFAULT_BACKEND_ID } from './agent/registry'
+import { registerBackend, getBackend, listBackends, DEFAULT_BACKEND_ID } from './agent/registry'
 import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
@@ -198,6 +198,21 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.setApiKey, (_event, id: string, value: string) => setSecret(id, value))
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
+
+  ipcMain.handle(IPC.backendStatus, async () => {
+    const entries = listBackends()
+    return Promise.all(
+      entries.map(async (b) => {
+        try {
+          const s = getBackend(b.id).status
+          if (!s) return { id: b.id, ready: false, detail: 'Status unavailable' }
+          return await Promise.resolve(s.call(getBackend(b.id)))
+        } catch {
+          return { id: b.id, ready: false, detail: 'Status unavailable' }
+        }
+      })
+    )
+  })
 }
 
 app.whenReady().then(() => {

@@ -1,15 +1,17 @@
 import { spawn as nodeSpawn } from 'child_process'
 import type { AgentBackend, AgentHandle } from './backend'
-import type { AgentEvent, GenerateRequest } from '../../shared/agent'
+import type { AgentEvent, GenerateRequest, BackendStatus } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapCodexEvent } from './map-codex'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { noopLogger, type AgentLogger } from './log'
+import { isCliInstalled } from './cli-detect'
 
 export interface CodexDeps {
   spawn?: typeof nodeSpawn
   contractContent?: string
   log?: AgentLogger
+  isInstalled?: (bin: string) => boolean
 }
 
 /** Pass --model only for Codex/OpenAI model ids; never a Claude id. */
@@ -110,6 +112,15 @@ export class CodexCliBackend implements AgentBackend {
         settled = true
         child.kill()
       }
+    }
+  }
+
+  status(): BackendStatus {
+    const installed = this.deps.isInstalled?.('codex') ?? isCliInstalled('codex')
+    return {
+      id: this.id,
+      ready: installed,
+      detail: installed ? 'Installed' : '`codex` not found on PATH'
     }
   }
 }
