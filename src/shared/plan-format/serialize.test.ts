@@ -117,6 +117,41 @@ describe('serializeBlock', () => {
       ].join('\n')
     )
   })
+
+  it('serializes a matrix with question, criteria, options, and winner', () => {
+    const block: Block = {
+      kind: 'matrix',
+      question: 'Auth state location?',
+      criteria: ['simplicity', 'SSR-fit', 'refactor-cost'],
+      options: [
+        { id: 'store', text: 'Store + selector', cells: ['high', 'low', 'med'] },
+        { id: 'context', text: 'Context + hook', cells: ['high', 'high', 'low'] }
+      ],
+      winner: 'context'
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::matrix{q="Auth state location?"}',
+        'criteria: simplicity, SSR-fit, refactor-cost',
+        '- option(id=store) Store + selector | high | low | med',
+        '- option(id=context) Context + hook | high | high | low',
+        'winner: context',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a matrix without question or winner (bare head, no winner line)', () => {
+    const block: Block = {
+      kind: 'matrix',
+      question: '',
+      criteria: ['cost'],
+      options: [{ id: 'a', text: 'A', cells: ['high'] }]
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::matrix', 'criteria: cost', '- option(id=a) A | high', ':::'].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

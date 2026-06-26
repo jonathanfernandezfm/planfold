@@ -7,7 +7,8 @@ import {
   withTaskStatus,
   withProseEdit,
   withCriteriaToggle,
-  withQuestionToggle
+  withQuestionToggle,
+  withMatrixWinner
 } from '@shared/plan-format'
 import type { TaskStatus } from '@shared/plan-format'
 import { Prose } from './blocks/Prose'
@@ -20,6 +21,7 @@ import { RefBlock } from './blocks/RefBlock'
 import { CodeBlock } from './blocks/CodeBlock'
 import { CriteriaBlock } from './blocks/CriteriaBlock'
 import { QuestionsBlock } from './blocks/QuestionsBlock'
+import { MatrixBlock } from './blocks/MatrixBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
 
@@ -62,6 +64,11 @@ export function PlanDocument({
       onChange(serializePlan(withQuestionToggle(doc, index, itemIndex, next))),
     [doc, onChange]
   )
+  const pickMatrix = useCallback(
+    (index: number, optionId: string): void | Promise<void> =>
+      onChange(serializePlan(withMatrixWinner(doc, index, optionId))),
+    [doc, onChange]
+  )
 
   const forkCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (id: string) => selectFork(i, id)),
@@ -78,6 +85,10 @@ export function PlanDocument({
   const questionCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (j: number, next: boolean) => toggleQuestion(i, j, next)),
     [doc.blocks, toggleQuestion]
+  )
+  const matrixCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (id: string) => pickMatrix(i, id)),
+    [doc.blocks, pickMatrix]
   )
   const proseCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (md: string) => editProse(i, md)),
@@ -118,6 +129,16 @@ export function PlanDocument({
                 return <CriteriaBlock items={block.items} onToggle={criteriaCallbacks[i]} />
               case 'questions':
                 return <QuestionsBlock items={block.items} onToggle={questionCallbacks[i]} />
+              case 'matrix':
+                return (
+                  <MatrixBlock
+                    question={block.question}
+                    criteria={block.criteria}
+                    options={block.options}
+                    winner={block.winner}
+                    onPick={matrixCallbacks[i]}
+                  />
+                )
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
               case 'callout':

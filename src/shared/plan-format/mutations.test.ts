@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { withForkSelection, withTaskStatus, withStatus, withProseEdit, withCriteriaToggle, withQuestionToggle } from './mutations'
+import {
+  withForkSelection,
+  withTaskStatus,
+  withStatus,
+  withProseEdit,
+  withCriteriaToggle,
+  withQuestionToggle,
+  withMatrixWinner
+} from './mutations'
 import type { PlanDoc } from './types'
 
 function sampleDoc(): PlanDoc {
@@ -163,6 +171,48 @@ describe('withQuestionToggle', () => {
 
   it('ignores a non-questions target index', () => {
     const next = withQuestionToggle(docWithQuestions(), 0, 0, true)
+    expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# Title' })
+  })
+})
+
+describe('withMatrixWinner', () => {
+  function docWithMatrix(winner?: string): PlanDoc {
+    return {
+      meta: { status: 'todo' },
+      blocks: [
+        { kind: 'prose', markdown: '# Title' },
+        {
+          kind: 'matrix',
+          question: 'Q?',
+          criteria: ['cost'],
+          options: [
+            { id: 'a', text: 'A', cells: ['high'] },
+            { id: 'b', text: 'B', cells: ['low'] }
+          ],
+          ...(winner !== undefined ? { winner } : {})
+        }
+      ]
+    }
+  }
+
+  it('sets the winner and leaves options intact', () => {
+    const next = withMatrixWinner(docWithMatrix(), 1, 'b')
+    const block = next.blocks[1]
+    if (block.kind !== 'matrix') throw new Error('expected matrix')
+    expect(block.winner).toBe('b')
+    expect(block.options.map((o) => o.id)).toEqual(['a', 'b'])
+  })
+
+  it('does not mutate the input document', () => {
+    const doc = docWithMatrix('a')
+    withMatrixWinner(doc, 1, 'b')
+    const block = doc.blocks[1]
+    if (block.kind !== 'matrix') throw new Error('expected matrix')
+    expect(block.winner).toBe('a')
+  })
+
+  it('ignores a non-matrix target index', () => {
+    const next = withMatrixWinner(docWithMatrix(), 0, 'b')
     expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# Title' })
   })
 })

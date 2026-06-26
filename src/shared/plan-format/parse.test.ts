@@ -160,6 +160,49 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a matrix block with criteria, options, cells, and winner', () => {
+    const body = [
+      ':::matrix{q="Auth state location?"}',
+      'criteria: simplicity, SSR-fit, refactor-cost',
+      '- option(id=store) Store + selector | high | low | med',
+      '- option(id=context) Context + hook | high | high | low',
+      '- option(id=url) URL + loader | low | high | high',
+      'winner: context',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'matrix',
+        question: 'Auth state location?',
+        criteria: ['simplicity', 'SSR-fit', 'refactor-cost'],
+        options: [
+          { id: 'store', text: 'Store + selector', cells: ['high', 'low', 'med'] },
+          { id: 'context', text: 'Context + hook', cells: ['high', 'high', 'low'] },
+          { id: 'url', text: 'URL + loader', cells: ['low', 'high', 'high'] }
+        ],
+        winner: 'context'
+      }
+    ])
+  })
+
+  it('pads matrix option cells to the criteria count and omits winner when absent', () => {
+    const body = [
+      ':::matrix',
+      'criteria: simplicity, fit, cost',
+      '- option(id=a) A | high',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'matrix',
+        question: '',
+        criteria: ['simplicity', 'fit', 'cost'],
+        options: [{ id: 'a', text: 'A', cells: ['high', '', ''] }],
+        winner: undefined
+      }
+    ])
+  })
+
   it('keeps prose, fork, and tasks as separate ordered blocks', () => {
     const body = [
       'Intro prose.',

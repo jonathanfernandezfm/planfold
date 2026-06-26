@@ -69,3 +69,11 @@ export function withQuestionToggle(
   })
   return { ...doc, blocks }
 }
+
+export function withMatrixWinner(doc: PlanDoc, blockIndex: number, optionId: string): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'matrix') return block
+    return { ...block, winner: optionId }
+  })
+  return { ...doc, blocks }
+}

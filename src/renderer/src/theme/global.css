@@ -519,6 +519,68 @@ body {
   text-decoration: line-through;
 }
 
+.matrix {
+  margin: 18px 0;
+}
+.matrix-q {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 10px;
+}
+.matrix-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--ui);
+  font-size: 14px;
+}
+.matrix-table th,
+.matrix-table td {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.matrix-corner,
+.matrix-crit {
+  background: var(--card);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.matrix-crit {
+  text-transform: capitalize;
+}
+.matrix-opt-head {
+  font-weight: 500;
+  width: 36%;
+}
+.matrix-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.matrix-opt.winner .matrix-pick {
+  color: var(--accent);
+  font-weight: 600;
+}
+.matrix-opt.winner {
+  background: var(--hover-bg);
+}
+.matrix-cell {
+  color: var(--ink-soft);
+}
+
 .vblock {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1022,6 +1084,7 @@ html[data-theme='dark'] {
 .block-shell > .tasks,
 .block-shell > .criteria,
 .block-shell > .questions,
+.block-shell > .matrix,
 .block-shell > .vblock {
   margin: 0;
 }

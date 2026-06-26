@@ -2,6 +2,7 @@ import type {
   Block,
   CriteriaItem,
   ForkOption,
+  MatrixOption,
   PlanDoc,
   PlanMeta,
   QuestionItem,
@@ -34,11 +35,15 @@ const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
 const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
 const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
 const QUESTIONS_OPEN = /^:::questions(?:\{([^}]*)\})?\s*$/
+const MATRIX_OPEN = /^:::matrix(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
 const QUESTION_LINE = /^- question\(([^)]*)\)\s*(.*)$/
+const MATRIX_OPTION_LINE = /^- option\(([^)]*)\)\s+(.*?)\s*\|\s*(.+)$/
+const MATRIX_CRITERIA_LINE = /^criteria:\s*(.+)$/
+const WINNER_LINE = /^winner:\s*(\S+)$/
 const REF_LINE = /^-\s+file\(([^)]*)\)\s*(.*)$/
 const WHY_LINE = /^why:\s*(.*)$/
 
@@ -97,6 +102,7 @@ export function parseBlocks(body: string): Block[] {
     const code = CODE_OPEN.exec(line)
     const criteria = CRITERIA_OPEN.exec(line)
     const questions = QUESTIONS_OPEN.exec(line)
+    const matrix = MATRIX_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -179,6 +185,39 @@ export function parseBlocks(body: string): Block[] {
         if (q) items.push(parseQuestion(q[1], q[2]))
       }
       blocks.push({ kind: 'questions', items })
+    } else if (matrix) {
+      flushProse()
+      const attrs = parseAttrs(matrix[1])
+      let criteria: string[] = []
+      const options: MatrixOption[] = []
+      let winner: string | undefined
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const cl = MATRIX_CRITERIA_LINE.exec(lines[i])
+        const mo = MATRIX_OPTION_LINE.exec(lines[i])
+        const wl = WINNER_LINE.exec(lines[i])
+        if (cl) {
+          criteria = cl[1]
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        } else if (mo) {
+          const parsed = parseOption(mo[1], mo[2])
+          const cells = mo[3].split('|').map((x) => x.trim())
+          while (cells.length < criteria.length) cells.push('')
+          options.push({ id: parsed.id, text: parsed.text, cells })
+        } else if (wl) {
+          winner = wl[1].trim()
+        }
+      }
+      const block: Extract<Block, { kind: 'matrix' }> = {
+        kind: 'matrix',
+        question: attrs.q ?? '',
+        criteria,
+        options
+      }
+      if (winner !== undefined) block.winner = winner
+      blocks.push(block)
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

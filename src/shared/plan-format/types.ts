@@ -36,6 +36,12 @@ export interface QuestionItem {
   resolved: boolean
 }
 
+export interface MatrixOption {
+  id: string
+  text: string
+  cells: string[]
+}
+
 export type Block =
   | { kind: 'prose'; markdown: string }
   | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
@@ -46,6 +52,13 @@ export type Block =
   | { kind: 'code'; lang?: string; title?: string; diff: string }
   | { kind: 'criteria'; items: CriteriaItem[] }
   | { kind: 'questions'; items: QuestionItem[] }
+  | {
+      kind: 'matrix'
+      question: string
+      criteria: string[]
+      options: MatrixOption[]
+      winner?: string
+    }
 
 export interface PlanDoc {
   meta: PlanMeta

@@ -55,6 +55,15 @@ export function serializeBlock(block: Block): string {
         ),
         ':::'
       ].join('\n')
+    case 'matrix': {
+      const head = block.question ? `:::matrix{q="${block.question}"}` : ':::matrix'
+      const crit = block.criteria.length ? [`criteria: ${block.criteria.join(', ')}`] : []
+      const opts = block.options.map(
+        (o) => `- option(id=${o.id}) ${o.text} | ${o.cells.join(' | ')}`
+      )
+      const win = block.winner ? [`winner: ${block.winner}`] : []
+      return [head, ...crit, ...opts, ...win, ':::'].join('\n')
+    }
     case 'tasks':
       return block.items
         .map((it) => {

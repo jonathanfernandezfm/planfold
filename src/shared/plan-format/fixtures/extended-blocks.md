@@ -35,4 +35,12 @@ Intro prose for the extended-blocks fixture.
 - question(id=q2, resolved) Should the context live at router root or app shell?
 :::
 
+:::matrix{q="Auth state location?"}
+criteria: simplicity, SSR-fit, refactor-cost
+- option(id=store) Store + selector | high | low | med
+- option(id=context) Context + hook | high | high | low
+- option(id=url) URL + loader | low | high | high
+winner: context
+:::
+
 Wrap-up prose after the callout.
