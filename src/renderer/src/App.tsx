@@ -361,8 +361,8 @@ export default function App(): JSX.Element {
 
   if (view === 'settings') {
     return (
-      <div className="shell">
-        <TitleBar />
+      <div className={'shell' + (IS_MAC ? '' : ' inline-controls')}>
+        {IS_MAC && <TitleBar />}
         <SettingsView
           vaultDir={vaultDir}
           onChangeVault={pickVault}

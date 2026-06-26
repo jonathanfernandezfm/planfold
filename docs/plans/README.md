@@ -61,13 +61,21 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y)                                                                                                                                                        | P2       | S           | —               | DONE — PR #11                                                                                            |
 | 065  | Migrate Composer surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 063        | IN REVIEW — PR #22                                                                                       |
 | 066  | Migrate rail + VaultTree surface to Tailwind                                                                                                                                                                        | P3       | L           | 061             | IN REVIEW — PR #23                                                                                       |
-| 067  | Migrate Settings surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 062        | TODO                                                                                                     |
+| 067  | Migrate Settings surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 062        | IN REVIEW — PR #24                                                                                       |
 | 068  | Replace scattered Unicode glyphs with iconoir icons                                                                                                                                                                 | P3       | S-M         | —               | DONE — PR #16                                                                                            |
 | 070  | Rename plans and folders inline without layout shift                                                                                                                                                                | P2       | S-M         | —               | DONE — PR #19                                                                                            |
 | 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE                                                                                                     |
 
 | 069  | Frameless window with native overlay controls (`titleBarStyle: 'hidden'` + `titleBarOverlay`)                                                                                                                       | P2       | M           | -               | DONE — PR #20 |
 | 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | DONE — branch `advisor/071-renderer-block-types` (7 phases; PR pending)                                  |
+| 080  | Dispatch generation through a backend registry (behavior-preserving)                                                                                                                                                 | P2       | S           | —               | TODO                                                                                                     |
+| 081  | Store API keys encrypted via `safeStorage` (main-process only)                                                                                                                                                       | P2       | M           | —               | TODO                                                                                                     |
+| 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | TODO                                                                                                     |
+| 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | TODO                                                                                                     |
+| 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | DONE — PR #26 |
+| 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | TODO |
+| 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | TODO |
+| 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -225,6 +233,35 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
   native-titlebar` plan (not in this table) — 070's slug is `inline-rename-no-
   layout-shift`; locate by slug to avoid confusion.
 
+### Plan-format / vault correctness batch 090–092 (from the 2026-06-26 `/improve` audit)
+
+A small, independent batch of confirmed bugs/perf in the plan-format and vault
+layer — written against `c49af80` on 2026-06-26, found by re-auditing the
+mature codebase for *new* pain points (most prior findings are already planned
+or rejected, see below). All three are S-effort, low-risk, dependency-free, and
+have their own regression test. None overlap the in-flight 080–084 multi-backend
+thread.
+
+- **090 (fork attribute escaping, P2)** is the highest-leverage of the three:
+  a fork question containing a `"` is silently truncated on parse→serialize→parse
+  (`serialize.ts:16` interpolates it unescaped; `parse.ts:30` `[^"]*` stops at
+  the first quote). User-reachable data corruption. Fix escapes on serialize,
+  unescapes on parse, locks it with a round-trip test. A literal `}`/newline in a
+  question is a documented out-of-scope limitation (needs the open-fence grammar
+  to change).
+- **091 (parallelize `listPlans`, P3)** turns the sequential `for…await
+  fs.readFile` loop (`vault.ts:33-41`) into a `Promise.all` map. `listPlans` runs
+  on every `refresh()` (12 call sites in `App.tsx`), so it's paid constantly.
+  Output sort is unchanged; behavior-preserving.
+- **092 (`setH1` CRLF, P3)** is the narrowest: when a file has frontmatter but no
+  H1 and uses CRLF line endings (Git-on-Windows default), `renamePlan` inserts
+  the title *above* the frontmatter because `vault.ts:105` matches `\n` only
+  while the parser (`parse.ts:4`) correctly uses `\r?\n`. One-regex fix +
+  regression test.
+- **Ordering**: independent; do 090 first (highest value). All three can be one
+  PR each or batched — they touch disjoint regions (090: plan-format; 091/092:
+  `vault.ts`, but different functions).
+
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 
 - **071 is independent** (P3, L). Adds seven new plan-format block shapes through
@@ -244,6 +281,47 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
 - **Supersedes the prior rejection** of "more block types" (see Findings below):
   that note was about the *existing* three blocks already being rendered, not a
   verdict against *new* ones. 071 pursues new ones.
+
+### Multi-backend / Anthropic-API build batch 080–083 (from the 2026-06-26 `/improve plan` run on the 051 spike)
+
+This batch turns the **completed design spike** (`docs/specs/2026-06-25-multi-
+backend-agent-design.md`, Plan 051 DONE) into a shippable second backend. All
+written against commit `c49af80` on 2026-06-26. The spike's interface extraction
+(`AgentBackend` + `ClaudeCliBackend`) already landed in the repo; what was
+missing — and what this batch builds — is the registry wiring, encrypted key
+storage, the Anthropic API agent loop, and the settings UI.
+
+- **Execution order: 080 → 081 (parallel) → 082 → 083.** 080 and 081 are
+  independent and can land in either order / in parallel. 082 needs both. 083
+  needs all three.
+- **080** (S, behavior-preserving) inserts `getBackend(req.backendId ?? 'claude-cli')`
+  dispatch and adds the `backendId` field. `claude-cli` stays the only registered
+  backend and the default, so nothing changes for users until 082/083 land. The
+  Plan 041 IPC characterization tests are the behavior-preservation guard.
+- **081** (M, security) adds `safeStorage`-encrypted key storage + `setApiKey`/
+  `hasApiKey`/`deleteApiKey` IPC. **There is deliberately no key-read path to the
+  renderer** — `getSecret` is main-process only (consumed by 082). Spike §5 Q2
+  makes keychain storage a hard requirement.
+- **082** (L) is the real work: an in-process agent loop against the Anthropic
+  Messages API (stream a turn → execute `Read`/`Grep`/`Glob` bounded to
+  `contextDirs` → feed `tool_result` back → repeat). Reuses `mapClaudeEvent`
+  (text/thinking deltas) and `activityKind`/`describeTool` (tool activity)
+  unchanged — the spike (§4) proved the `AgentEvent` vocabulary already covers
+  the API stream. Adds `@anthropic-ai/sdk` + `fast-glob`.
+- **083** (M, renderer-only) adds the Backend dropdown (Models section) and the
+  API-key field (Developer section), and threads `backendId` into the three
+  `gen.start` calls in `App.tsx`.
+
+**Reconciliation with the concurrent `*-provider-registry-and-codex-runner` plan
+(maintainer must decide):** that in-flux plan introduces a *parallel* `Provider`
+registry in `src/shared/providers.ts` keyed by a `provider` field. This batch
+builds on the `AgentBackend` registry that **already exists as committed code**
+(`src/main/agent/backend.ts`), and uses a `backendId` field. If the provider plan
+has landed when you pick up 080, **STOP** (080 has this as a STOP condition): the
+two registries must be merged into one — the spike's recommendation (§2b) is to
+keep a single shared `ProviderId`/`backendId` type and one registry, not two.
+The Anthropic **API**-adapter dimension (HTTP + keychain) in 082/083 is the part
+the CLI-only provider plan does not cover, so it survives the merge regardless.
 
 ### Cross-batch overlaps (maintainer: reconcile before executing both)
 
@@ -400,3 +478,34 @@ From the 2026-06-25 **UI** `/improve` audit (061–068 batch):
   radii/spacing scales)**: would professionalize the 065–067 migrations but is
   not required — the existing token set is adequate and the migrations reference
   it directly. Deferred as a separate design pass after the migrations land.
+
+From the 2026-06-26 `/improve` audit (090–092 batch — recorded so they aren't
+re-audited):
+
+- **SEC (readPlan/writePlan skip `assertInsideVault` when no vault is
+  configured)**: real defense-in-depth gap, but **already owned by plan 042**
+  ("unconditional `readPlan`/`writePlan` path validation"). Not a new plan — do
+  not duplicate; 042 covers it.
+- **TECHDEBT — array index as React key in `PlanDocument` (`key={i}`)**: blocks
+  are append-only during streaming (no reorder/insert/delete), so position keys
+  are safe today. A stable `id` would require threading IDs through the whole
+  plan-format type/parse/serialize layer (invasive, MED risk) for no current
+  payoff. Deferred; revisit only if block reordering/insertion is added.
+- **TECHDEBT — `parseBlocks`/`serializeBlock` fence-parsing duplication / extract
+  a block-handler registry**: premature. Only four block kinds exist on `main`
+  (`prose`/`fork`/`diagram`/`tasks`); the duplication is modest. This becomes
+  worth a factory only **after** plan 071 actually lands the seven new kinds —
+  fold the registry refactor into 071 (or a 071 follow-up), not now. (Note:
+  commit `95b6cc7` is `feat(plans):` — it added the 071 *plan doc*, not the
+  block implementation; `parse.ts`/`serialize.ts` still handle four kinds.)
+- **BUG — `PlanDocument` `switch(block.kind)` has no `default` / `never`
+  exhaustiveness check**: low value today (TypeScript already enforces the union;
+  no unknown kind can reach it). Worth adding a `default: assertNever(block)`
+  arm *as part of* plan 071 when new kinds land, not standalone.
+- **PERF/TECHDEBT — `PlanDocument` callback arrays re-allocate per parse**:
+  overlaps plan **050** (stabilize `PlanDocument` callbacks, render-count
+  regression test). Fold into 050; not a separate plan.
+- **TESTCOV/DX — per-block round-trip fixtures, exhaustiveness test, un-memoized
+  block lint rule, mutations API doc**: all forward-looking artifacts tied to the
+  unbuilt 071 block work. Address them inside 071's phases; nothing to plan on
+  `main` today.
