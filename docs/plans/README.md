@@ -11,10 +11,12 @@ before trusting the "Current state" sections.
 
 > **⚠ Two concurrent planning sessions share this directory.** A **multi-
 > provider / Codex feature batch** was written by a separate session (not the
-> audit below) — its plans are **010**, **016**, **023**, **024**, **025**
-> (numbers are now settled; 016 merged as PR #7, the rest are TODO).
-> The audit did NOT vet their internals — confirm details
-> with the plan files before executing. Plans **040–052** are the **`/improve`
+> audit below) — its plans were **010**, **016**, **023**, **024**, **025**
+> (016 merged as PR #7). **Update 2026-06-26:** that batch's `Provider`-registry
+> premise was abandoned in favour of the shipped `AgentBackend`/`backendId`
+> architecture (080–083) — **023 was rewritten** as a Codex CLI backend, **085**
+> added as a Codex API backend, and **024/025 marked SUPERSEDED** (see the
+> "Codex backends batch" dependency note). Plans **040–052** are the **`/improve`
 > audit batch** (bugs, security, tests, DX, perf, and two design spikes), all
 > written against commit `c7dd24c` on 2026-06-25 and numbered stably. At audit
 > time the working tree had uncommitted changes (modified `App.tsx`,
@@ -40,9 +42,9 @@ before trusting the "Current state" sections.
 | 009  | Help dropdown menu on the nav-rail Help button                                                                                                                                                                      | P3       | S           | 005             | DONE                                                                                                     |
 | 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | TODO                                                                                                     |
 | 016  | Help dropdown: Changelog item + webpage-indicator icons                                                                                                                                                             | P3       | S           | 009             | DONE — PR #7                                                                                             |
-| 023  | Provider registry + Codex runner                                                                                                                                                                                    | P1       | M           | —               | TODO                                                                                                     |
-| 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | TODO                                                                                                     |
-| 025  | Settings: providers section + Composer model picker                                                                                                                                                                 | P2       | M           | 023, 024        | TODO                                                                                                     |
+| 023  | Codex CLI backend (`codex-cli` AgentBackend) — _rewritten 2026-06-26 onto the shipped `AgentBackend`/`backendId` arch; was "Provider registry + Codex runner"_                                                        | P2       | M           | 080 (shipped)   | TODO                                                                                                     |
+| 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | SUPERSEDED — premised on the abandoned `src/shared/providers.ts` registry; re-scope onto `backendId`/`BACKENDS` if revived |
+| 025  | Settings: providers section + Composer model picker                                                                                                                                                                 | P2       | M           | 023, 024        | SUPERSEDED — the shipped backend picker (083) replaced the providers-section design; model-picker-by-backend is a deferred follow-up of 023/085 |
 | 040  | Stop tracking build artifacts and agent worktrees (repo hygiene)                                                                                                                                                    | P2       | S           | —               | DONE — PR #2                                                                                             |
 | 041  | Add characterization tests for the main↔renderer IPC seam                                                                                                                                                           | P2       | M           | —               | DONE — PR #8                                                                                             |
 | 042  | Validate IPC paths and arguments at the trust boundary                                                                                                                                                              | P1       | S           | 041             | TODO                                                                                                     |
@@ -74,9 +76,10 @@ before trusting the "Current state" sections.
 | 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | DONE — PR #29                                                                                                     |
 | 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | DONE — PR #30                                                                                                     |
 | 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | DONE — PR #26 |
-| 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | TODO |
-| 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | TODO |
-| 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | TODO |
+| 085  | Codex API backend (OpenAI Responses API, in-process agent loop) | P2 | L | 080/081/082 (all shipped) | TODO |
+| 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | DONE — PR #32 |
+| 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
+| 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -129,16 +132,48 @@ proceed independently but see the cross-batch overlaps below.
   the New-folder inline input.
 - **016 (`help-changelog-item-and-webpage-icons`)** — DONE — PR #7. Required plan
   009. Extended the Help dropdown with a Changelog item and webpage-indicator icons.
-- **023 (`provider-registry-and-codex-runner`)** is independent and is the backend
-  half of multi-provider support: introduces a `Provider` registry in
-  `src/shared`, threads `provider` through `GenerateRequest`, refactors the
-  runner to dispatch by provider, and adds Codex as a second provider alongside
-  Claude.
-- **024 (`cli-status-detection`)** requires 023 — adds IPC
-  for "is this CLI installed/logged in?".
-- **025 (`settings-providers-and-composer-picker`)** requires 023 and 024 — the
-  renderer UI: a Providers section in Settings, a Models & generation picker, and
-  a Composer model dropdown across providers.
+- **023 (`codex-cli-backend`)** — **REWRITTEN 2026-06-26.** The original
+  (`provider-registry-and-codex-runner`) introduced a `Provider` registry in
+  `src/shared/providers.ts` keyed by a `provider` field. **The codebase chose a
+  different abstraction:** the `AgentBackend` interface + `registry.ts` keyed by
+  `backendId` (Plans 080–083, all DONE). 023 is now a **Codex CLI backend**
+  (`CodexCliBackend`, id `codex-cli`) that spawns `codex exec --json` and
+  normalizes it via a new `mapCodexEvent`, registered alongside `ClaudeCliBackend`
+  / `AnthropicApiBackend`. It depends only on the shipped registry (080). There is
+  **no** `src/shared/providers.ts` and must not be one.
+- **024 (`cli-status-detection`)** — **SUPERSEDED.** It was premised on the
+  abandoned `src/shared/providers.ts` / `PROVIDER_LIST` and a `provider:status`
+  IPC. The "is this CLI installed/logged in?" idea still has merit, but a revival
+  must re-key off `backendId` / the renderer `BACKENDS` list, not the dead
+  provider registry. Not scheduled.
+- **025 (`settings-providers-and-composer-picker`)** — **SUPERSEDED.** Plan 083
+  (DONE) shipped a Settings **backend picker** (`SingleSelect` over `BACKENDS`) +
+  Anthropic API-key entry — a different design from 025's per-provider status
+  cards + enable toggles. The one surviving idea (a model dropdown filtered by the
+  selected backend, so Codex/`gpt-…` ids appear when a Codex backend is picked) is
+  recorded as a deferred follow-up in plans 023 and 085's Maintenance notes. Not
+  scheduled.
+
+### Codex backends batch — 023 (CLI) + 085 (API), 2026-06-26
+
+The current Codex work, re-targeted onto the shipped `AgentBackend`/`backendId`
+architecture (the `/improve plan` run that aligned the stale 023/024/025 to the
+code). Both written against commit `d0a59c3`.
+
+- **023 (Codex CLI backend)** — spawns `codex exec --json`, maps NDJSON →
+  `AgentEvent` via `map-codex.ts`, registers `CodexCliBackend` and adds a
+  `{ id: 'codex-cli' }` entry to the renderer `BACKENDS`. No API key (uses local
+  `codex login`). Depends only on 080 (shipped). M effort.
+- **085 (Codex API backend)** — an in-process agent loop against the **OpenAI
+  Responses API** (`/v1/responses` via the `openai` SDK), the direct analogue of
+  082's `AnthropicApiBackend`. Reuses 082's bounded `executeTool`/`assertInsideDirs`,
+  adds an `openai` stored key (`OPENAI_KEY_ID`, no new IPC — the key IPC is already
+  generic by id), registers `CodexApiBackend`, adds `{ id: 'codex-api' }` to
+  `BACKENDS`, and adds an OpenAI key field in Settings → Developer. L effort.
+- **Independent of each other** — they share only the `AgentBackend` contract (023)
+  and the bounded-tool executor (085); land in either order. Neither touches
+  `GenerateRequest` (the `backendId` field already exists) or `src/shared/providers.ts`
+  (which does not exist).
 
 ### Audit batch 040–052 (from the 2026-06-25 `/improve` audit)
 
@@ -311,38 +346,31 @@ storage, the Anthropic API agent loop, and the settings UI.
   API-key field (Developer section), and threads `backendId` into the three
   `gen.start` calls in `App.tsx`.
 
-**Reconciliation with the concurrent `*-provider-registry-and-codex-runner` plan
-(maintainer must decide):** that in-flux plan introduces a *parallel* `Provider`
-registry in `src/shared/providers.ts` keyed by a `provider` field. This batch
-builds on the `AgentBackend` registry that **already exists as committed code**
-(`src/main/agent/backend.ts`), and uses a `backendId` field. If the provider plan
-has landed when you pick up 080, **STOP** (080 has this as a STOP condition): the
-two registries must be merged into one — the spike's recommendation (§2b) is to
-keep a single shared `ProviderId`/`backendId` type and one registry, not two.
-The Anthropic **API**-adapter dimension (HTTP + keychain) in 082/083 is the part
-the CLI-only provider plan does not cover, so it survives the merge regardless.
+**Reconciliation with the Codex plans — RESOLVED 2026-06-26.** The conflict this
+note used to flag (a *parallel* `Provider` registry in `src/shared/providers.ts`
+vs this batch's `AgentBackend`/`backendId` registry) is settled: **the
+`AgentBackend` registry won.** It is the committed, shipped code
+(`src/main/agent/backend.ts` + `registry.ts`, Plans 080–083 all DONE). The Codex
+plans were rewritten to build on it — 023 is now a Codex **CLI** backend
+(`codex-cli`) and 085 a Codex **API** backend (`codex-api`, OpenAI Responses).
+There is no `src/shared/providers.ts` and there will not be. The old 080 STOP
+condition about "two registries to merge" is therefore moot.
 
 ### Cross-batch overlaps (maintainer: reconcile before executing both)
 
-- **`provider-registry-and-codex-runner` (theirs) vs 051 (my multi-backend spike):**
-  their plan is a concrete CLI-provider build plan that ALREADY introduces the
-  `Provider` registry / dispatch-by-provider abstraction 051 proposed to
-  design. 051 is now partly superseded — its remaining unique value is the
-  **API adapter** dimension (Anthropic/OpenAI HTTP, not just CLIs) and
-  keychain storage for keys. Recommendation: execute their provider plan
-  first; re-scope 051 to "API-adapter spike that builds on their registry"
-  rather than a standalone, or REJECT 051 if CLI-only multi-provider is
-  sufficient for now.
-- **`settings-providers-and-composer-picker` (theirs) vs 045 (my shared settings store):**
-  both touch `src/renderer/src/settings/useSettings.ts`. 045 fixes the
-  per-instance-state bug (Settings changes don't propagate today); their plan
-  adds provider fields/UI on top of `useSettings`. Their UI will likely
-  exhibit the same propagation bug until 045 lands. Recommendation: land 045
-  before/with their settings-providers plan so provider settings propagate live.
-- **042 (my IPC path validation) vs their `provider-registry` / `cli-status` plans:**
-  both modify `src/main/index.ts` and `src/shared/agent.ts`/`ipc.ts`. Sequence
-  them; run the respective drift checks. 041's characterization tests are the
-  safety net for both.
+- **~~`provider-registry-and-codex-runner` vs 051~~ / ~~`settings-providers-and-
+  composer-picker` vs 045~~ — RESOLVED 2026-06-26.** These overlaps existed because
+  the old Codex plans (023/024/025) introduced a parallel `Provider` registry and a
+  parallel settings store. Both are moot now: the `AgentBackend`/`backendId`
+  architecture shipped (080–083, 045 all DONE), 023 was rewritten onto it, and
+  024/025 are SUPERSEDED. The rewritten 023 and the new 085 touch
+  `src/main/agent/`, `src/main/index.ts`, `src/renderer/src/models.ts`, and (085)
+  `SettingsView.tsx` — none touch `useSettings.ts` or `src/shared/agent.ts`/`ipc.ts`,
+  so the 045/051 overlaps no longer apply.
+- **042 (IPC path validation, TODO) vs 023/085:** 042 and the rewritten Codex
+  plans both modify `src/main/index.ts` (042 hardens handlers; 023/085 add one
+  `registerBackend` line each). Disjoint regions, but sequence them and run the
+  respective drift checks; 041's characterization tests are the safety net.
 - **053 (their Settings-nav dividers/slim-buttons) vs 067 (my Settings→Tailwind
   migration) and 064 (my focus-visible a11y):** all three touch
   `src/renderer/src/components/settings/SettingsView.tsx` and the `.settings-nav*`
