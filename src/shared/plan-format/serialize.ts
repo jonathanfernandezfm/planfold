@@ -8,12 +8,17 @@ function stringifyFrontmatter(meta: Record<string, unknown>, body: string): stri
   return `---\n${lines}\n---\n\n${body}`
 }
 
+/** Escape a value for use inside a double-quoted attribute (`q="..."`). */
+function escapeAttr(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
 export function serializeBlock(block: Block): string {
   switch (block.kind) {
     case 'prose':
       return block.markdown.trim()
     case 'fork': {
-      const head = block.question ? `:::fork{q="${block.question}"}` : ':::fork'
+      const head = block.question ? `:::fork{q="${escapeAttr(block.question)}"}` : ':::fork'
       const options = block.options.map((o) =>
         `- option(id=${o.id}${o.selected ? ', selected' : ''}) ${o.text}`.trimEnd()
       )

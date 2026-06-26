@@ -29,15 +29,16 @@ function titleOf(blocks: Block[], filePath: string): string {
 export async function listPlans(vaultDir: string): Promise<VaultEntry[]> {
   const files: string[] = []
   await walk(vaultDir, files)
-  const entries: VaultEntry[] = []
-  for (const file of files) {
-    const raw = await fs.readFile(file, 'utf8')
-    const { meta, blocks } = parsePlan(raw)
-    const relPath = relative(vaultDir, file).split(sep).join('/')
-    const parts = relPath.split('/')
-    const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
-    entries.push({ path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status })
-  }
+  const entries = await Promise.all(
+    files.map(async (file): Promise<VaultEntry> => {
+      const raw = await fs.readFile(file, 'utf8')
+      const { meta, blocks } = parsePlan(raw)
+      const relPath = relative(vaultDir, file).split(sep).join('/')
+      const parts = relPath.split('/')
+      const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
+      return { path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status }
+    })
+  )
   return entries.sort((a, b) => a.relPath.localeCompare(b.relPath))
 }
 
@@ -102,7 +103,7 @@ async function ensureUnique(path: string): Promise<string> {
 
 function setH1(raw: string, title: string): string {
   if (/^#\s+.+$/m.test(raw)) return raw.replace(/^#\s+.+$/m, `# ${title}`)
-  const fm = /^---\n[\s\S]*?\n---\n/.exec(raw)
+  const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(raw)
   if (fm) return `${raw.slice(0, fm[0].length)}\n# ${title}\n\n${raw.slice(fm[0].length)}`
   return `# ${title}\n\n${raw}`
 }

@@ -405,12 +405,10 @@ condition about "two registries to merge" is therefore moot.
 
 ## Tooling
 
-This project uses **npm** (the lockfile is `package-lock.json`; there is no
-`pnpm-lock.yaml`). Verification commands across all plans:
-`npm run typecheck`, `npm test`, `npm run build`, `npm run dev`. Run from the
-repo root `E:\development\projects\planfold`. (Earlier revisions of this file
-said "pnpm" — that was incorrect; plans that mention `pnpm` should be read as
-the `npm` equivalents.)
+This project uses **pnpm** (the lockfile is `pnpm-lock.yaml`; `package-lock.json`
+was removed in commit `eb6f9e3`). Verification commands across all plans:
+`pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm dev`. Run from the
+repo root `E:\development\projects\planfold`.
 
 > **`main` is GREEN.** 212 tests pass as of commit `bf9eac6`. The earlier
 > warning about a failing roundtrip test was a stale hypothesis from the audit

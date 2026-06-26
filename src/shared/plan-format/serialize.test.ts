@@ -154,6 +154,17 @@ describe('serializeBlock', () => {
   })
 })
 
+describe('serializeBlock fork escaping', () => {
+  it('escapes a double quote in the question', () => {
+    const out = serializeBlock({
+      kind: 'fork',
+      question: 'Use "strict"?',
+      options: []
+    })
+    expect(out.split('\n')[0]).toBe(':::fork{q="Use \\"strict\\"?"}')
+  })
+})
+
 describe('serializeBody', () => {
   it('joins blocks with a blank line', () => {
     const blocks: Block[] = [
