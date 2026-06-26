@@ -201,7 +201,8 @@ export default function App(): JSX.Element {
           currentPlan: raw,
           model: config.model,
           effort: config.effort,
-          contextDirs
+          contextDirs,
+          backendId: settings.defaultBackendId
         })
       } catch {
         setGeneratingPath(null)
@@ -218,7 +219,8 @@ export default function App(): JSX.Element {
           task: config.task,
           model: config.model,
           effort: config.effort,
-          contextDirs
+          contextDirs,
+          backendId: settings.defaultBackendId
         })
       } catch {
         setGeneratingPath(null)
@@ -252,7 +254,8 @@ export default function App(): JSX.Element {
         currentPlan: raw,
         model: settings.defaultModel,
         effort: settings.defaultEffort,
-        contextDirs
+        contextDirs,
+        backendId: settings.defaultBackendId
       })
     } catch {
       setGeneratingPath(null)

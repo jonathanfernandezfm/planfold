@@ -1,11 +1,12 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
-import { DEFAULT_MODEL, DEFAULT_EFFORT } from '../models'
+import { DEFAULT_MODEL, DEFAULT_EFFORT, DEFAULT_BACKEND_ID } from '../models'
 
 export interface Settings {
   defaultModel: string
   defaultEffort: Effort
   defaultContextDirs: string[]
+  defaultBackendId: string
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
@@ -14,7 +15,8 @@ const LEGACY_KEY = 'planfold.genDefaults'
 export const DEFAULT_SETTINGS: Settings = {
   defaultModel: DEFAULT_MODEL,
   defaultEffort: DEFAULT_EFFORT,
-  defaultContextDirs: []
+  defaultContextDirs: [],
+  defaultBackendId: DEFAULT_BACKEND_ID
 }
 
 function readLegacy(): Partial<Settings> {

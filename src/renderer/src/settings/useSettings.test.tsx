@@ -33,7 +33,8 @@ describe('useSettings', () => {
     expect(result.current.settings).toEqual({
       defaultModel: 'claude-haiku-4-5-20251001',
       defaultEffort: 'high',
-      defaultContextDirs: ['/r']
+      defaultContextDirs: ['/r'],
+      defaultBackendId: 'claude-cli'
     })
   })
 
