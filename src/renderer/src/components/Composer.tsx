@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
 import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea, cn } from '@ui'
 import { useSettings } from '../settings/useSettings'
@@ -11,20 +11,21 @@ export interface ComposerConfig {
   contextDirs: string[]
 }
 
-export function Composer({
-  mode,
-  busy,
-  onSubmit
-}: {
+export interface ComposerHandle {
+  focus: () => void
+}
+
+export const Composer = forwardRef<ComposerHandle, {
   mode: 'create' | 'revise'
   busy?: boolean
   onSubmit: (config: ComposerConfig) => void
-}): JSX.Element {
+}>(function Composer({ mode, busy, onSubmit }, ref): JSX.Element {
   const [task, setTask] = useState('')
   const [model, setModel] = useState(DEFAULT_MODEL)
   const [effort, setEffort] = useState<Effort>('medium')
   const [contextDirs, setContextDirs] = useState<string[]>([])
   const taRef = useRef<HTMLTextAreaElement>(null)
+  useImperativeHandle(ref, () => ({ focus: () => taRef.current?.focus() }), [])
 
   const { settings } = useSettings()
 
@@ -145,4 +146,4 @@ export function Composer({
       </div>
     </div>
   )
-}
+})
