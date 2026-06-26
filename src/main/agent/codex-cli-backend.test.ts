@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { EventEmitter } from 'events'
-import { CodexCliBackend, buildCodexArgs } from './codex-cli-backend'
+import { CodexCliBackend, buildCodexArgs, buildCodexInput } from './codex-cli-backend'
 import type { AgentEvent } from '../../shared/agent'
 
 function fakeChild() {
@@ -26,8 +26,10 @@ describe('CodexCliBackend', () => {
     expect(b.label).toBe('Codex CLI')
   })
 
-  it('spawns codex with exec/--json/read-only/skip-git-repo-check and cwd=dirs[0]', () => {
+  it('spawns codex with exec/--json/read-only/skip-git-repo-check and cwd=dirs[0], prompt via stdin', () => {
     const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
     const spawn = vi.fn().mockReturnValue(child)
     new CodexCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
       { task: 'T', contextDirs: ['/repo'], backendId: 'codex-cli' },
@@ -35,22 +37,35 @@ describe('CodexCliBackend', () => {
     )
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('codex')
-    expect(args.slice(0, 5)).toEqual(['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check'])
-    const prompt = args[5]
-    expect(prompt).toContain('C')
-    expect(prompt).toContain('T')
+    // No positional PROMPT arg — it must travel via stdin to survive cmd.exe.
+    expect(args).toEqual(['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check'])
     expect(opts).toEqual({ cwd: '/repo', shell: true })
+    expect(stdin.end).toHaveBeenCalledTimes(1)
+    const input = stdin.end.mock.calls[0][0] as string
+    expect(input).toContain('C')
+    expect(input).toContain('T')
+  })
+
+  it('does not emit any prompt positional (arg-splitting guard)', () => {
+    expect(buildCodexArgs({ task: 'multi word task', backendId: 'codex-cli' })).toEqual([
+      'exec',
+      '--json',
+      '--sandbox',
+      'read-only',
+      '--skip-git-repo-check'
+    ])
+    expect(buildCodexInput({ task: 'multi word task' }, 'C')).toContain('multi word task')
   })
 
   it('clamps codex effort to high when xhigh is requested', () => {
-    expect(buildCodexArgs({ task: 'T', effort: 'xhigh' }, 'C')).toContain('reasoning_effort=high')
+    expect(buildCodexArgs({ task: 'T', effort: 'xhigh' })).toContain('reasoning_effort=high')
   })
 
   it('omits --model for a Claude model id but passes Codex ids through', () => {
-    expect(buildCodexArgs({ task: 'T', model: 'claude-opus-4-8' }, 'C')).not.toContain('--model')
-    const codexArgs = buildCodexArgs({ task: 'T', model: 'gpt-5-codex' }, 'C')
+    expect(buildCodexArgs({ task: 'T', model: 'claude-opus-4-8' })).not.toContain('--model')
+    const codexArgs = buildCodexArgs({ task: 'T', model: 'gpt-5.5' })
     expect(codexArgs).toContain('--model')
-    expect(codexArgs).toContain('gpt-5-codex')
+    expect(codexArgs).toContain('gpt-5.5')
   })
 
   it('maps an agent_message line to a text event and ends with done on close', () => {

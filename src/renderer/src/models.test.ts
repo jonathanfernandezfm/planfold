@@ -54,7 +54,7 @@ describe('pickBackendId', () => {
   })
 
   it('falls back to first enabled transport when none is ready (claude-cli)', () => {
-    expect(pickBackendId('gpt-5-codex', ALL_ENABLED, NONE_READY)).toBe('codex-cli')
+    expect(pickBackendId('gpt-5.5', ALL_ENABLED, NONE_READY)).toBe('codex-cli')
   })
 
   it('falls back to first enabled transport when both disabled (codex-cli as fallback)', () => {
@@ -63,7 +63,7 @@ describe('pickBackendId', () => {
       codex: { cli: false, api: false }
     }
     // no enabled transport -> falls back to first transport in array
-    expect(pickBackendId('gpt-5-codex', bothDisabled, NONE_READY)).toBe('codex-cli')
+    expect(pickBackendId('gpt-5.5', bothDisabled, NONE_READY)).toBe('codex-cli')
   })
 
   it('picks codex-api when codex-cli is disabled but codex-api is enabled and ready', () => {
@@ -71,7 +71,7 @@ describe('pickBackendId', () => {
       claude: { cli: true, api: true },
       codex: { cli: false, api: true }
     }
-    expect(pickBackendId('gpt-5-codex', cliDisabled, CODEX_API_READY)).toBe('codex-api')
+    expect(pickBackendId('gpt-5.5', cliDisabled, CODEX_API_READY)).toBe('codex-api')
   })
 })
 
@@ -103,8 +103,8 @@ describe('providerOfModel', () => {
   })
 
   it('resolves codex models to the codex provider', () => {
-    expect(providerOfModel('gpt-5-codex')?.id).toBe('codex')
-    expect(providerOfModel('gpt-5')?.id).toBe('codex')
+    expect(providerOfModel('gpt-5.5')?.id).toBe('codex')
+    expect(providerOfModel('gpt-5.4')?.id).toBe('codex')
   })
 
   it('returns undefined for unknown models', () => {

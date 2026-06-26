@@ -8,7 +8,8 @@ function fakeChild() {
   const child = new EventEmitter() as EventEmitter & {
     stdout: EventEmitter & { setEncoding: () => void }
     stderr: EventEmitter & { setEncoding: () => void }
-    kill: () => void
+    stdin: { setDefaultEncoding: () => void; on: () => void; end: ReturnType<typeof vi.fn> }
+    kill: ReturnType<typeof vi.fn>
   }
   const stdout = new EventEmitter() as EventEmitter & { setEncoding: () => void }
   stdout.setEncoding = () => {}
@@ -16,8 +17,15 @@ function fakeChild() {
   const stderr = new EventEmitter() as EventEmitter & { setEncoding: () => void }
   stderr.setEncoding = () => {}
   child.stderr = stderr
+  child.stdin = { setDefaultEncoding: () => {}, on: () => {}, end: vi.fn() }
   child.kill = vi.fn()
   return child
+}
+
+/** Contract-file deps that avoid touching the real filesystem in tests. */
+const noFs = {
+  writeContractFile: () => '<contract-file>',
+  removeContractFile: () => {}
 }
 
 describe('runAgent', () => {
@@ -28,7 +36,8 @@ describe('runAgent', () => {
 
     runAgent({ task: 'Plan auth migration' }, (e) => events.push(e), {
       spawn: spawn as never,
-      contractContent: 'you are a planner'
+      contractContent: 'you are a planner',
+      ...noFs
     })
 
     child.stdout.emit(
@@ -48,18 +57,20 @@ describe('runAgent', () => {
     ])
   })
 
-  it('passes base flags and uses the first context dir as cwd', () => {
+  it('passes base flags and uses the first context dir as cwd; prompt via stdin', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     runAgent({ task: 'T', contextDirs: ['/repo'] }, () => {}, {
       spawn: spawn as never,
-      contractContent: 'C'
+      contractContent: 'C',
+      ...noFs
     })
     const [cmd, args, opts] = spawn.mock.calls[0]
     expect(cmd).toBe('claude')
-    expect(args.slice(0, 12)).toEqual([
+    // No positional prompt, no inline `--append-system-prompt` text — both
+    // would be split by cmd.exe under shell:true.
+    expect(args).toEqual([
       '-p',
-      'T',
       '--output-format',
       'stream-json',
       '--verbose',
@@ -68,10 +79,11 @@ describe('runAgent', () => {
       'dontAsk',
       '--allowedTools',
       'Read,Grep,Glob',
-      '--append-system-prompt',
-      'C'
+      '--append-system-prompt-file',
+      '<contract-file>'
     ])
     expect(opts).toEqual({ cwd: '/repo', shell: true })
+    expect(child.stdin.end.mock.calls[0]?.[0]).toBe('T')
   })
 
   it('adds --model, --effort, and --add-dir for extra dirs', () => {
@@ -80,7 +92,7 @@ describe('runAgent', () => {
     runAgent(
       { task: 'T', model: 'claude-opus-4-8', effort: 'high', contextDirs: ['/a', '/b', '/c'] },
       () => {},
-      { spawn: spawn as never, contractContent: 'C' }
+      { spawn: spawn as never, contractContent: 'C', ...noFs }
     )
     const args = spawn.mock.calls[0][1] as string[]
     expect(args).toContain('--model')
@@ -92,17 +104,19 @@ describe('runAgent', () => {
     expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a', shell: true })
   })
 
-  it('in revise mode includes the current plan in the prompt', () => {
+  it('delivers the revise prompt (incl. current plan) via stdin, not as a positional', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
     runAgent({ task: 'make it shorter', mode: 'revise', currentPlan: '# Existing' }, () => {}, {
       spawn: spawn as never,
-      contractContent: 'C'
+      contractContent: 'C',
+      ...noFs
     })
     const args = spawn.mock.calls[0][1] as string[]
-    const prompt = args[args.indexOf('-p') + 1]
-    expect(prompt).toContain('make it shorter')
-    expect(prompt).toContain('# Existing')
+    expect(args).not.toContain('make it shorter')
+    const stdinInput = child.stdin.end.mock.calls[0]?.[0] as string
+    expect(stdinInput).toContain('make it shorter')
+    expect(stdinInput).toContain('# Existing')
   })
 
   it('buildPrompt in edit mode with focus includes the plan, focus, and CURRENT PLAN', () => {
@@ -149,15 +163,23 @@ describe('runAgent', () => {
     expect(prompt).toContain('# Existing')
   })
 
-  it('in edit mode selects EDIT_CONTRACT as the appended system prompt', () => {
+  it('in edit mode writes EDIT_CONTRACT to the contract file', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
-    runAgent({ task: 'tweak', mode: 'edit', currentPlan: '# P' }, () => {}, {
-      spawn: spawn as never
-    })
-    const args = spawn.mock.calls[0][1] as string[]
-    const contract = args[args.indexOf('--append-system-prompt') + 1]
-    expect(contract).toBe(EDIT_CONTRACT)
+    let written: string | undefined
+    runAgent(
+      { task: 'tweak', mode: 'edit', currentPlan: '# P' },
+      () => {},
+      {
+        spawn: spawn as never,
+        writeContractFile: (c) => {
+          written = c
+          return '<contract-file>'
+        },
+        removeContractFile: () => {}
+      }
+    )
+    expect(written).toBe(EDIT_CONTRACT)
   })
 
   it('emits an error event when the process errors', () => {
@@ -166,7 +188,8 @@ describe('runAgent', () => {
     const events: AgentEvent[] = []
     runAgent({ task: 'T' }, (e) => events.push(e), {
       spawn: spawn as never,
-      contractContent: 'SYSTEM'
+      contractContent: 'SYSTEM',
+      ...noFs
     })
     child.emit('error', new Error('spawn failed'))
     expect(events).toEqual([{ type: 'error', message: 'spawn failed' }])
@@ -178,11 +201,30 @@ describe('runAgent', () => {
     const events: AgentEvent[] = []
     const handle = runAgent({ task: 'T' }, (e) => events.push(e), {
       spawn: spawn as never,
-      contractContent: 'SYSTEM'
+      contractContent: 'SYSTEM',
+      ...noFs
     })
     handle.cancel()
     child.emit('close', 0)
     expect(events).toEqual([])
+  })
+
+  it('removes the contract temp file on close', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    const removed: string[] = []
+    runAgent(
+      { task: 'T', contextDirs: ['/repo'] },
+      () => {},
+      {
+        spawn: spawn as never,
+        contractContent: 'C',
+        writeContractFile: () => '<contract-file>',
+        removeContractFile: (f) => removed.push(f)
+      }
+    )
+    child.emit('close', 0)
+    expect(removed).toEqual(['<contract-file>'])
   })
 })
 

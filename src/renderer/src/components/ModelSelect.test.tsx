@@ -12,7 +12,7 @@ describe('ModelSelect', () => {
     await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
     expect(await screen.findByText('Claude')).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: /Sonnet 4\.6/ })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: /GPT-5 Codex/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /GPT-5.5/ })).toBeInTheDocument()
   })
   it('flags an unusable provider in its header', async () => {
     const user = userEvent.setup()
@@ -32,7 +32,7 @@ describe('ModelSelect', () => {
     const onValueChange = vi.fn()
     render(<ModelSelect value="claude-opus-4-8" onValueChange={onValueChange} ariaLabel="Model" />)
     await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
-    await user.click(await screen.findByRole('menuitem', { name: /GPT-5 Codex/ }))
-    expect(onValueChange).toHaveBeenCalledWith('gpt-5-codex')
+    await user.click(await screen.findByRole('menuitem', { name: /GPT-5.5/ }))
+    expect(onValueChange).toHaveBeenCalledWith('gpt-5.5')
   })
 })

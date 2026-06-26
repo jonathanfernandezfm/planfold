@@ -27,14 +27,25 @@ export function clampCodexEffort(effort?: string): 'low' | 'medium' | 'high' | u
   return undefined
 }
 
-export function buildCodexArgs(req: GenerateRequest, contract: string): string[] {
-  const prompt = contract ? `${contract}\n\n--- TASK ---\n${buildPrompt(req)}` : buildPrompt(req)
-  const args = ['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check', prompt]
+/**
+ * CLI flags only — the prompt is NEVER passed as a positional arg. With
+ * `shell: true` (required for the `.cmd` shim on Windows) Node does not quote
+ * args, so a multi-word/multi-line positional would be space-split by cmd.exe
+ * and rejected by codex's parser (e.g. "unexpected argument 'are'"). The prompt
+ * is delivered via stdin instead; see {@link buildCodexInput}.
+ */
+export function buildCodexArgs(req: GenerateRequest): string[] {
+  const args = ['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check']
   const model = codexModel(req.model)
   if (model) args.push('--model', model)
   const effort = clampCodexEffort(req.effort)
   if (effort) args.push('-c', `reasoning_effort=${effort}`)
   return args
+}
+
+/** Full prompt text written to codex's stdin (contract + task). */
+export function buildCodexInput(req: GenerateRequest, contract: string): string {
+  return contract ? `${contract}\n\n--- TASK ---\n${buildPrompt(req)}` : buildPrompt(req)
 }
 
 export class CodexCliBackend implements AgentBackend {
@@ -50,17 +61,23 @@ export class CodexCliBackend implements AgentBackend {
       this.deps.contractContent ??
       (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
     const dirs = req.contextDirs ?? []
-    const child = spawn('codex', buildCodexArgs(req, contract), {
+    const child = spawn('codex', buildCodexArgs(req), {
       cwd: dirs[0] ?? process.cwd(),
       shell: true
     })
+    // codex reads its instructions from stdin when no PROMPT positional is
+    // supplied (see `codex exec --help`). Piping avoids cmd.exe arg-splitting.
+    const input = buildCodexInput(req, contract)
+    child.stdin?.setDefaultEncoding('utf8')
+    child.stdin?.on('error', () => {})
+    child.stdin?.end(input)
     log('spawn', {
       backend: 'codex-cli',
       mode: req.mode ?? 'create',
       model: codexModel(req.model),
       effort: clampCodexEffort(req.effort),
       dirs,
-      promptChars: buildPrompt(req).length
+      promptChars: input.length
     })
 
     const buffer = createLineBuffer()

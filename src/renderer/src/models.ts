@@ -39,8 +39,9 @@ export const PROVIDERS: ProviderDef[] = [
     id: 'codex',
     label: 'Codex',
     models: [
-      { id: 'gpt-5-codex', label: 'GPT-5 Codex' },
-      { id: 'gpt-5', label: 'GPT-5' }
+      { id: 'gpt-5.5', label: 'GPT-5.5' },
+      { id: 'gpt-5.4', label: 'GPT-5.4' },
+      { id: 'gpt-5.4-mini', label: 'GPT-5.4 Mini' },
     ],
     transports: [
       { kind: 'cli', backendId: 'codex-cli', label: 'Codex CLI' },

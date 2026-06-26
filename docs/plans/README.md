@@ -77,7 +77,6 @@ before trusting the "Current state" sections.
 | 068  | Replace scattered Unicode glyphs with iconoir icons                                                                                                                                                                 | P3       | S-M         | —               | DONE — PR #16                                                                                            |
 | 070  | Rename plans and folders inline without layout shift                                                                                                                                                                | P2       | S-M         | —               | DONE — PR #19                                                                                            |
 | 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE — PR #9                                                                                             |
-
 | 069  | Frameless window with native overlay controls (`titleBarStyle: 'hidden'` + `titleBarOverlay`)                                                                                                                       | P2       | M           | -               | DONE — PR #20 |
 | 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | DONE — PR #25                                                                                            |
 | 080  | Dispatch generation through a backend registry (behavior-preserving)                                                                                                                                                 | P2       | S           | —               | DONE — PR #27                                                                                                     |
@@ -98,6 +97,7 @@ before trusting the "Current state" sections.
 | 105  | Provider-grouped model picker + transport status panel (remove the Backend dropdown; `[icon] model` grouped by provider; provider cards with CLI/API enable toggles + ready/not-configured state; backend auto-resolved CLI-then-API) | P2 | L | — | DONE — PR #46 |
 | 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | DONE — PR #47 |
 | 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | DONE — PR #45 |
+| 108  | Block the composer only for the plan currently being generated (`Composer busy={isStreaming}` not `generatingPath !== null`) — unblocks plan B / new-plan screen while plan A streams | P2 | S | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -492,6 +492,20 @@ thread.
   reworks the model/backend picker; 106 adds the commands row), but sequence the
   two and run drift checks — whichever lands second carries the other's
   additions forward (105 removes `defaultBackendId`; 106 adds `defaultCommands`).
+
+### Per-plan composer blocking 108 (from the 2026-06-27 `/improve plan` run on the approved spec)
+
+- **108 is independent** (P2, S, LOW risk). Single-prop renderer fix from the
+  approved spec `docs/specs/2026-06-27-per-plan-composer-blocking-design.md`:
+  `App.tsx:644` wires the `<Composer>` `busy` prop to the global generation flag
+  (`generatingPath !== null`), so the composer is blocked on **every** view while
+  any plan generates. Re-route it to the already-computed per-view flag
+  `isStreaming` (`App.tsx:472`, already gating `RunStatusBar`) so only the
+  on-screen generating plan blocks its composer; plan B and the new-plan screen
+  stay usable. Adds one `App.test.tsx` regression test modeled on the existing
+  "navigating to another plan during generation" test. The dropped-subscription
+  edge case (starting plan B while A is in-flight) is documented-accepted, not
+  in scope.
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 

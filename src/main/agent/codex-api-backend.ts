@@ -7,7 +7,7 @@ import { getSecret, hasSecret, OPENAI_KEY_ID } from '../secrets'
 import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
-const CODEX_DEFAULT_MODEL = 'gpt-5-codex'
+const CODEX_DEFAULT_MODEL = 'gpt-5.5'
 
 function codexModel(model?: string): string {
   if (model && /^(gpt|o\d|codex)/i.test(model)) return model

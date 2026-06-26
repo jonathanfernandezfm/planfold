@@ -1,4 +1,8 @@
 import { spawn as nodeSpawn } from 'child_process'
+import { writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapClaudeEvent } from './map'
@@ -9,6 +13,25 @@ import { outputProtocolSpec } from './plan-extractor'
 // Re-export AgentHandle from the canonical location for backward compatibility.
 // New code should import from './backend'.
 export type { AgentHandle } from './backend'
+
+/**
+ * Write the system-prompt contract to a temp file and return its path.
+ *
+ * The contract is delivered as a file path (via `--append-system-prompt-file`)
+ * rather than an inline arg because Node's `spawn(..., { shell: true })` does
+ * not quote args on Windows — an inline contract (always full of spaces and
+ * `"`) would be space-split by cmd.exe. `os.tmpdir()` paths contain no spaces,
+ * so the file path survives intact. Injectable for tests.
+ */
+export const defaultWriteContractFile = (content: string): string => {
+  const file = join(tmpdir(), `planfold-system-prompt-${randomBytes(12).toString('hex')}.txt`)
+  writeFileSync(file, content, 'utf8')
+  return file
+}
+
+export const defaultRemoveContractFile = (file: string): void => {
+  rmSync(file, { force: true })
+}
 
 const FORMAT_SPEC = `Planfold plan format:
 - YAML frontmatter beginning with --- and a status: field.
@@ -49,6 +72,8 @@ export interface RunnerDeps {
   spawn?: typeof nodeSpawn
   contractContent?: string
   log?: AgentLogger
+  writeContractFile?: (content: string) => string
+  removeContractFile?: (file: string) => void
 }
 
 export function buildPrompt(req: GenerateRequest): string {
@@ -66,10 +91,12 @@ export function buildPrompt(req: GenerateRequest): string {
   return req.task
 }
 
-function buildArgs(req: GenerateRequest, contract: string): string[] {
+function buildArgs(req: GenerateRequest, contractFile: string): string[] {
+  // No positional PROMPT and no inline `--append-system-prompt` text: both are
+  // delivered out-of-band (stdin and the contract file) to survive cmd.exe
+  // arg-splitting under `shell: true`. See runAgent() for delivery.
   const args = [
     '-p',
-    buildPrompt(req),
     '--output-format',
     'stream-json',
     '--verbose',
@@ -78,8 +105,8 @@ function buildArgs(req: GenerateRequest, contract: string): string[] {
     'dontAsk',
     '--allowedTools',
     'Read,Grep,Glob',
-    '--append-system-prompt',
-    contract
+    '--append-system-prompt-file',
+    contractFile
   ]
   if (req.model) args.push('--model', req.model)
   if (req.effort) args.push('--effort', req.effort)
@@ -95,25 +122,40 @@ export function runAgent(
 ): AgentHandle {
   const spawn = deps.spawn ?? nodeSpawn
   const log: AgentLogger = deps.log ?? noopLogger
+  const writeContractFile = deps.writeContractFile ?? defaultWriteContractFile
+  const removeContractFile = deps.removeContractFile ?? defaultRemoveContractFile
   const contract =
     deps.contractContent ??
     (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
-  const child = spawn('claude', buildArgs(req, contract), {
+  const contractFile = writeContractFile(contract)
+  const child = spawn('claude', buildArgs(req, contractFile), {
     cwd: dirs[0] ?? process.cwd(),
     shell: true
   })
+  // claude reads the user prompt from stdin in print mode when no `[prompt]`
+  // positional is supplied. Piping avoids cmd.exe arg-splitting.
+  const input = buildPrompt(req)
+  child.stdin?.setDefaultEncoding('utf8')
+  child.stdin?.on('error', () => {})
+  child.stdin?.end(input)
   log('spawn', {
     mode: req.mode ?? 'create',
     model: req.model,
     effort: req.effort,
     dirs: req.contextDirs ?? [],
-    promptChars: buildPrompt(req).length
+    promptChars: input.length
   })
 
   const buffer = createLineBuffer()
   let settled = false
+  let cleaned = false
   let stderrBuf = ''
+  const cleanup = (): void => {
+    if (cleaned) return
+    cleaned = true
+    removeContractFile(contractFile)
+  }
 
   const settle = (event: AgentEvent): void => {
     if (settled) return
@@ -145,6 +187,7 @@ export function runAgent(
   child.on('close', (code: number | null) => {
     handleLines(buffer.flush())
     log('close', { code })
+    cleanup()
     if (code === 0) settle({ type: 'done', ok: true })
     else
       settle({
@@ -154,12 +197,14 @@ export function runAgent(
   })
   child.on('error', (err: Error) => {
     log('error', err.message)
+    cleanup()
     settle({ type: 'error', message: err.message })
   })
 
   return {
     cancel: () => {
       settled = true
+      cleanup()
       child.kill()
     }
   }
