@@ -1,5 +1,6 @@
 import * as React from 'react'
 import * as RDialog from '@radix-ui/react-dialog'
+import { Xmark } from 'iconoir-react'
 import { cn } from './lib/cn'
 
 export const Dialog = RDialog.Root
@@ -21,6 +22,10 @@ export function DialogContent({
         )}
         {...props}
       >
+        <RDialog.Close className="absolute bg-transparent right-4 top-4 rounded-md p-0.5 text-ink-soft opacity-70 transition-opacity border-none hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Xmark className="h-4 w-4" />
+          <span className="sr-only">Close</span>
+        </RDialog.Close>
         {children}
       </RDialog.Content>
     </RDialog.Portal>
@@ -33,7 +38,7 @@ export function DialogTitle({
 }: React.ComponentPropsWithoutRef<typeof RDialog.Title>): JSX.Element {
   return (
     <RDialog.Title
-      className={cn('font-read text-lg font-semibold text-ink', className)}
+      className={cn('font-read text-lg font-semibold text-ink mt-0', className)}
       {...props}
     />
   )

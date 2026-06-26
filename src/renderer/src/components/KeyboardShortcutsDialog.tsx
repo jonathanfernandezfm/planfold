@@ -15,7 +15,7 @@ export function KeyboardShortcutsDialog({
       <DialogContent className="w-[min(480px,calc(100vw-32px))]">
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <DialogDescription>Work faster with these key bindings.</DialogDescription>
-        <div className="mt-5 flex flex-col gap-5">
+        <div className="mt-5 flex flex-col">
           {CATEGORY_ORDER.map((category) => {
             const items = SHORTCUTS.filter((s) => s.category === category)
             if (items.length === 0) return null
@@ -24,7 +24,7 @@ export function KeyboardShortcutsDialog({
                 <h3 className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-ink-soft">
                   {category}
                 </h3>
-                <ul className="flex flex-col divide-y divide-line/50">
+                <ul className="flex flex-col divide-y divide-line/50 pl-0">
                   {items.map((s) => (
                     <li
                       key={s.id}
