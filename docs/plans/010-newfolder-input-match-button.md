@@ -19,12 +19,15 @@
 - **Depends on**: none
 - **Category**: bug (visual / presentational)
 - **Planned at**: commit `c7dd24c`, 2026-06-25
-- **Result**: IMPLEMENTED 2026-06-25 in the working tree (not via isolated
-  worktree — the targeted code exists only uncommitted, so HEAD-based isolation
-  was impossible; applied directly per user choice). `npm run typecheck` clean;
-  `npm test` → 42 files / 155 tests pass. README index not updated because the
-  file was under concurrent multi-agent rewrite at execution time — reconcile the
-  010 row to DONE when that settles.
+- **Result**: DONE. The fix was implemented via the Tailwind migration rather
+  than the CSS-class approach the plan described. `d2fa5f8` (`refactor(tree):
+  style VaultTree with Tailwind utilities`) replaced `className="rename-input"`
+  on the new-folder field with Tailwind margin/font utilities matching the
+  button, and added `size={14}`. `ee13e9b` completed the migration pass.
+  Outcome is equivalent to the plan's intent; the CSS class approach was
+  superseded by the project's mandatory Tailwind convention. Verified on
+  `main` (`pnpm typecheck` clean, `pnpm test` 212 tests pass). README index
+  updated in this PR.
 
 ## Why this matters
 

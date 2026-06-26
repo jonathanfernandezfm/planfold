@@ -27,6 +27,15 @@ before trusting the "Current state" sections.
 > overlaps need maintainer reconciliation** (see "Dependency notes" →
 > "Cross-batch overlaps").
 
+> **Reconciled 2026-06-26 (HEAD `0e3c864`).** All DONE rows confirmed against
+> merged PRs (#1–#37). Only **two** plans remain actionable — **042** (P1
+> security; verified live: `readPlan`/`writePlan` in `vault.ts:53-59` still call
+> `fs` directly with no `assertInsideVault`), and **100** (P2; plan doc only,
+> not implemented — see its ⚠ note). **010** closed by this PR — the Tailwind
+> migration (`d2fa5f8`, `ee13e9b`) delivered the fix using utilities instead of
+> the CSS class the plan described; outcome is equivalent. **024/025** stay
+> SUPERSEDED. Nothing else is pending.
+
 ## Execution order & status
 
 | Plan | Title                                                                                                                                                                                                               | Priority | Effort      | Depends on      | Status                                                                                                   |
@@ -40,7 +49,7 @@ before trusting the "Current state" sections.
 | 007  | Workspace header: plan info (status, repo, branch, sources)                                                                                                                                                         | P2       | M           | —               | DONE                                                                                                     |
 | 008  | Full-screen Settings page (left section nav + right content)                                                                                                                                                        | P2       | M           | —               | DONE                                                                                                     |
 | 009  | Help dropdown menu on the nav-rail Help button                                                                                                                                                                      | P3       | S           | 005             | DONE                                                                                                     |
-| 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | TODO                                                                                                     |
+| 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | DONE — delivered by Tailwind migration (commits `d2fa5f8` / `ee13e9b`); tracking closed by this PR      |
 | 016  | Help dropdown: Changelog item + webpage-indicator icons                                                                                                                                                             | P3       | S           | 009             | DONE — PR #7                                                                                             |
 | 023  | Codex CLI backend (`codex-cli` AgentBackend) — _rewritten 2026-06-26 onto the shipped `AgentBackend`/`backendId` arch; was "Provider registry + Codex runner"_                                                        | P2       | M           | 080 (shipped)   | DONE — PR #34                                                                                                     |
 | 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | SUPERSEDED — premised on the abandoned `src/shared/providers.ts` registry; re-scope onto `backendId`/`BACKENDS` if revived |
@@ -337,6 +346,13 @@ thread.
   `StreamingPlanView` so the full document stays visible and is patched on
   completion (no disappear-and-re-stream). If 093's classes are ever Tailwind-
   migrated, nothing here moves.
+- **⚠ Still TODO despite a misleading commit.** Commit `e92af22`
+  ("feat(plans): add surgical targeted plan edits to README **and implement edit
+  mode in the application**") only added this plan doc + a `models.ts` trailing
+  comma + `package.json` config — it did **not** implement edit mode. There is no
+  `src/shared/plan-format/edits.ts`, no `EDIT_CONTRACT`, and no `mode === 'edit'`
+  arm in any backend as of `0e3c864`. Don't mark 100 DONE on the strength of that
+  commit message — verify the module exists first.
 - **Deferred out of 100** (do not scope-creep): live in-place streaming of the
   changed section; a tool-call edit protocol on the API backends; stable block
   IDs in the plan format.
