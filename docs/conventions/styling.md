@@ -1,4 +1,4 @@
-# Styling convention
+﻿# Styling convention
 
 **Tailwind utilities are the mandatory styling mechanism for this app.** New
 component styling MUST be written as Tailwind utility classes in JSX. Adding new
@@ -62,6 +62,11 @@ Tailwind genuinely cannot express some things. These — and only these — stay
 - **The base reset** — `* { box-sizing }`, `body { … }`.
 - **Rendered-markdown prose styling** — descendant selectors targeting HTML
   produced by the markdown renderer (which cannot receive utility classes).
+- **Custom scrollbar chrome** — the global `::-webkit-scrollbar` rule (thin
+  theme-aware thumb). Tailwind has no utility for these pseudo-elements and they
+  must apply to scroll containers the app doesn't render (Radix portals, browser
+  overflow). Theme-aware via `color-mix` on `--ink`; do **not** add
+  `scrollbar-color`/`scrollbar-width` — in Chromium they disable the webkit rules.
 
 When you add a fallback rule, add a one-line comment explaining which bullet it
 falls under.

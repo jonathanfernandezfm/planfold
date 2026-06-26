@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   --paper: #fcfbf9;
@@ -56,6 +56,41 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--ui);
+}
+
+/* -- Custom scrollbar chrome (CSS fallback) -----------------------------------------
+   Tailwind has no ::-webkit-scrollbar utility, and these pseudo-elements
+   must apply to EVERY scroll container app-wide -- including Radix portals
+   and code blocks the app does not render -- so they live in the base layer,
+   not JSX. Theme-aware via color-mix on --ink (near-black in light, near-
+   white in dark), so no new token and no `dark:` variant is needed.
+   DO NOT add `scrollbar-color`/`scrollbar-width`: in Chromium they DISABLE
+   these ::-webkit rules. Electron is Chromium-only, so webkit is enough.
+   See docs/conventions/styling.md -> CSS fallback list. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 /* keyboard focus for elements reset with all:unset (default outline was stripped) */
