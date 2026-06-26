@@ -4,6 +4,7 @@
   "description": "A planner for developers — beautiful, shapeable AI plans.",
   "main": "./out/main/index.js",
   "type": "module",
+  "packageManager": "pnpm@10.15.0",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

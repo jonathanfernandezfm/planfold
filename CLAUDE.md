@@ -21,15 +21,14 @@ Electron 31 + electron-vite + React 18 + TypeScript + Vitest + Tailwind v4
 
 ## Verification commands
 
-Run from the repo root with **npm** (there is a `package-lock.json`; do not
-use pnpm):
+Run from the repo root with **pnpm**:
 
-| Command             | Purpose                                     |
-| ------------------- | ------------------------------------------- |
-| `npm run typecheck` | `tsc --noEmit` on web + node projects       |
-| `npm test`          | Vitest suite                                |
-| `npm run build`     | electron-vite build (main/preload/renderer) |
-| `npm run dev`       | dev session                                 |
+| Command              | Purpose                                     |
+| -------------------- | ------------------------------------------- |
+| `pnpm typecheck`     | `tsc --noEmit` on web + node projects       |
+| `pnpm test`          | Vitest suite                                |
+| `pnpm build`         | electron-vite build (main/preload/renderer) |
+| `pnpm dev`           | dev session                                 |
 
 ## Layout
 
