@@ -1,4 +1,5 @@
 import { Button } from '@ui'
+import { cn } from '../ui/lib/cn'
 import type { GenStatus } from '../streaming/useGeneration'
 
 function label(status: GenStatus, mode: 'create' | 'revise'): string {
@@ -21,15 +22,25 @@ export function RunStatusBar({
 }): JSX.Element {
   const active = status !== 'done' && status !== 'error'
   return (
-    <div className="runbar">
-      <span className={'g' + (active ? ' g--pulse' : '')} />
-      <span className="run-label">
+    <div className="flex items-center gap-3 border-t border-line bg-paper px-7 py-[9px] text-xs text-ink-soft">
+      <span
+        className={cn('h-[7px] w-[7px] rounded-full bg-doing', active && 'animate-dot-pulse')}
+      />
+      <span className="flex-none">
         {label(status, mode)}
         {active && <span className="loading-dots" aria-hidden />}
       </span>
-      <span className="modelchip">{model}</span>
+      <span className="ml-auto rounded-[7px] border border-accent-ring bg-accent-soft px-2 py-[3px] font-mono text-[11px] text-accent-text">
+        {model}
+      </span>
       {status === 'drafting' && (
-        <Button type="button" variant="danger" size="sm" className="btn stop" onClick={onCancel}>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="rounded-lg px-[11px] py-[5px]"
+          onClick={onCancel}
+        >
           Stop
         </Button>
       )}

@@ -787,55 +787,17 @@ button.pill:hover {
   app-region: no-drag;
 }
 
-.streaming {
-  max-width: 720px;
-  width: 100%;
-}
-.typing-tail {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ia-text);
-  white-space: pre-wrap;
-  background: var(--typing-bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 6px 28px;
-}
-.cursor {
-  display: inline-block;
-  width: 2px;
-  height: 15px;
-  background: var(--accent);
-  vertical-align: -2px;
-  margin-left: 1px;
-  animation: blink 1s steps(2) infinite;
-}
+/* ===== Animation keyframes =====
+   Component styling lives in JSX as Tailwind utilities. These @keyframes are
+   exposed as `animate-*` utilities via @theme inline in tailwind.css; only the
+   keyframes, the loading-dots pseudo-element, and the theme tokens remain in
+   this file. See docs/conventions/styling.md. */
 @keyframes blink {
   50% {
     opacity: 0;
   }
 }
 
-.runbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 28px;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-.runbar .g {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--doing);
-}
-.runbar .g--pulse {
-  animation: dot-pulse 1.4s ease-in-out infinite;
-}
 @keyframes dot-pulse {
   0%,
   100% {
@@ -847,11 +809,8 @@ button.pill:hover {
     box-shadow: 0 0 0 4px transparent;
   }
 }
-.run-label {
-  flex: 0 0 auto;
-}
-
-/* animated "…" that cycles . -> .. -> ... without shifting layout */
+/* loading-dots: animated "…" that cycles . -> .. -> ... without shifting
+   layout. Kept in CSS because Tailwind cannot animate pseudo-element `content`. */
 .loading-dots::after {
   content: '';
   display: inline-block;
@@ -871,62 +830,6 @@ button.pill:hover {
     content: '...';
   }
 }
-.modelchip {
-  margin-left: auto;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-ring);
-  border-radius: 7px;
-  padding: 3px 8px;
-}
-.btn.stop {
-  font-family: var(--ui);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 5px 11px;
-  border-radius: 8px;
-  border: 1px solid var(--danger-border);
-  background: var(--card);
-  color: var(--danger-text);
-  cursor: pointer;
-}
-
-.doc-with-activity {
-  max-width: 720px;
-  width: 100%;
-}
-.activity-persisted {
-  padding: 4px 28px 28px;
-}
-
-/* inline activity */
-.inline-activity {
-  margin: 8px 0 2px;
-  border-top: 1px solid var(--line);
-}
-.ia-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: var(--ui);
-  font-size: 12.5px;
-  color: var(--ink-soft);
-  text-align: left;
-}
-.ia-spark {
-  display: inline-flex;
-  color: var(--accent);
-}
-.ia-spark--active {
-  animation: spark-twinkle 1.6s ease-in-out infinite;
-}
 @keyframes spark-twinkle {
   0%,
   100% {
@@ -938,64 +841,6 @@ button.pill:hover {
     opacity: 0.5;
   }
 }
-.ia-summary {
-  flex: 1;
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--ia-text);
-}
-.ia-chevron {
-  color: var(--ink-soft);
-}
-.ia-panel {
-  padding: 6px 0 10px;
-}
-.ia-section {
-  margin-bottom: 10px;
-}
-.ia-h {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
-  margin-bottom: 3px;
-}
-.ia-thinking {
-  font-family: var(--read);
-  font-style: italic;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--thinking-text);
-  white-space: pre-wrap;
-  max-height: 180px;
-  overflow: auto;
-  margin: 0;
-  background: var(--thinking-bg);
-  border: 1px solid var(--thinking-border);
-  border-radius: 8px;
-  padding: 6px 9px;
-}
-.ia-actions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.ia-actions li {
-  font-size: 12px;
-  font-family: var(--mono);
-  color: var(--ia-text);
-}
-.ia-kind {
-  text-transform: uppercase;
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  opacity: 0.6;
-  margin-right: 6px;
-}
-
 .rename-inline {
   flex: 1;
   min-width: 0;

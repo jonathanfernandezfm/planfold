@@ -47,3 +47,13 @@ Run from the repo root with **pnpm**:
 - Commit style: conventional prefixes (`feat:`, `fix:`, `chore:`, `test:`,
   `docs:`, `style:`) — see `git log --oneline`.
 - The `claude` CLI must be on `PATH` for agent features to work.
+
+## Styling (mandatory)
+
+**All styling MUST use Tailwind utilities in JSX.** Do not add new component
+selectors to `global.css`. Theme tokens (color/font/shadow/animation) are mapped
+from CSS variables in `src/renderer/src/theme/tailwind.css`; dark mode is handled
+entirely by the token layer, so **never use `dark:` variants**. CSS is permitted
+only for the narrow fallback set (keyframes, pseudo-element `content` animation,
+`-webkit-app-region`, base reset, rendered-markdown prose, token definitions).
+Full rules, token list, and how to add a token: `docs/conventions/styling.md`.

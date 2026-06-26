@@ -13,16 +13,16 @@ export function StreamingPlanView({
   const showFallback = raw.trim() === '' && (fallback ?? '').trim() !== ''
   const { stable, pending } = stableAndPending(raw)
   return (
-    <div className="streaming">
+    <div className="w-full max-w-[720px]">
       {showFallback ? (
         <PlanDocument raw={fallback as string} onChange={() => {}} editable={false} />
       ) : (
         <>
           <PlanDocument raw={stable} onChange={() => {}} editable={false} />
           {pending && (
-            <pre className="typing-tail">
+            <pre className="mx-7 my-1.5 whitespace-pre-wrap rounded-[10px] border border-line bg-typing px-[14px] py-3 font-mono text-[13px] text-ia">
               {pending}
-              <span className="cursor" />
+              <span className="ml-px inline-block h-[15px] w-0.5 animate-blink bg-accent align-[-2px]" />
             </pre>
           )}
         </>
