@@ -67,7 +67,7 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE                                                                                                     |
 
 | 069  | Frameless window with native overlay controls (`titleBarStyle: 'hidden'` + `titleBarOverlay`)                                                                                                                       | P2       | M           | -               | DONE — PR #20 |
-| 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | TODO                                                                                                     |
+| 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | DONE — branch `advisor/071-renderer-block-types` (7 phases; PR pending)                                  |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
