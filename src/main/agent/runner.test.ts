@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { EventEmitter } from 'events'
-import { runAgent, buildPrompt, EDIT_CONTRACT } from './runner'
+import { runAgent, buildPrompt, CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT } from './runner'
+import { PLAN_FENCE } from './plan-extractor'
 import type { AgentEvent } from '../../shared/agent'
 
 function fakeChild() {
@@ -162,4 +163,17 @@ describe('runAgent', () => {
     child.emit('close', 0)
     expect(events).toEqual([])
   })
+})
+
+describe('agent contracts', () => {
+  for (const [name, c] of [
+    ['CREATE_CONTRACT', CREATE_CONTRACT],
+    ['REVISE_CONTRACT', REVISE_CONTRACT],
+    ['EDIT_CONTRACT', EDIT_CONTRACT]
+  ] as const) {
+    it(`${name} includes the delivery-fence protocol`, () => {
+      expect(c).toContain(PLAN_FENCE.start)
+      expect(c).toContain(PLAN_FENCE.end)
+    })
+  }
 })
