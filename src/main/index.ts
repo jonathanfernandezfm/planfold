@@ -16,7 +16,9 @@ import {
   renameFolder,
   deleteFolder
 } from './vault'
-import { runAgent, type AgentHandle } from './agent/runner'
+import type { AgentHandle } from './agent/runner'
+import { ClaudeCliBackend } from './agent/claude-cli-backend'
+import { registerBackend, getBackend, DEFAULT_BACKEND_ID } from './agent/registry'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 import { createFileLogger } from './agent/log'
@@ -61,6 +63,8 @@ function createWindow(): void {
 }
 
 export function registerIpc(): void {
+  registerBackend(new ClaudeCliBackend({ log: createFileLogger(app.getPath('logs')) }))
+
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
 
   ipcMain.handle(IPC.pickVault, async () => {
@@ -91,17 +95,14 @@ export function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
+    const backend = getBackend(req.backendId ?? DEFAULT_BACKEND_ID)
     const runId = `run-${++runCounter}`
-    const handle = runAgent(
-      req,
-      (event) => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send(IPC.agentEvent, { runId, event })
-        }
-        if (event.type === 'done' || event.type === 'error') runs.delete(runId)
-      },
-      { log: createFileLogger(app.getPath('logs')) }
-    )
+    const handle = backend.start(req, (event) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send(IPC.agentEvent, { runId, event })
+      }
+      if (event.type === 'done' || event.type === 'error') runs.delete(runId)
+    })
     runs.set(runId, handle)
     return runId
   })

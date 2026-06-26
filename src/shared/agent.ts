@@ -24,6 +24,8 @@ export interface GenerateRequest {
   model?: string
   effort?: Effort
   contextDirs?: string[]
+  /** Which agent backend to run. Defaults to 'claude-cli' when omitted. */
+  backendId?: string
 }
 
 export interface AgentEventMessage {
