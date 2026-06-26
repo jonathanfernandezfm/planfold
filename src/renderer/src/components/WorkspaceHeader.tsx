@@ -1,14 +1,17 @@
 import { useMemo } from 'react'
 import { parsePlan } from '@shared/plan-format'
 import type { VaultEntry } from '@shared/ipc'
-import { SingleSelect } from '@ui'
+import { SingleSelect, cn } from '@ui'
 import { GitBranch } from 'iconoir-react'
 
-const STATUS_COLORS: Record<string, string> = {
-  doing: 'var(--doing)',
-  done: 'var(--done)',
-  todo: 'var(--todo)'
+const STATUS_DOT: Record<string, string> = {
+  doing: 'bg-doing',
+  done: 'bg-done',
+  todo: 'bg-todo'
 }
+
+const chip =
+  'flex-none whitespace-nowrap rounded-[7px] border border-line px-2 py-[3px] font-mono text-[11.5px] text-ink-soft'
 
 const STATUS_OPTIONS = [
   { value: 'todo', label: 'To do' },
@@ -27,11 +30,11 @@ export function WorkspaceHeader({
 }): JSX.Element {
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
-  const dotColor = STATUS_COLORS[entry.status] ?? STATUS_COLORS.todo
+  const dotClass = STATUS_DOT[entry.status] ?? STATUS_DOT.todo
 
   return (
-    <div className="topbar">
-      <span className="crumb">
+    <div className="topbar flex w-full flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-line bg-paper px-5 py-2 text-[12.5px]">
+      <span className="overflow-hidden text-ellipsis whitespace-nowrap text-ink-soft [&_b]:font-medium [&_b]:text-ink">
         {entry.folder ? (
           <>
             {entry.folder} / <b>{entry.title}</b>
@@ -50,27 +53,27 @@ export function WorkspaceHeader({
         trigger={
           <button
             type="button"
-            className="pill status-pill"
+            className="inline-flex flex-none cursor-pointer items-center gap-[5px] rounded-[20px] border border-line bg-card px-[9px] py-[3px] font-[inherit] text-[11.5px] font-medium text-ink-soft hover:border-ink-soft hover:text-ink"
             aria-label={`Status: ${entry.status}. Change status`}
           >
-            <span className="s" style={{ background: dotColor }} />
+            <span className={cn('h-[7px] w-[7px] flex-none rounded-full', dotClass)} />
             {entry.status}
           </button>
         }
       />
 
-      {meta.version != null && <span className="chip">v{meta.version}</span>}
+      {meta.version != null && <span className={chip}>v{meta.version}</span>}
 
-      <span className="topbar-spacer" />
+      <span className="flex-1" />
 
-      {meta.repo && <span className="chip">{meta.repo}</span>}
+      {meta.repo && <span className={chip}>{meta.repo}</span>}
       {meta.branch && (
-        <span className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+        <span className={cn(chip, 'inline-flex items-center gap-[3px]')}>
           <GitBranch width={13} height={13} aria-hidden /> {meta.branch}
         </span>
       )}
       {meta.sources && meta.sources.length > 0 && (
-        <span className="chip">{meta.sources.length} sources</span>
+        <span className={chip}>{meta.sources.length} sources</span>
       )}
     </div>
   )

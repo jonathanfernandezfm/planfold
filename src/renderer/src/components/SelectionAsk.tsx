@@ -41,7 +41,7 @@ export function SelectionAsk({
   if (!sel) return null
 
   return (
-    <div className="sel-ask" style={{ position: 'fixed', top: sel.top - 6, left: sel.left + 6 }}>
+    <div className="z-40" style={{ position: 'fixed', top: sel.top - 6, left: sel.left + 6 }}>
       <AskAiPopover
         open={open}
         onOpenChange={setOpen}
@@ -49,7 +49,11 @@ export function SelectionAsk({
         align="start"
         onAsk={(instruction) => onAsk(instruction, sel.text)}
         trigger={
-          <button type="button" className="sel-ask-btn" aria-label="Ask AI to change selection">
+          <button
+            type="button"
+            className="inline-flex cursor-pointer items-center gap-[5px] rounded-lg border-none bg-accent px-2 py-1.5 font-ui text-xs leading-none text-white shadow-[0_6px_18px_rgba(91,83,224,0.3)] transition-[transform_0.05s_ease,opacity_0.12s_ease] hover:-translate-y-px"
+            aria-label="Ask AI to change selection"
+          >
             <Spark width={14} height={14} aria-hidden />
           </button>
         }

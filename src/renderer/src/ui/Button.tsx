@@ -10,9 +10,9 @@ const button = cva(
       variant: {
         primary: 'bg-accent text-white hover:opacity-90',
         ghost:
-          'border border-line bg-paper text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink',
+          'border border-line bg-paper text-ink-soft hover:bg-hover hover:text-ink',
         danger:
-          'border border-[var(--danger-border)] bg-card text-[var(--danger-text)] hover:bg-[var(--danger-bg)]'
+          'border border-danger-border bg-card text-danger hover:bg-danger-bg'
       },
       size: {
         sm: 'px-3 py-1 text-xs',

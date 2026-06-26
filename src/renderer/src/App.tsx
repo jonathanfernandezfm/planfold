@@ -37,6 +37,7 @@ import { useSettings } from './settings/useSettings'
 import { DEFAULT_MODEL } from './models'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
+import { cn } from './ui/lib/cn'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -370,9 +371,9 @@ export default function App(): JSX.Element {
 
   if (!vaultDir) {
     return (
-      <div className="shell">
+      <div className="flex h-screen flex-col overflow-hidden">
         <TitleBar />
-        <div className="empty">
+        <div className="flex min-h-0 flex-1 items-center justify-center text-ink-soft">
           <Button variant="ghost" onClick={pickVault}>
             Choose a vault folder…
           </Button>
@@ -386,7 +387,9 @@ export default function App(): JSX.Element {
 
   if (view === 'settings') {
     return (
-      <div className={'shell' + (IS_MAC ? '' : ' inline-controls')}>
+      <div
+        className={cn('flex h-screen flex-col overflow-hidden', !IS_MAC && 'inline-controls')}
+      >
         {IS_MAC && <TitleBar />}
         <SettingsView
           vaultDir={vaultDir}
@@ -398,15 +401,15 @@ export default function App(): JSX.Element {
   }
 
   return (
-    <div className={'shell' + (IS_MAC ? '' : ' inline-controls')}>
+    <div className={cn('flex h-screen flex-col overflow-hidden', !IS_MAC && 'inline-controls')}>
       {IS_MAC && <TitleBar />}
       <div className="flex min-h-0 flex-1 overflow-hidden">
       <aside
-        className="flex shrink-0 flex-col overflow-hidden border-r border-line bg-[var(--rail-bg)] px-2.5 py-3.5"
+        className="flex shrink-0 flex-col overflow-hidden border-r border-line bg-rail px-2.5 py-3.5"
         style={{ width: railWidth }}
       >
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="brand mx-1.5 mt-1 mb-3.5 flex items-center gap-2 text-[13.5px] font-semibold">
+          <div className="brand mx-1.5 mb-3.5 mt-1 flex items-center gap-2 text-[13.5px] font-semibold">
             <span className="block h-[9px] w-[9px] rounded-[3px] bg-accent" /> Planfold
             <button
               className="theme-toggle ml-auto inline-flex cursor-pointer items-center border-none bg-transparent py-0.5 text-ink-soft hover:text-ink"
@@ -424,7 +427,7 @@ export default function App(): JSX.Element {
           <Button
             type="button"
             variant="ghost"
-            className="mx-1.5 mt-2 flex w-[calc(100%-12px)] items-center gap-2 rounded-[9px] border border-dashed border-line bg-transparent px-2.5 py-2 font-ui text-[12.5px] font-medium text-ink-soft transition-colors hover:border-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+            className="mx-1.5 mt-2 flex w-[calc(100%-12px)] items-center gap-2 rounded-[9px] border border-dashed border-line bg-transparent px-2.5 py-2 font-ui text-[12.5px] font-medium text-ink-soft transition-colors hover:border-ink-soft hover:bg-hover hover:text-ink"
             aria-label="New plan"
             onClick={newPlan}
           >
@@ -450,7 +453,7 @@ export default function App(): JSX.Element {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+            className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-hover hover:text-ink"
             aria-label="Settings"
             title="Settings"
             onClick={() => setView('settings')}
@@ -463,7 +466,7 @@ export default function App(): JSX.Element {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink data-[state=open]:bg-[var(--hover-bg)] data-[state=open]:text-ink"
+                className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-hover hover:text-ink data-[state=open]:bg-hover data-[state=open]:text-ink"
                 aria-label="Help"
                 title="Help"
               >
@@ -493,7 +496,7 @@ export default function App(): JSX.Element {
                 Feedback
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <div className="px-2.5 pt-1 text-[11px] text-[var(--ink-soft)]">
+              <div className="px-2.5 pt-1 text-[11px] text-ink-soft">
                 Planfold v{APP_VERSION}
               </div>
             </DropdownMenuContent>
@@ -501,16 +504,18 @@ export default function App(): JSX.Element {
         </div>
       </aside>
       <div
-        className="rail-resizer"
+        className="group relative w-1 shrink-0 cursor-col-resize"
         role="separator"
         aria-orientation="vertical"
         onMouseDown={startResize}
-      />
+      >
+        <span className="pointer-events-none absolute bottom-0 left-[3px] top-0 w-px bg-line transition-colors duration-100 group-hover:bg-accent" />
+      </div>
       <main className="flex min-w-0 flex-1 flex-col">
         {selectedEntry ? (
           <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />
         ) : (
-          <div className="topbar topbar-empty" />
+          <div className="topbar flex w-full flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-line bg-paper px-5 py-2 text-[12.5px]" />
         )}
         <div className="flex flex-1 flex-col items-center overflow-auto">
           {isStreaming ? (

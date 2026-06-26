@@ -35,7 +35,7 @@ export function KeyboardShortcutsDialog({
                         {formatBinding(s.binding).map((token, i) => (
                           <kbd
                             key={i}
-                            className="inline-flex items-center justify-center rounded-md border border-line bg-[var(--rail-bg)] px-2 py-1 font-mono text-[11px] font-medium leading-none tracking-tight text-ink-soft shadow-[0_1px_0_0_var(--line)] transition-colors"
+                            className="inline-flex items-center justify-center rounded-md border border-line bg-rail px-2 py-1 font-mono text-[11px] font-medium leading-none tracking-tight text-ink-soft shadow-[0_1px_0_0_var(--line)] transition-colors"
                           >
                             {token}
                           </kbd>

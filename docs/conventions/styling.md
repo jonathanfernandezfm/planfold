@@ -90,8 +90,15 @@ in `global.css` are legacy and are removed as each area is migrated:
 
 - [x] Foundation: full token map, keyframe registration, run-status / inline
       activity / streaming view.
-- [ ] Shell & layout (`App`, `TitleBar`, `WorkspaceHeader`, `VaultTree`,
+- [x] Shell & layout (`App`, `TitleBar`, `WorkspaceHeader`, `VaultTree`,
       `Composer`).
-- [ ] Plan blocks (`components/blocks/*`).
-- [ ] UI kit (`ui/*`).
-- [ ] Settings, dialogs, popovers — then delete remaining dead selectors.
+- [x] Plan blocks (`components/blocks/*`).
+- [x] UI kit (`ui/*`).
+- [x] Settings, dialogs, popovers — dead selectors removed (`global.css` is now
+      tokens + keyframes + the documented fallback set only).
+
+Remaining `global.css` content is intentionally the fallback set: token
+definitions, base reset, keyframes, the `loading-dots` pseudo-element, the
+`-webkit-app-region` drag rules, the Radix collapsible animation, the `.rstat`
+status dots, and rendered-markdown prose (`.prose*`, `.callout-body*`,
+`.editable-inline*`).

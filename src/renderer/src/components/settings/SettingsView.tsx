@@ -125,7 +125,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
       </header>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <nav
-          className="flex shrink-0 grow-0 basis-[300px] flex-col overflow-y-auto border-r border-line bg-[var(--rail-bg)] px-4 py-7"
+          className="flex shrink-0 grow-0 basis-[300px] flex-col overflow-y-auto border-r border-line bg-rail px-4 py-7"
           aria-label="Settings sections"
         >
           {NAV.map((grp, gi) => (
@@ -141,7 +141,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
                   key={item.id}
                   type="button"
                   className={cn(
-                    'box-border mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-ui text-[12.5px] text-ink bg-transparent transition-colors outline-none border-none hover:bg-[var(--hover-bg)] focus-visible:ring-2 focus-visible:ring-accent [&>svg]:shrink-0 [&>svg]:opacity-85',
+                    'box-border mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-ui text-[12.5px] text-ink bg-transparent transition-colors outline-none border-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent [&>svg]:shrink-0 [&>svg]:opacity-85',
                     section === item.id && 'bg-accent-soft font-medium text-accent',
                     item.stub && 'opacity-60'
                   )}
@@ -200,7 +200,7 @@ function GeneralSection({
           </div>
           {vaultDir ? (
             <div
-              className="break-all rounded-[9px] border border-line bg-[var(--code-bg)] px-[13px] py-2.5 font-mono text-[12.5px] leading-[1.5] text-ink-soft"
+              className="break-all rounded-[9px] border border-line bg-code px-[13px] py-2.5 font-mono text-[12.5px] leading-[1.5] text-ink-soft"
               style={{ marginTop: 14 }}
             >
               {vaultDir}
@@ -428,7 +428,7 @@ function ApiKeyRow({
           placeholder={hasKey ? 'Replace stored key…' : placeholder}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="rounded-[9px] border border-line bg-[var(--code-bg)] px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
         <Button
           variant="ghost"
@@ -481,7 +481,7 @@ function StubSection({ id }: { id: SectionId }): JSX.Element {
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">{copy.title}</h2>
       <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Not built yet.</p>
-      <div className="rounded-2xl border border-dashed border-line bg-[var(--subtle-bg)] p-8 text-[13px] text-ink-soft">
+      <div className="rounded-2xl border border-dashed border-line bg-subtle p-8 text-[13px] text-ink-soft">
         <h3 className="mb-2 font-ui text-sm text-ink">Coming soon</h3>
         <p>This section is planned but not part of this release.</p>
         <ul className="mt-4 list-disc pl-[18px] leading-[1.7]">
