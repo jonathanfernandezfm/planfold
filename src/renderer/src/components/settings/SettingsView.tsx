@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Settings,
   SunLight,
+  HalfMoon,
   Cpu,
   Folder,
   Code,
@@ -125,7 +126,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
       </header>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <nav
-          className="flex shrink-0 grow-0 basis-[300px] flex-col overflow-y-auto border-r border-line bg-rail px-4 py-7"
+          className="flex shrink-0 grow-0 basis-[300px] flex-col overflow-y-auto border-r border-line bg-rail px-4 py-7 [scrollbar-gutter:stable]"
           aria-label="Settings sections"
         >
           {NAV.map((grp, gi) => (
@@ -160,7 +161,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             </div>
           ))}
         </nav>
-        <main className="flex-1 overflow-y-auto flex flex-col items-center">
+        <main className="flex-1 overflow-y-auto flex flex-col items-center [scrollbar-gutter:stable_both-edges]">
           <div className="max-w-[700px] px-14 pt-12 pb-[120px]">
             {section === 'general' && (
               <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
@@ -243,8 +244,16 @@ function AppearanceSection(): JSX.Element {
             value={theme}
             onValueChange={(t) => setTheme(t as 'light' | 'dark')}
             options={[
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' }
+              {
+                value: 'light',
+                label: 'Light',
+                icon: <SunLight width={13} height={13} aria-hidden />
+              },
+              {
+                value: 'dark',
+                label: 'Dark',
+                icon: <HalfMoon width={13} height={13} aria-hidden />
+              }
             ]}
           />
         </div>

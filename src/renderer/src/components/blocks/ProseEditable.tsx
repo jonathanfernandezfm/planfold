@@ -1,14 +1,12 @@
-import { memo, useRef } from 'react'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import TurndownService from 'turndown'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
+import { useEditor, EditorContent } from '@tiptap/react'
 import { Primitive } from '@ui'
-
-const turndown = new TurndownService({
-  headingStyle: 'atx',
-  bulletListMarker: '-',
-  codeBlockStyle: 'fenced'
-})
+import {
+  buildProseExtensions,
+  markdownToProse,
+  proseToMarkdown,
+  proseEditorProps
+} from './prose-doc'
 
 export const ProseEditable = memo(function ProseEditable({
   markdown,
@@ -17,31 +15,45 @@ export const ProseEditable = memo(function ProseEditable({
   markdown: string
   onEdit: (markdown: string) => void
 }): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null)
+  const onEditRef = useRef(onEdit)
+  onEditRef.current = onEdit
 
-  const commit = (): void => {
-    const el = ref.current
-    if (!el) return
-    const next = turndown.turndown(el.innerHTML).trim()
-    if (next !== markdown.trim()) onEdit(next)
-  }
+  const extensions = useMemo(() => buildProseExtensions(), [])
 
-  // contentEditable owns the DOM while focused; React only re-renders when `markdown`
-  // changes (after commit), so editing is never interrupted.
+  const editor = useEditor({
+    extensions,
+    content: markdownToProse(markdown),
+    editorProps: proseEditorProps,
+    immediatelyRender: false
+  })
+
+  // Commit on blur: serialize to markdown and propagate only on real change.
+  const commit = useCallback((): void => {
+    if (!editor) return
+    const next = proseToMarkdown(editor).trim()
+    if (next !== markdown.trim()) onEditRef.current(next)
+  }, [editor, markdown])
+
+  useEffect(() => {
+    if (!editor) return
+    const onBlur = (): void => commit()
+    editor.on('blur', onBlur)
+    return () => {
+      editor.off('blur', onBlur)
+    }
+  }, [editor, commit])
+
+  // Re-sync when markdown changes externally (AI revision / different block), but
+  // never clobber an editor that is focused or being edited.
+  useEffect(() => {
+    if (!editor || editor.isFocused) return
+    if (proseToMarkdown(editor).trim() === markdown.trim()) return
+    editor.commands.setContent(markdownToProse(markdown), { emitUpdate: false })
+  }, [editor, markdown])
+
   return (
-    <Primitive.div
-      ref={ref}
-      className="prose editable-inline"
-      contentEditable
-      suppressContentEditableWarning
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          if (ref.current) ref.current.blur()
-        }
-      }}
-    >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{markdown}</ReactMarkdown>
+    <Primitive.div className="prose">
+      <EditorContent editor={editor} />
     </Primitive.div>
   )
 })

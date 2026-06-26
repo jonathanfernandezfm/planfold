@@ -47,10 +47,16 @@ describe('PlanDocument', () => {
     const onChange = vi.fn()
     const raw = '---\nstatus: todo\n---\n\n# Title\n\nold body'
     const { container } = render(<PlanDocument raw={raw} onChange={onChange} />)
-    const editables = container.querySelectorAll('.editable-inline')
-    const target = editables[editables.length - 1] as HTMLElement
-    target.innerHTML = '<p>new body</p>'
-    fireEvent.blur(target)
+    // Tiptap stores its Editor on the `.ProseMirror` DOM element (view.dom.editor)
+    // precisely so tests can drive it. Drive the real editor — not the DOM — by
+    // focusing it, replacing its content via the command API, then firing the DOM
+    // blur that flushes ProseEditable's blur → serialize → onEdit commit.
+    const pm = container.querySelector('.ProseMirror') as HTMLElement
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const editor = (pm as any).editor
+    editor.commands.focus()
+    editor.commands.setContent('new body', { emitUpdate: false })
+    fireEvent.blur(pm)
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange.mock.calls[0][0] as string).toContain('new body')
   })

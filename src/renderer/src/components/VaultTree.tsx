@@ -17,12 +17,14 @@ import {
   cn,
   type TextFieldProps
 } from '@ui'
-import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check } from 'iconoir-react'
+import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check, Spark } from 'iconoir-react'
 
 interface Props {
   entries: VaultEntry[]
   folders: string[]
   selectedPath: string | null
+  /** Path of the plan currently being drafted/edited, or null. Drives the working star. */
+  generatingPath: string | null
   onSelect: (path: string) => void
   onMove: (path: string, folder: string) => void
   onRename: (path: string, title: string) => void
@@ -111,6 +113,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     entries,
     folders,
     selectedPath,
+    generatingPath,
     onSelect,
     onMove,
     onRename,
@@ -281,7 +284,19 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             >
               <MoreHoriz width={16} height={16} aria-hidden />
             </Button>
-            <span className={'rstat ' + e.status} aria-label={e.status} />
+            {e.path === generatingPath ? (
+              <span
+                data-testid="generating-indicator"
+                className="inline-flex shrink-0 items-center pr-0.5 text-accent animate-spark-twinkle"
+                role="status"
+                aria-label="Working"
+                title="Working…"
+              >
+                <Spark width={14} height={14} aria-hidden />
+              </span>
+            ) : (
+              <span className={'rstat ' + e.status} aria-label={e.status} />
+            )}
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent>
@@ -419,7 +434,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                 )}
                 <span
                   data-testid="folder-count"
-                  className="pr-1 font-mono text-[10.5px] text-ink-soft"
+                  className="pr-1 font-light font-mono text-[10px] text-ink-soft"
                 >
                   {(counts.get(node.path) ?? 0) || ''}
                 </span>

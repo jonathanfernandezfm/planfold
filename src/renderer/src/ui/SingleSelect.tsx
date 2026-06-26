@@ -11,6 +11,7 @@ import { NavArrowDown } from 'iconoir-react'
 export interface SingleSelectOption {
   value: string
   label: string
+  icon?: React.ReactNode
 }
 
 export interface SingleSelectProps {
@@ -31,12 +32,14 @@ export function SingleSelect({
   trigger,
   align = 'start'
 }: SingleSelectProps): JSX.Element {
-  const selectedLabel = options.find((o) => o.value === value)?.label ?? value
+  const selected = options.find((o) => o.value === value)
+  const selectedLabel = selected?.label ?? value
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {trigger ?? (
           <Button type="button" variant="ghost" size="sm">
+            {selected?.icon}
             {selectedLabel}
             <NavArrowDown width={11} height={11} aria-hidden className="opacity-60" />
           </Button>
@@ -49,7 +52,10 @@ export function SingleSelect({
             active={o.value === value}
             onSelect={() => onValueChange(o.value)}
           >
-            {o.label}
+            <span className="inline-flex items-center gap-2">
+              {o.icon}
+              {o.label}
+            </span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
