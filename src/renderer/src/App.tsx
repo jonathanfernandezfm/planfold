@@ -474,7 +474,7 @@ export default function App(): JSX.Element {
         className="flex shrink-0 flex-col overflow-hidden border-r border-line bg-rail px-2.5 py-3.5"
         style={{ width: railWidth }}
       >
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
           <div className="brand mx-1.5 mb-3.5 mt-1 flex items-center gap-2 text-[13.5px] font-semibold">
             <span className="block h-[9px] w-[9px] rounded-[3px] bg-accent" /> Planfold
             <button
@@ -584,7 +584,7 @@ export default function App(): JSX.Element {
         ) : (
           <div className="topbar flex w-full flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-line bg-paper px-5 py-2 text-[12.5px]" />
         )}
-        <div className="flex flex-1 flex-col items-center overflow-auto">
+        <div className="flex flex-1 flex-col items-center overflow-auto [scrollbar-gutter:stable_both-edges]">
           {isStreaming ? (
             <StreamingPlanView
               raw={genMode === 'edit' ? '' : gen.raw}
