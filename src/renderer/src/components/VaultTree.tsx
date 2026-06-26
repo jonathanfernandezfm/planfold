@@ -4,7 +4,6 @@ import {
   Button,
   Collapsible,
   CollapsibleContent,
-  CollapsibleTrigger,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -212,8 +211,19 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
         <ContextMenuTrigger asChild>
           <div
             data-testid="plan-row"
+            role={renamingThis ? undefined : 'button'}
+            tabIndex={renamingThis ? undefined : 0}
+            onClick={renamingThis ? undefined : () => onSelect(e.path)}
+            onKeyDown={
+              renamingThis
+                ? undefined
+                : (ev) => {
+                    if (ev.key === 'Enter' || ev.key === ' ') onSelect(e.path)
+                  }
+            }
             className={cn(
               'group relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] text-ink transition-colors duration-100 hover:bg-hover',
+              renamingThis ? 'cursor-default' : 'cursor-pointer',
               e.path === selectedPath && 'bg-accent-soft'
             )}
             draggable={!renamingThis}
@@ -242,12 +252,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                 />
               </div>
             ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                className="flex min-w-0 flex-1 items-center justify-start gap-[7px] border-none bg-transparent px-0 py-0 text-left font-ui text-ink hover:bg-transparent hover:text-ink"
-                onClick={() => onSelect(e.path)}
-              >
+              <div className="flex min-w-0 flex-1 items-center gap-[7px]">
                 <Page
                   className="shrink-0 text-ink-soft opacity-85 group-hover:opacity-100"
                   width={15}
@@ -259,7 +264,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                 >
                   {e.title}
                 </span>
-              </Button>
+              </div>
             )}
             <Button
               type="button"
@@ -268,6 +273,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
               className="h-auto w-auto rounded-md border-none bg-transparent px-1 py-0 text-ink-soft opacity-0 transition-opacity duration-100 hover:bg-transparent hover:text-ink group-hover:opacity-100"
               aria-label={`Actions for ${e.title}`}
               onClick={(ev) => {
+                ev.stopPropagation()
                 ev.preventDefault()
                 ev.currentTarget.dispatchEvent(
                   new MouseEvent('contextmenu', {
@@ -360,7 +366,17 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
               <div
                 data-testid="folder-row"
-                className="group relative flex w-full cursor-default items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] font-semibold text-ink transition-colors duration-100 hover:bg-hover"
+                role={renamingThis ? undefined : 'button'}
+                tabIndex={renamingThis ? undefined : 0}
+                aria-label={renamingThis ? undefined : `Toggle ${node.name}`}
+                className={cn(
+                  'group relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] font-semibold text-ink transition-colors duration-100 hover:bg-hover',
+                  renamingThis ? 'cursor-default' : 'cursor-pointer'
+                )}
+                onClick={() => !renamingThis && toggle(node.path)}
+                onKeyDown={(ev) => {
+                  if (!renamingThis && (ev.key === 'Enter' || ev.key === ' ')) toggle(node.path)
+                }}
                 onDragOver={allowDrop}
                 onDrop={dropTo(node.path)}
               >
@@ -392,30 +408,23 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                     />
                   </div>
                 ) : (
-                  <CollapsibleTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="flex min-w-0 flex-1 items-center justify-start gap-[7px] border-none bg-transparent px-0 py-0 text-left font-ui text-ink hover:bg-transparent hover:text-ink"
-                      aria-label={`Toggle ${node.name}`}
+                  <div className="flex min-w-0 flex-1 items-center gap-[7px]">
+                    <span
+                      className={cn(
+                        'inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center text-ink-soft transition-transform duration-150',
+                        isCollapsed ? 'rotate-0' : 'rotate-90'
+                      )}
                     >
-                      <span
-                        className={cn(
-                          'inline-flex h-[14px] w-[14px] shrink-0 items-center justify-center text-ink-soft transition-transform duration-150',
-                          isCollapsed ? 'rotate-0' : 'rotate-90'
-                        )}
-                      >
-                        <NavArrowRight width={14} height={14} aria-hidden />
-                      </span>
-                      <Folder
-                        className="shrink-0 text-accent opacity-90 group-hover:opacity-100"
-                        width={15}
-                        height={15}
-                        aria-hidden
-                      />
-                      <span className="flex-1 truncate">{node.name}</span>
-                    </Button>
-                  </CollapsibleTrigger>
+                      <NavArrowRight width={14} height={14} aria-hidden />
+                    </span>
+                    <Folder
+                      className="shrink-0 text-accent opacity-90 group-hover:opacity-100"
+                      width={15}
+                      height={15}
+                      aria-hidden
+                    />
+                    <span className="flex-1 truncate">{node.name}</span>
+                  </div>
                 )}
                 <span
                   data-testid="folder-count"
