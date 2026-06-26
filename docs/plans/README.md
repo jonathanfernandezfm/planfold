@@ -27,6 +27,13 @@ before trusting the "Current state" sections.
 > overlaps need maintainer reconciliation** (see "Dependency notes" →
 > "Cross-batch overlaps").
 
+> **Reconciled 2026-06-26 (HEAD `0e3c864`).** All DONE rows confirmed against
+> merged PRs (#1–#37). Only **three** plans remain actionable — **042** (P1
+> security; verified live: `readPlan`/`writePlan` in `vault.ts:53-59` still call
+> `fs` directly with no `assertInsideVault`), **100** (P2; plan doc only, not
+> implemented — see its ⚠ note), and **010** (P3 visual). **024/025** stay
+> SUPERSEDED. Nothing else is pending.
+
 ## Execution order & status
 
 | Plan | Title                                                                                                                                                                                                               | Priority | Effort      | Depends on      | Status                                                                                                   |
@@ -337,6 +344,13 @@ thread.
   `StreamingPlanView` so the full document stays visible and is patched on
   completion (no disappear-and-re-stream). If 093's classes are ever Tailwind-
   migrated, nothing here moves.
+- **⚠ Still TODO despite a misleading commit.** Commit `e92af22`
+  ("feat(plans): add surgical targeted plan edits to README **and implement edit
+  mode in the application**") only added this plan doc + a `models.ts` trailing
+  comma + `package.json` config — it did **not** implement edit mode. There is no
+  `src/shared/plan-format/edits.ts`, no `EDIT_CONTRACT`, and no `mode === 'edit'`
+  arm in any backend as of `0e3c864`. Don't mark 100 DONE on the strength of that
+  commit message — verify the module exists first.
 - **Deferred out of 100** (do not scope-creep): live in-place streaming of the
   changed section; a tool-call edit protocol on the API backends; stable block
   IDs in the plan format.
