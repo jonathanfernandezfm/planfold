@@ -3,6 +3,7 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 import { parsePlan } from './parse'
 import { serializePlan } from './serialize'
+import type { PlanDoc } from './types'
 
 const fixture = readFileSync(join(__dirname, 'fixtures/canonical-plan.md'), 'utf8')
 const extended = readFileSync(join(__dirname, 'fixtures/extended-blocks.md'), 'utf8')
@@ -26,4 +27,22 @@ describe('round-trip', () => {
     expect(reparsed.blocks).toEqual(once.blocks)
     expect(reparsed.meta).toEqual(once.meta)
   })
+})
+
+it('round-trips a fork question containing quotes and backslashes', () => {
+  const doc: PlanDoc = {
+    meta: { status: 'todo' },
+    blocks: [
+      {
+        kind: 'fork',
+        question: 'Enable "strict" mode (path C:\\src)?',
+        options: [
+          { id: 'a', text: 'Yes', selected: true },
+          { id: 'b', text: 'No', selected: false }
+        ]
+      }
+    ]
+  }
+  const reparsed = parsePlan(serializePlan(doc))
+  expect(reparsed.blocks).toEqual(doc.blocks)
 })

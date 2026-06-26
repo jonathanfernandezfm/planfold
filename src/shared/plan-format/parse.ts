@@ -50,9 +50,12 @@ const WHY_LINE = /^why:\s*(.*)$/
 function parseAttrs(s: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   if (!s) return out
-  const re = /(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]+))/g
+  const re = /(\w+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^,\s]+))/g
   let m: RegExpExecArray | null
-  while ((m = re.exec(s))) out[m[1]] = m[2] ?? m[3]
+  while ((m = re.exec(s))) {
+    const raw = m[2] ?? m[3]
+    out[m[1]] = m[2] !== undefined ? raw.replace(/\\(.)/g, '$1') : raw
+  }
   return out
 }
 
