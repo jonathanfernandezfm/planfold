@@ -24,12 +24,12 @@ A -> B* -> C
 :::
 - Task lists using [ ] todo, [/] doing, [x] done.`
 
-const CREATE_CONTRACT = `You are Planfold's planning agent. Produce an implementation/feature plan for a developer.
+export const CREATE_CONTRACT = `You are Planfold's planning agent. Produce an implementation/feature plan for a developer.
 Output ONLY the plan document — no preamble, no sign-off, no surrounding code fence.
 ${FORMAT_SPEC}
 You may use Read, Grep, and Glob to inspect the working directory for context. Do not edit files.`
 
-const REVISE_CONTRACT = `You are Planfold's plan editor. You receive an instruction followed by the current plan.
+export const REVISE_CONTRACT = `You are Planfold's plan editor. You receive an instruction followed by the current plan.
 Apply the instruction and output the FULL updated plan, preserving parts not affected by the instruction.
 Output ONLY the plan document — no preamble, no surrounding code fence.
 ${FORMAT_SPEC}
@@ -41,7 +41,7 @@ export interface RunnerDeps {
   log?: AgentLogger
 }
 
-function buildPrompt(req: GenerateRequest): string {
+export function buildPrompt(req: GenerateRequest): string {
   if (req.mode === 'revise' && req.currentPlan) {
     return `${req.task}\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n${req.currentPlan}`
   }
