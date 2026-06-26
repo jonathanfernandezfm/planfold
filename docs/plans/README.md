@@ -95,9 +95,9 @@ before trusting the "Current state" sections.
 | 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | DONE — PR #41 |
 | 103  | Live markdown editing in prose blocks — replace the contentEditable+ReactMarkdown+turndown editor with Tiptap (`# `+Space → H1 as you type, inline formatting, real undo/IME; tables render+round-trip but stay read-only) | P2 | M | — | DONE — PR #44 |
 | 104  | Capture only the agent's final deliverable via a delivery fence (contract protocol + streaming classifier at the IPC seam; commentary → thinking, fenced block → the saved plan) | P2 | M | — | DONE — PR #43 |
-| 105  | Provider-grouped model picker + transport status panel (remove the Backend dropdown; `[icon] model` grouped by provider; provider cards with CLI/API enable toggles + ready/not-configured state; backend auto-resolved CLI-then-API) | P2 | L | — | TODO |
-| 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | TODO |
-| 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | TODO |
+| 105  | Provider-grouped model picker + transport status panel (remove the Backend dropdown; `[icon] model` grouped by provider; provider cards with CLI/API enable toggles + ready/not-configured state; backend auto-resolved CLI-then-API) | P2 | L | — | DONE — PR #46 |
+| 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | DONE — PR #47 |
+| 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | DONE — PR #45 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

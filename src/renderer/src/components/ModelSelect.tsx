@@ -36,7 +36,6 @@ export function ModelSelect({
                 role="presentation"
                 className="flex items-center gap-1.5 px-2.5 pb-0.5 pt-2 text-[10px] uppercase tracking-[0.07em] text-ink-soft"
               >
-                <ProviderIcon provider={p.id} size={11} />
                 {p.label}
                 {unusable && <span className="text-danger">· not configured</span>}
               </div>
