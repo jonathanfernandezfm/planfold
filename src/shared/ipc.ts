@@ -29,6 +29,9 @@ export interface PlanfoldApi {
   renameFolder(folder: string, newName: string): Promise<void>
   deleteFolder(folder: string): Promise<void>
   setWindowControlsTheme(theme: 'light' | 'dark'): Promise<void>
+  setApiKey(id: string, value: string): Promise<void>
+  hasApiKey(id: string): Promise<boolean>
+  deleteApiKey(id: string): Promise<void>
 }
 
 export const IPC = {
@@ -50,7 +53,10 @@ export const IPC = {
   listFolders: 'vault:listFolders',
   renameFolder: 'vault:renameFolder',
   deleteFolder: 'vault:deleteFolder',
-  setWindowControlsTheme: 'window:setControlsTheme'
+  setWindowControlsTheme: 'window:setControlsTheme',
+  setApiKey: 'secrets:setApiKey',
+  hasApiKey: 'secrets:hasApiKey',
+  deleteApiKey: 'secrets:deleteApiKey'
 } as const
 
 declare global {
