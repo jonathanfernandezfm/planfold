@@ -6,7 +6,8 @@ import {
   withForkSelection,
   withTaskStatus,
   withProseEdit,
-  withCriteriaToggle
+  withCriteriaToggle,
+  withQuestionToggle
 } from '@shared/plan-format'
 import type { TaskStatus } from '@shared/plan-format'
 import { Prose } from './blocks/Prose'
@@ -18,6 +19,7 @@ import { CalloutBlock } from './blocks/CalloutBlock'
 import { RefBlock } from './blocks/RefBlock'
 import { CodeBlock } from './blocks/CodeBlock'
 import { CriteriaBlock } from './blocks/CriteriaBlock'
+import { QuestionsBlock } from './blocks/QuestionsBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
 
@@ -55,6 +57,11 @@ export function PlanDocument({
       onChange(serializePlan(withCriteriaToggle(doc, index, itemIndex, next))),
     [doc, onChange]
   )
+  const toggleQuestion = useCallback(
+    (index: number, itemIndex: number, next: boolean): void | Promise<void> =>
+      onChange(serializePlan(withQuestionToggle(doc, index, itemIndex, next))),
+    [doc, onChange]
+  )
 
   const forkCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (id: string) => selectFork(i, id)),
@@ -67,6 +74,10 @@ export function PlanDocument({
   const criteriaCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (j: number, next: boolean) => toggleCriteria(i, j, next)),
     [doc.blocks, toggleCriteria]
+  )
+  const questionCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (j: number, next: boolean) => toggleQuestion(i, j, next)),
+    [doc.blocks, toggleQuestion]
   )
   const proseCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (md: string) => editProse(i, md)),
@@ -105,6 +116,8 @@ export function PlanDocument({
                 return <TaskList items={block.items} onToggle={taskCallbacks[i]} />
               case 'criteria':
                 return <CriteriaBlock items={block.items} onToggle={criteriaCallbacks[i]} />
+              case 'questions':
+                return <QuestionsBlock items={block.items} onToggle={questionCallbacks[i]} />
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
               case 'callout':

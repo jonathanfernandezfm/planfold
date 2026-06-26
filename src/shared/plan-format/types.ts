@@ -30,6 +30,12 @@ export interface CriteriaItem {
   met: boolean
 }
 
+export interface QuestionItem {
+  id: string
+  text: string
+  resolved: boolean
+}
+
 export type Block =
   | { kind: 'prose'; markdown: string }
   | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
@@ -39,6 +45,7 @@ export type Block =
   | { kind: 'ref'; files: RefItem[] }
   | { kind: 'code'; lang?: string; title?: string; diff: string }
   | { kind: 'criteria'; items: CriteriaItem[] }
+  | { kind: 'questions'; items: QuestionItem[] }
 
 export interface PlanDoc {
   meta: PlanMeta

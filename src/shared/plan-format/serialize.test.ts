@@ -99,6 +99,24 @@ describe('serializeBlock', () => {
       [':::criteria', '- [ ] Session expires after 15 min idle', '- [x] useAuth returns null until hydrated', ':::'].join('\n')
     )
   })
+
+  it('serializes a questions block, only emitting resolved when set', () => {
+    const block: Block = {
+      kind: 'questions',
+      items: [
+        { id: 'q1', text: 'Do we need server-side hydration?', resolved: false },
+        { id: 'q2', text: 'Router root or app shell?', resolved: true }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::questions',
+        '- question(id=q1) Do we need server-side hydration?',
+        '- question(id=q2, resolved) Router root or app shell?',
+        ':::'
+      ].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

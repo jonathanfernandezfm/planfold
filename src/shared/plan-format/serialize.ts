@@ -47,6 +47,14 @@ export function serializeBlock(block: Block): string {
         ...block.items.map((it) => `- [${it.met ? 'x' : ' '}] ${it.label}`),
         ':::'
       ].join('\n')
+    case 'questions':
+      return [
+        ':::questions',
+        ...block.items.map(
+          (q) => `- question(id=${q.id}${q.resolved ? ', resolved' : ''}) ${q.text}`
+        ),
+        ':::'
+      ].join('\n')
     case 'tasks':
       return block.items
         .map((it) => {

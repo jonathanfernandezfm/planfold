@@ -4,6 +4,7 @@ import type {
   ForkOption,
   PlanDoc,
   PlanMeta,
+  QuestionItem,
   RefItem,
   TaskItem,
   TaskStatus
@@ -32,10 +33,12 @@ const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
 const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
 const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
 const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
+const QUESTIONS_OPEN = /^:::questions(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
+const QUESTION_LINE = /^- question\(([^)]*)\)\s*(.*)$/
 const REF_LINE = /^-\s+file\(([^)]*)\)\s*(.*)$/
 const WHY_LINE = /^why:\s*(.*)$/
 
@@ -56,6 +59,16 @@ function parseOption(inner: string, text: string): ForkOption {
     else if (part.startsWith('id=')) id = part.slice(3).trim()
   }
   return { id, text: text.trim(), selected }
+}
+
+function parseQuestion(inner: string, text: string): QuestionItem {
+  let id = ''
+  let resolved = false
+  for (const part of inner.split(',').map((x) => x.trim())) {
+    if (part === 'resolved') resolved = true
+    else if (part.startsWith('id=')) id = part.slice(3).trim()
+  }
+  return { id, text: text.trim(), resolved }
 }
 
 function taskStatus(marker: string): TaskStatus {
@@ -83,6 +96,7 @@ export function parseBlocks(body: string): Block[] {
     const ref = REF_OPEN.exec(line)
     const code = CODE_OPEN.exec(line)
     const criteria = CRITERIA_OPEN.exec(line)
+    const questions = QUESTIONS_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -156,6 +170,15 @@ export function parseBlocks(body: string): Block[] {
         if (c) items.push({ label: c[2].trim(), met: c[1] === 'x' })
       }
       blocks.push({ kind: 'criteria', items })
+    } else if (questions) {
+      flushProse()
+      const items: QuestionItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const q = QUESTION_LINE.exec(lines[i])
+        if (q) items.push(parseQuestion(q[1], q[2]))
+      }
+      blocks.push({ kind: 'questions', items })
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

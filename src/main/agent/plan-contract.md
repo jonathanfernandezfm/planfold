@@ -71,5 +71,14 @@ Input -> Transformer\* -> Output
 - [ ] No singleton import remains
 :::
 
+- For open follow-up questions to resolve later (distinct from `fork`, which is a
+  decision you must make now to proceed), use a questions block. Mark a question
+  resolved with the `resolved` flag:
+
+:::questions
+- question(id=q1) Do we need server-side hydration of the token?
+- question(id=q2, resolved) Should the context live at router root or app shell?
+:::
+
 You may use the Read, Grep, and Glob tools to inspect the working directory for context
 before writing. Do not attempt to edit files — you only produce the plan text.

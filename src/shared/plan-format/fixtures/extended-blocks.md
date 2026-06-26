@@ -30,4 +30,9 @@ Intro prose for the extended-blocks fixture.
 - [ ] No singleton import remains
 :::
 
+:::questions
+- question(id=q1) Do we need server-side hydration of the token?
+- question(id=q2, resolved) Should the context live at router root or app shell?
+:::
+
 Wrap-up prose after the callout.

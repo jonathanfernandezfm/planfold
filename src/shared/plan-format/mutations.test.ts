@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { withForkSelection, withTaskStatus, withStatus, withProseEdit, withCriteriaToggle } from './mutations'
+import { withForkSelection, withTaskStatus, withStatus, withProseEdit, withCriteriaToggle, withQuestionToggle } from './mutations'
 import type { PlanDoc } from './types'
 
 function sampleDoc(): PlanDoc {
@@ -125,6 +125,44 @@ describe('withCriteriaToggle', () => {
 
   it('ignores a non-criteria target index', () => {
     const next = withCriteriaToggle(docWithCriteria(), 0, 0, true)
+    expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# Title' })
+  })
+})
+
+describe('withQuestionToggle', () => {
+  function docWithQuestions(): PlanDoc {
+    return {
+      meta: { status: 'todo' },
+      blocks: [
+        { kind: 'prose', markdown: '# Title' },
+        {
+          kind: 'questions',
+          items: [
+            { id: 'q1', text: 'Hydration?', resolved: false },
+            { id: 'q2', text: 'Router root?', resolved: false }
+          ]
+        }
+      ]
+    }
+  }
+
+  it('flips only the target question resolved flag', () => {
+    const next = withQuestionToggle(docWithQuestions(), 1, 0, true)
+    const block = next.blocks[1]
+    if (block.kind !== 'questions') throw new Error('expected questions')
+    expect(block.items.map((q) => q.resolved)).toEqual([true, false])
+  })
+
+  it('does not mutate the input document', () => {
+    const doc = docWithQuestions()
+    withQuestionToggle(doc, 1, 0, true)
+    const block = doc.blocks[1]
+    if (block.kind !== 'questions') throw new Error('expected questions')
+    expect(block.items[0].resolved).toBe(false)
+  })
+
+  it('ignores a non-questions target index', () => {
+    const next = withQuestionToggle(docWithQuestions(), 0, 0, true)
     expect(next.blocks[0]).toEqual({ kind: 'prose', markdown: '# Title' })
   })
 })

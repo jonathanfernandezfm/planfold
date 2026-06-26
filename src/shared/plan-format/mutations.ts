@@ -53,3 +53,19 @@ export function withCriteriaToggle(
   })
   return { ...doc, blocks }
 }
+
+export function withQuestionToggle(
+  doc: PlanDoc,
+  blockIndex: number,
+  itemIndex: number,
+  resolved: boolean
+): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'questions') return block
+    return {
+      ...block,
+      items: block.items.map((it, j) => (j === itemIndex ? { ...it, resolved } : it))
+    }
+  })
+  return { ...doc, blocks }
+}

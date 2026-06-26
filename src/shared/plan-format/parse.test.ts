@@ -142,6 +142,24 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a questions block with id and resolved flag', () => {
+    const body = [
+      ':::questions',
+      '- question(id=q1) Do we need server-side hydration of the token?',
+      '- question(id=q2, resolved) Should the context live at router root or app shell?',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'questions',
+        items: [
+          { id: 'q1', text: 'Do we need server-side hydration of the token?', resolved: false },
+          { id: 'q2', text: 'Should the context live at router root or app shell?', resolved: true }
+        ]
+      }
+    ])
+  })
+
   it('keeps prose, fork, and tasks as separate ordered blocks', () => {
     const body = [
       'Intro prose.',
