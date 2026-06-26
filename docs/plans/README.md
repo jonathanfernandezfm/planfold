@@ -91,7 +91,7 @@ before trusting the "Current state" sections.
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
 | 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | DONE — PR #40; also patched the 4th backend `codex-api-backend.ts` (plan 085, shipped after 100 was written) per Step 5's note |
-| 101  | Show an animated "working" star on the nav-tree row of the plan being drafted/edited (wires `App.generatingPath` into `VaultTree`) | P3 | S | — | TODO |
+| 101  | Show an animated "working" star on the nav-tree row of the plan being drafted/edited (wires `App.generatingPath` into `VaultTree`) | P3 | S | — | DONE — PR #42 |
 | 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | DONE — PR #41 |
 | 103  | Live markdown editing in prose blocks — replace the contentEditable+ReactMarkdown+turndown editor with Tiptap (`# `+Space → H1 as you type, inline formatting, real undo/IME; tables render+round-trip but stay read-only) | P2 | M | — | DONE — PR #44 |
 | 104  | Capture only the agent's final deliverable via a delivery fence (contract protocol + streaming classifier at the IPC seam; commentary → thinking, fenced block → the saved plan) | P2 | M | — | TODO |
