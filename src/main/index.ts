@@ -90,14 +90,27 @@ export function registerIpc(): void {
     return dir ? listPlans(dir) : []
   })
 
-  ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
+  function assertString(v: unknown): asserts v is string {
+    if (typeof v !== 'string' || v.length === 0) throw new Error('Invalid argument')
+  }
+
+  const requireVault = async (): Promise<string> => {
     const dir = await readVaultDir(configPath())
-    if (dir) assertInsideVault(dir, path)
+    if (!dir) throw new Error('No vault selected')
+    return dir
+  }
+
+  ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
+    assertString(path)
+    const dir = await requireVault()
+    assertInsideVault(dir, path)
     return readPlan(path)
   })
   ipcMain.handle(IPC.writePlan, async (_event, path: string, raw: string) => {
-    const dir = await readVaultDir(configPath())
-    if (dir) assertInsideVault(dir, path)
+    assertString(path)
+    assertString(raw)
+    const dir = await requireVault()
+    assertInsideVault(dir, path)
     return writePlan(path, raw)
   })
 
@@ -133,12 +146,6 @@ export function registerIpc(): void {
     const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   })
-
-  const requireVault = async (): Promise<string> => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    return dir
-  }
 
   ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
     createPlan(await requireVault(), title)
