@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
-import { join } from 'path'
+import { join, isAbsolute } from 'path'
 import { IPC } from '../shared/ipc'
 import {
   listPlans,
@@ -115,6 +115,14 @@ export function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
+    assertString(req?.task)
+    if (req.model != null) assertString(req.model)
+    if (req.effort != null) assertString(req.effort)
+    const dirs: string[] = Array.isArray(req.contextDirs) ? req.contextDirs : []
+    for (const d of dirs) {
+      assertString(d)
+      if (!isAbsolute(d)) throw new Error('contextDirs must be absolute')
+    }
     const backend = getBackend(req.backendId ?? DEFAULT_BACKEND_ID)
     const runId = `run-${++runCounter}`
     const handle = backend.start(req, (event) => {

@@ -398,6 +398,36 @@ describe('IPC.deleteFolder', () => {
 })
 
 // ============================================================================
+// Step 4 (Plan 042): startGeneration argument validation
+// ============================================================================
+
+describe('IPC.startGeneration — argument validation', () => {
+  it('throws for a non-string task', async () => {
+    await expect(invoke('agent:start', { task: 123 })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a missing/null task', async () => {
+    await expect(invoke('agent:start', { task: null })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for an empty task string', async () => {
+    await expect(invoke('agent:start', { task: '' })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a relative contextDir', async () => {
+    await expect(
+      invoke('agent:start', { task: 'Do work', contextDirs: ['relative/path'] })
+    ).rejects.toThrow('contextDirs must be absolute')
+  })
+
+  it('throws for a non-string element in contextDirs', async () => {
+    await expect(
+      invoke('agent:start', { task: 'Do work', contextDirs: [42] })
+    ).rejects.toThrow('Invalid argument')
+  })
+})
+
+// ============================================================================
 // Step 4: Agent handler characterization
 // ============================================================================
 
