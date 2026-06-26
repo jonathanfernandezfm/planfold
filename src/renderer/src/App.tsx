@@ -39,6 +39,7 @@ import { DEFAULT_MODEL, pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
+import { FeedbackDialog } from './components/FeedbackDialog'
 import { cn } from './ui/lib/cn'
 
 function deriveTitle(task: string): string {
@@ -78,6 +79,7 @@ export default function App(): JSX.Element {
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
   const savingRef = useRef(false)
@@ -579,7 +581,10 @@ export default function App(): JSX.Element {
                 Changelog
                 <ArrowUpRight width={14} height={14} aria-hidden />
               </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onSelect={() => setFeedbackOpen(true)}
+              >
                 <ChatLines width={14} height={14} aria-hidden />
                 Feedback
               </DropdownMenuItem>
@@ -644,6 +649,7 @@ export default function App(): JSX.Element {
         <Composer ref={composerRef} mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       </div>
     </div>
   )

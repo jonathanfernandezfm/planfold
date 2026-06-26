@@ -27,6 +27,8 @@ import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { createFileLogger } from './agent/log'
+import { appendFeedback } from './feedback'
+import type { FeedbackEntry } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -198,6 +200,10 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.setApiKey, (_event, id: string, value: string) => setSecret(id, value))
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
+
+  ipcMain.handle(IPC.submitFeedback, (_event, entry: FeedbackEntry) =>
+    appendFeedback(app.getPath('userData'), entry)
+  )
 
   ipcMain.handle(IPC.backendStatus, async () => {
     const entries = listBackends()
