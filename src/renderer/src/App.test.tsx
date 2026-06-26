@@ -233,4 +233,23 @@ describe('App', () => {
     await screen.findByPlaceholderText(/Describe the task/)
     expect(api.setWindowControlsTheme).toHaveBeenCalled()
   })
+
+  it('opens the Keyboard shortcuts dialog from the Help menu', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('button', { name: 'Plan A todo' })
+    await user.click(screen.getByRole('button', { name: 'Help' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Keyboard shortcuts' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getByText('Focus the composer')).toBeInTheDocument()
+  })
+
+  it('opens the Keyboard shortcuts dialog via Ctrl+/', async () => {
+    render(<App />)
+    await screen.findByPlaceholderText(/Describe the task/)
+    fireEvent.keyDown(window, { key: '/', ctrlKey: true })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Toggle light / dark theme')).toBeInTheDocument()
+  })
 })

@@ -3,7 +3,7 @@ import type { VaultEntry } from '@shared/ipc'
 import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
-import { Composer, type ComposerConfig } from './components/Composer'
+import { Composer, type ComposerConfig, type ComposerHandle } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { TitleBar } from './components/TitleBar'
@@ -33,6 +33,8 @@ import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
 import { useSettings } from './settings/useSettings'
 import { DEFAULT_MODEL } from './models'
+import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
+import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -68,6 +70,8 @@ export default function App(): JSX.Element {
   const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
   const savingRef = useRef(false)
   const selectedPathRef = useRef<string | null>(selectedPath)
@@ -343,6 +347,14 @@ export default function App(): JSX.Element {
     document.addEventListener('mouseup', onUp)
   }
 
+  useKeyboardShortcuts({
+    'new-plan': newPlan,
+    'focus-composer': () => composerRef.current?.focus(),
+    'open-settings': () => setView('settings'),
+    'show-shortcuts': () => setShortcutsOpen(true),
+    'toggle-theme': () => setTheme(theme === 'dark' ? 'light' : 'dark')
+  })
+
   if (!vaultDir) {
     return (
       <div className="shell">
@@ -446,7 +458,10 @@ export default function App(): JSX.Element {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" sideOffset={6}>
-              <DropdownMenuItem className="flex items-center gap-2">
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onSelect={() => setShortcutsOpen(true)}
+              >
                 <ShortcutSquare width={14} height={14} aria-hidden />
                 Keyboard shortcuts
               </DropdownMenuItem>
@@ -501,8 +516,9 @@ export default function App(): JSX.Element {
             <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>
           )}
         </div>
-        <Composer mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
+        <Composer ref={composerRef} mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
       </main>
+      <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       </div>
     </div>
   )
