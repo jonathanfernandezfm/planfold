@@ -81,6 +81,7 @@ before trusting the "Current state" sections.
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
+| 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -313,6 +314,32 @@ thread.
   `global.css` by design; when that surface's Tailwind migration is eventually planned, fold
   093's new classes (`.runbar`, `.run-label`, `.activity-persisted`, `.doc-with-activity`, the
   `.block-shell > .prose` box rule) into it.
+
+### Targeted-editing batch 100 (from the 2026-06-26 `/improve plan` run)
+
+- **100 is independent** (P2, L). Turns the single full-regenerate revise path
+  (`buildPrompt` + `REVISE_CONTRACT`, _"output the FULL updated plan"_) into a
+  surgical one: a new `mode: 'edit'` ships the full plan as **context** but the
+  model replies with **only** anchored `SEARCH`/`REPLACE` blocks (a new
+  `src/shared/plan-format/edits.ts` parses + splices them onto the raw markdown;
+  empty SEARCH = append). All three current entry points route through it —
+  composer message (scope `document`), per-section Ask AI (`section`),
+  text-selection Ask AI (`selection`) — and **any anchor miss auto-falls back**
+  to today's full-regenerate revise (the existing `buildScopedTask` becomes the
+  fallback prompt), so worst case it behaves like today.
+- **Touches all three contract-selecting backends** (`runner.ts`,
+  `anthropic-api-backend.ts`, `codex-cli-backend.ts`) — each gets a one-line
+  `mode === 'edit' ? EDIT_CONTRACT : …` arm. **No plan-format and no IPC change**
+  (the `agent:start` channel passes `GenerateRequest` through; two optional
+  fields `editScope`/`focus` are added to the shared type). The done-handling and
+  fallback orchestration live in `App.tsx`'s existing generation `done` effect.
+- **Builds on 093's streaming surface** (DONE): edit runs pass `raw=""` to
+  `StreamingPlanView` so the full document stays visible and is patched on
+  completion (no disappear-and-re-stream). If 093's classes are ever Tailwind-
+  migrated, nothing here moves.
+- **Deferred out of 100** (do not scope-creep): live in-place streaming of the
+  changed section; a tool-call edit protocol on the API backends; stable block
+  IDs in the plan format.
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 
