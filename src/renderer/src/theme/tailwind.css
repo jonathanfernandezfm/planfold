@@ -1,9 +1,13 @@
 /*
  * Tailwind v4 is imported without Preflight so it does not reset the existing
- * global.css styling. global.css remains the visual source of truth for tokens;
- * `@theme inline` makes Tailwind utilities reference those same CSS variables
- * (e.g. `bg-paper` -> `background-color: var(--paper)`), so dark-mode overrides
- * in global.css cascade into every utility with no duplication.
+ * global.css base styles. The token DEFINITIONS (and their dark-mode overrides)
+ * live in global.css under `:root` / `html[data-theme='dark']`; this file maps
+ * each one into a Tailwind namespace with `@theme inline` so utilities resolve
+ * straight to the CSS variable (e.g. `bg-paper` -> `background-color: var(--paper)`).
+ *
+ * Because every utility references the variable, the `data-theme='dark'`
+ * overrides in global.css cascade into all utilities for free — there are NO
+ * `dark:` variants anywhere in the app. See docs/conventions/styling.md.
  */
 @layer theme, base, components, utilities;
 
@@ -11,6 +15,7 @@
 @import 'tailwindcss/utilities.css' layer(utilities);
 
 @theme inline {
+  /* ----- Core palette ----- */
   --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
@@ -22,13 +27,59 @@
   --color-done: var(--done);
   --color-todo: var(--todo);
 
+  /* ----- Secondary surfaces ----- */
+  --color-rail: var(--rail-bg);
+  --color-subtle: var(--subtle-bg);
+  --color-hover: var(--hover-bg);
+  --color-code: var(--code-bg);
+  --color-typing: var(--typing-bg);
+
+  /* ----- AI / thinking display ----- */
+  --color-thinking: var(--thinking-text);
+  --color-thinking-bg: var(--thinking-bg);
+  --color-thinking-border: var(--thinking-border);
+  --color-ia: var(--ia-text);
+
+  /* ----- Prose & status text ----- */
+  --color-prose: var(--prose-body);
+  --color-rstat-doing: var(--rstat-doing-text);
+  --color-rstat-done: var(--rstat-done-text);
+
+  /* ----- Accent variants ----- */
+  --color-focus: var(--focus-border);
+  --color-accent-ring: var(--accent-ring);
+  --color-accent-text: var(--accent-text);
+  --color-accent-deep: var(--accent-deep);
+
+  /* ----- State & danger ----- */
+  --color-doing-soft: var(--doing-soft);
+  --color-danger: var(--danger-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-border: var(--danger-border);
+  --color-paper-transparent: var(--paper-transparent);
+
+  /* ----- Semantic aliases (shadcn-style) ----- */
   --color-background: var(--paper);
   --color-foreground: var(--ink);
   --color-border: var(--line);
   --color-primary: var(--accent);
   --color-muted-foreground: var(--ink-soft);
 
+  /* ----- Fonts ----- */
   --font-ui: var(--ui);
   --font-read: var(--read);
   --font-mono: var(--mono);
+
+  /* ----- Shadows ----- */
+  --shadow-composer: var(--shadow-composer);
+  --shadow-composer-focus: var(--shadow-composer-focus);
+  --shadow-popover: var(--shadow-popover);
+  --shadow-dialog: var(--shadow-dialog);
+
+  /* ----- Animations (keyframes are defined in global.css) ----- */
+  --animate-blink: blink 1s steps(2) infinite;
+  --animate-dot-pulse: dot-pulse 1.4s ease-in-out infinite;
+  --animate-spark-twinkle: spark-twinkle 1.6s ease-in-out infinite;
+  --animate-tree-expand: tree-expand 160ms ease-out;
+  --animate-tree-collapse: tree-collapse 140ms ease-out;
 }

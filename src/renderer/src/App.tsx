@@ -522,12 +522,12 @@ export default function App(): JSX.Element {
               status={gen.status}
             />
           ) : selectedPath ? (
-            <div className="doc-with-activity">
+            <div className="w-full max-w-[720px]">
               <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
               {gen.status === 'done' &&
                 selectedPath === lastGeneratedPath &&
                 (gen.activities.length > 0 || gen.thinking !== '') && (
-                  <div className="activity-persisted">
+                  <div className="px-7 pb-7 pt-1">
                     <InlineActivity
                       activities={gen.activities}
                       thinking={gen.thinking}
