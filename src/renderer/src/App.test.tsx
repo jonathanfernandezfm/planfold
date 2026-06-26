@@ -212,6 +212,23 @@ describe('App', () => {
     )
   })
 
+  it('does not block the composer on another plan while one is generating', async () => {
+    const api = installApi()
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    })
+
+    expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled()
+  })
+
   it('done-save does not clobber the navigated-to plan (cross-plan corruption regression)', async () => {
     // The bug: writePlan(A) resolves, then the .then checks a stale `selectedPath`
     // (still A) and calls setRaw(A's content) even though the user has navigated to B.
