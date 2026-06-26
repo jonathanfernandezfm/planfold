@@ -2,11 +2,12 @@ import { Button } from '@ui'
 import { cn } from '../ui/lib/cn'
 import type { GenStatus } from '../streaming/useGeneration'
 
-function label(status: GenStatus, mode: 'create' | 'revise'): string {
+function label(status: GenStatus, mode: 'create' | 'revise' | 'edit'): string {
   if (status === 'error') return 'Generation failed'
-  if (status === 'done') return mode === 'revise' ? 'Plan revised' : 'Draft complete'
+  if (status === 'done')
+    return mode === 'edit' ? 'Plan updated' : mode === 'revise' ? 'Plan revised' : 'Draft complete'
   // 'drafting' (and the brief 'idle' edge) share the active verb
-  return mode === 'revise' ? 'Revising plan' : 'Drafting plan'
+  return mode === 'edit' ? 'Editing plan' : mode === 'revise' ? 'Revising plan' : 'Drafting plan'
 }
 
 export function RunStatusBar({
@@ -16,7 +17,7 @@ export function RunStatusBar({
   onCancel
 }: {
   status: GenStatus
-  mode: 'create' | 'revise'
+  mode: 'create' | 'revise' | 'edit'
   model: string
   onCancel: () => void
 }): JSX.Element {

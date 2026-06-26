@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { VaultEntry } from '@shared/ipc'
-import { parsePlan, serializePlan, withStatus } from '@shared/plan-format'
+import type { Effort } from '@shared/agent'
+import { parsePlan, serializePlan, withStatus, resolveEdit } from '@shared/plan-format'
 import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig, type ComposerHandle } from './components/Composer'
@@ -70,7 +71,7 @@ export default function App(): JSX.Element {
   const [raw, setRaw] = useState('')
   const [generatingPath, setGeneratingPath] = useState<string | null>(null)
   const [reviseFallback, setReviseFallback] = useState('')
-  const [genMode, setGenMode] = useState<'create' | 'revise'>('create')
+  const [genMode, setGenMode] = useState<'create' | 'revise' | 'edit'>('create')
   const [lastGeneratedPath, setLastGeneratedPath] = useState<string | null>(null)
   const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
@@ -79,6 +80,16 @@ export default function App(): JSX.Element {
   const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
   const savingRef = useRef(false)
+  const pendingEditRef = useRef<{
+    base: string
+    instruction: string
+    focus?: string
+    scope: 'document' | 'section' | 'selection'
+    model: string
+    effort: Effort
+    contextDirs: string[]
+    backendId?: string
+  } | null>(null)
   const selectedPathRef = useRef<string | null>(selectedPath)
   useEffect(() => {
     selectedPathRef.current = selectedPath
@@ -141,7 +152,50 @@ export default function App(): JSX.Element {
 
   // persist a finished generation to its owning path
   useEffect(() => {
-    if (gen.status !== 'done' || !generatingPath || savingRef.current) return
+    if (gen.status !== 'done' || !generatingPath) return
+    const pe = pendingEditRef.current
+    if (pe) {
+      if (savingRef.current) return
+      pendingEditRef.current = null
+      const outcome = resolveEdit(pe.base, gen.raw)
+      if (outcome.ok) {
+        const target = generatingPath
+        savingRef.current = true
+        window.planfold
+          .writePlan(target, outcome.result)
+          .then(async () => {
+            await refresh()
+            if (selectedPathRef.current === target) setRaw(outcome.result)
+            setGeneratingPath(null)
+            setReviseFallback('')
+            savingRef.current = false
+          })
+          .catch(() => {
+            setGeneratingPath(null)
+            setReviseFallback('')
+            savingRef.current = false
+          })
+      } else {
+        setGenMode('revise')
+        const task = pe.focus ? buildScopedTask(pe.instruction, pe.focus) : pe.instruction
+        void gen
+          .start({
+            task,
+            mode: 'revise',
+            currentPlan: pe.base,
+            model: pe.model,
+            effort: pe.effort,
+            contextDirs: pe.contextDirs,
+            backendId: pe.backendId
+          })
+          .catch(() => {
+            setGeneratingPath(null)
+            setReviseFallback('')
+          })
+      }
+      return
+    }
+    if (savingRef.current) return
     const target = generatingPath
     if (!gen.raw.trim()) {
       setGeneratingPath(null)
@@ -197,29 +251,56 @@ export default function App(): JSX.Element {
     [scheduleWrite]
   )
 
+  const startEdit = async (
+    instruction: string,
+    scope: 'document' | 'section' | 'selection',
+    focus: string | undefined,
+    model: string,
+    effort: Effort,
+    contextDirs: string[]
+  ): Promise<void> => {
+    if (!selectedPath) return
+    const base = raw
+    pendingEditRef.current = {
+      base,
+      instruction,
+      focus,
+      scope,
+      model,
+      effort,
+      contextDirs,
+      backendId: settings.defaultBackendId
+    }
+    setStreamModel(model)
+    setReviseFallback(base)
+    setGeneratingPath(selectedPath)
+    setLastGeneratedPath(selectedPath)
+    setGenMode('edit')
+    try {
+      await gen.start({
+        task: instruction,
+        mode: 'edit',
+        currentPlan: base,
+        editScope: scope,
+        focus,
+        model,
+        effort,
+        contextDirs,
+        backendId: settings.defaultBackendId
+      })
+    } catch {
+      pendingEditRef.current = null
+      setGeneratingPath(null)
+      setReviseFallback('')
+    }
+  }
+
   const submitComposer = async (config: ComposerConfig): Promise<void> => {
     const contextDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
-    setStreamModel(config.model)
     if (selectedPath) {
-      setReviseFallback(raw)
-      setGeneratingPath(selectedPath)
-      setLastGeneratedPath(selectedPath)
-      setGenMode('revise')
-      try {
-        await gen.start({
-          task: config.task,
-          mode: 'revise',
-          currentPlan: raw,
-          model: config.model,
-          effort: config.effort,
-          contextDirs,
-          backendId: settings.defaultBackendId
-        })
-      } catch {
-        setGeneratingPath(null)
-        setReviseFallback('')
-      }
+      await startEdit(config.task, 'document', undefined, config.model, config.effort, contextDirs)
     } else {
+      setStreamModel(config.model)
       const path = await window.planfold.createPlan(deriveTitle(config.task))
       await refresh()
       setSelectedPath(path)
@@ -247,9 +328,12 @@ export default function App(): JSX.Element {
     setReviseFallback('')
   }, [genCancel])
 
-  const askAi = async (instruction: string, focus: string): Promise<void> => {
-    if (!selectedPath) return
-    if (generatingPath !== null) return
+  const askAi = async (
+    instruction: string,
+    focus: string,
+    scope: 'section' | 'selection'
+  ): Promise<void> => {
+    if (!selectedPath || generatingPath !== null) return
     const trimmed = instruction.trim()
     if (!trimmed) return
     const contextDirs = settings.defaultContextDirs.length
@@ -257,25 +341,7 @@ export default function App(): JSX.Element {
       : vaultDir
         ? [vaultDir]
         : []
-    setStreamModel(settings.defaultModel)
-    setReviseFallback(raw)
-    setGeneratingPath(selectedPath)
-    setLastGeneratedPath(selectedPath)
-    setGenMode('revise')
-    try {
-      await gen.start({
-        task: buildScopedTask(trimmed, focus),
-        mode: 'revise',
-        currentPlan: raw,
-        model: settings.defaultModel,
-        effort: settings.defaultEffort,
-        contextDirs,
-        backendId: settings.defaultBackendId
-      })
-    } catch {
-      setGeneratingPath(null)
-      setReviseFallback('')
-    }
+    await startEdit(trimmed, scope, focus, settings.defaultModel, settings.defaultEffort, contextDirs)
   }
 
   const syncPaths = useCallback(
@@ -520,7 +586,7 @@ export default function App(): JSX.Element {
         <div className="flex flex-1 flex-col items-center overflow-auto">
           {isStreaming ? (
             <StreamingPlanView
-              raw={gen.raw}
+              raw={genMode === 'edit' ? '' : gen.raw}
               fallback={reviseFallback}
               activities={gen.activities}
               thinking={gen.thinking}

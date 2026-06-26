@@ -34,7 +34,7 @@ export function PlanDocument({
   raw: string
   onChange: (nextRaw: string) => void | Promise<void>
   editable?: boolean
-  onAskAi?: (instruction: string, focus: string) => void
+  onAskAi?: (instruction: string, focus: string, scope: 'section' | 'selection') => void
 }): JSX.Element {
   const doc = useMemo(() => parsePlan(raw), [raw])
   const docRef = useRef<HTMLElement>(null)
@@ -97,7 +97,9 @@ export function PlanDocument({
   const askCallbacks = useMemo(
     () =>
       doc.blocks.map((block) =>
-        onAskAi ? (instruction: string) => onAskAi(instruction, serializeBlock(block)) : undefined
+        onAskAi
+          ? (instruction: string) => onAskAi(instruction, serializeBlock(block), 'section')
+          : undefined
       ),
     [doc.blocks, onAskAi]
   )
@@ -156,7 +158,9 @@ export function PlanDocument({
           )
         })}
       </article>
-      {onAskAi && <SelectionAsk containerRef={docRef} onAsk={onAskAi} />}
+      {onAskAi && (
+        <SelectionAsk containerRef={docRef} onAsk={(i, f) => onAskAi(i, f, 'selection')} />
+      )}
     </>
   )
 }
