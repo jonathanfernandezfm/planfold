@@ -24,19 +24,27 @@ function openDeveloper(): void {
 }
 
 describe('Developer settings — API key', () => {
-  it('saves a typed key via setApiKey', async () => {
+  it('saves a typed Anthropic key via setApiKey', async () => {
     openDeveloper()
     const input = await screen.findByLabelText('Anthropic API key')
     fireEvent.change(input, { target: { value: 'test-key-123' } })
-    fireEvent.click(screen.getByText('Save'))
+    fireEvent.click(screen.getByRole('button', { name: 'Save Anthropic API key' }))
     await waitFor(() => expect(planfold.setApiKey).toHaveBeenCalledWith('anthropic', 'test-key-123'))
   })
 
-  it('shows configured state and removes the key', async () => {
+  it('saves a typed OpenAI key via setApiKey', async () => {
+    openDeveloper()
+    const input = await screen.findByLabelText('OpenAI API key')
+    fireEvent.change(input, { target: { value: 'sk-openai-xyz' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save OpenAI API key' }))
+    await waitFor(() => expect(planfold.setApiKey).toHaveBeenCalledWith('openai', 'sk-openai-xyz'))
+  })
+
+  it('shows configured state and removes the Anthropic key', async () => {
     planfold.hasApiKey.mockResolvedValue(true)
     openDeveloper()
-    await screen.findByText(/A key is configured/)
-    fireEvent.click(screen.getByText('Remove'))
+    await screen.findAllByText(/A key is configured/)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Anthropic API key' }))
     await waitFor(() => expect(planfold.deleteApiKey).toHaveBeenCalledWith('anthropic'))
   })
 })

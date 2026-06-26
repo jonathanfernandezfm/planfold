@@ -1,0 +1,156 @@
+import OpenAI from 'openai'
+import type { AgentBackend, AgentHandle } from './backend'
+import type { ActivityKind, AgentEvent, GenerateRequest } from '../../shared/agent'
+import { CREATE_CONTRACT, REVISE_CONTRACT, buildPrompt } from './runner'
+import { OPENAI_TOOLS, executeTool } from './openai-tools'
+import { getSecret, OPENAI_KEY_ID } from '../secrets'
+
+const MAX_ITERATIONS = 20
+const CODEX_DEFAULT_MODEL = 'gpt-5-codex'
+
+function codexModel(model?: string): string {
+  if (model && /^(gpt|o\d|codex)/i.test(model)) return model
+  return CODEX_DEFAULT_MODEL
+}
+
+function clampEffort(effort?: string): 'low' | 'medium' | 'high' | undefined {
+  if (effort === 'low' || effort === 'medium' || effort === 'high') return effort
+  if (effort === 'xhigh' || effort === 'max') return 'high'
+  return undefined
+}
+
+/** Map a Responses stream event to text/thinking AgentEvents (never throws). */
+export function mapResponsesEvent(raw: unknown): AgentEvent[] {
+  if (typeof raw !== 'object' || raw === null) return []
+  const e = raw as Record<string, any>
+  if (e.type === 'response.output_text.delta' && typeof e.delta === 'string') {
+    return [{ type: 'text', text: e.delta }]
+  }
+  if (e.type === 'response.reasoning_summary_text.delta' && typeof e.delta === 'string') {
+    return [{ type: 'thinking', text: e.delta }]
+  }
+  return []
+}
+
+interface ResponsesTurn {
+  [Symbol.asyncIterator](): AsyncIterator<unknown>
+  finalResponse(): Promise<{ output: Array<Record<string, any>> }>
+}
+
+export interface CodexTransport {
+  stream(params: unknown, signal: AbortSignal): ResponsesTurn
+}
+
+export interface CodexBackendDeps {
+  transport?: CodexTransport
+  getKey?: () => Promise<string | null>
+}
+
+function realTransport(apiKey: string): CodexTransport {
+  const client = new OpenAI({ apiKey })
+  return {
+    stream: (params, signal) =>
+      client.responses.stream(params as never, { signal }) as unknown as ResponsesTurn
+  }
+}
+
+const ACTIVITY_KIND: Record<string, ActivityKind> = { Read: 'read', Grep: 'grep', Glob: 'glob' }
+
+export class CodexApiBackend implements AgentBackend {
+  readonly id = 'codex-api'
+  readonly label = 'Codex API'
+
+  constructor(private readonly deps: CodexBackendDeps = {}) {}
+
+  start(req: GenerateRequest, onEvent: (event: AgentEvent) => void): AgentHandle {
+    const controller = new AbortController()
+    let cancelled = false
+    let settled = false
+    const settle = (e: AgentEvent): void => {
+      if (cancelled || settled) return
+      settled = true
+      onEvent(e)
+    }
+
+    const dirs = (req.contextDirs ?? []).length ? req.contextDirs! : [process.cwd()]
+    const contract = req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT
+
+    const run = async (): Promise<void> => {
+      const getKey = this.deps.getKey ?? (() => getSecret(OPENAI_KEY_ID))
+      const key = await getKey()
+      if (!key && !this.deps.transport) {
+        settle({ type: 'error', message: 'No OpenAI API key configured. Add one in Settings.' })
+        return
+      }
+      const transport = this.deps.transport ?? realTransport(key as string)
+
+      const input: Array<Record<string, unknown>> = [{ role: 'user', content: buildPrompt(req) }]
+      const reasoning = clampEffort(req.effort)
+
+      for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+        if (cancelled) return
+        const turn = transport.stream(
+          {
+            model: codexModel(req.model),
+            instructions: contract,
+            input,
+            tools: OPENAI_TOOLS,
+            ...(reasoning ? { reasoning: { effort: reasoning } } : {})
+          },
+          controller.signal
+        )
+
+        for await (const rawEvent of turn) {
+          if (cancelled) return
+          for (const e of mapResponsesEvent(rawEvent)) onEvent(e)
+        }
+        if (cancelled) return
+
+        const final = await turn.finalResponse()
+        const output = final.output ?? []
+        const calls = output.filter((o) => o.type === 'function_call')
+
+        for (const item of output) input.push(item)
+
+        if (calls.length === 0) {
+          settle({ type: 'done', ok: true })
+          return
+        }
+
+        for (const call of calls) {
+          const name = String(call.name ?? '')
+          let parsed: Record<string, unknown> = {}
+          try {
+            parsed = JSON.parse(String(call.arguments ?? '{}')) as Record<string, unknown>
+          } catch {
+            parsed = {}
+          }
+          onEvent({
+            type: 'activity',
+            activity: {
+              tool: name,
+              kind: ACTIVITY_KIND[name] ?? 'tool',
+              detail: String(parsed.file_path ?? parsed.pattern ?? '')
+            }
+          })
+          const result = await executeTool(dirs, name, parsed)
+          input.push({ type: 'function_call_output', call_id: String(call.call_id ?? ''), output: result })
+        }
+        if (cancelled) return
+      }
+      settle({ type: 'done', ok: true })
+    }
+
+    run().catch((err) => {
+      if (cancelled) return
+      settle({ type: 'error', message: err instanceof Error ? err.message : String(err) })
+    })
+
+    return {
+      cancel: () => {
+        cancelled = true
+        controller.abort()
+      }
+    }
+  }
+}

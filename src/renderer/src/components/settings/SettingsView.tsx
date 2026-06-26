@@ -365,15 +365,25 @@ function ContextSection(): JSX.Element {
   )
 }
 
-function DeveloperSection(): JSX.Element {
+function ApiKeyRow({
+  keyId,
+  label,
+  placeholder,
+  usedBy
+}: {
+  keyId: string
+  label: string
+  placeholder: string
+  usedBy: string
+}): JSX.Element {
   const [hasKey, setHasKey] = useState(false)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    window.planfold.hasApiKey('anthropic').then(setHasKey)
-  }, [])
+    window.planfold.hasApiKey(keyId).then(setHasKey)
+  }, [keyId])
 
   const save = async (): Promise<void> => {
     const value = draft.trim()
@@ -381,7 +391,7 @@ function DeveloperSection(): JSX.Element {
     setBusy(true)
     setError(null)
     try {
-      await window.planfold.setApiKey('anthropic', value)
+      await window.planfold.setApiKey(keyId, value)
       setHasKey(true)
       setDraft('')
     } catch (e) {
@@ -393,43 +403,59 @@ function DeveloperSection(): JSX.Element {
 
   const remove = async (): Promise<void> => {
     setBusy(true)
-    await window.planfold.deleteApiKey('anthropic')
+    await window.planfold.deleteApiKey(keyId)
     setHasKey(false)
     setBusy(false)
   }
 
   return (
-    <>
-      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Developer</h2>
-      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Advanced agent configuration.</p>
-      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
-        <div className="min-w-0 flex-1">
-          <div className="text-[14.5px] font-medium text-ink">Anthropic API key</div>
-          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-            Used by the "Anthropic API" backend. Stored encrypted by your OS; it is never saved in app settings or sent back to this window.
-            {hasKey && <strong> A key is configured.</strong>}
-            {error && <span role="alert"> {error}</span>}
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <input
-            type="password"
-            aria-label="Anthropic API key"
-            placeholder={hasKey ? 'Replace stored key…' : 'sk-ant-…'}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="rounded-[9px] border border-line bg-[var(--code-bg)] px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          />
-          <Button variant="ghost" size="sm" onClick={save} disabled={busy || !draft.trim()}>
-            Save
-          </Button>
-          {hasKey && (
-            <Button variant="ghost" size="sm" onClick={remove} disabled={busy}>
-              Remove
-            </Button>
+    <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+      <div className="min-w-0 flex-1">
+        <div className="text-[14.5px] font-medium text-ink">{label}</div>
+        <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+          Used by the "{usedBy}" backend. Stored encrypted by your OS; it is never saved in app
+          settings or sent back to this window.
+          {hasKey && <strong> A key is configured.</strong>}
+          {error && (
+            <span role="alert"> {error}</span>
           )}
         </div>
       </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <input
+          type="password"
+          aria-label={label}
+          placeholder={hasKey ? 'Replace stored key…' : placeholder}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          className="rounded-[9px] border border-line bg-[var(--code-bg)] px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Save ${label}`}
+          onClick={save}
+          disabled={busy || !draft.trim()}
+        >
+          Save
+        </Button>
+        {hasKey && (
+          <Button variant="ghost" size="sm" aria-label={`Remove ${label}`} onClick={remove} disabled={busy}>
+            Remove
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function DeveloperSection(): JSX.Element {
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Developer</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Advanced agent configuration.</p>
+      <ApiKeyRow keyId="anthropic" label="Anthropic API key" placeholder="sk-ant-…" usedBy="Anthropic API" />
+      <ApiKeyRow keyId="openai" label="OpenAI API key" placeholder="sk-…" usedBy="Codex API" />
     </>
   )
 }

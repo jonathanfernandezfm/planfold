@@ -19,6 +19,7 @@ import {
 import type { AgentHandle } from './agent/runner'
 import { ClaudeCliBackend } from './agent/claude-cli-backend'
 import { AnthropicApiBackend } from './agent/anthropic-api-backend'
+import { CodexApiBackend } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
 import { registerBackend, getBackend, DEFAULT_BACKEND_ID } from './agent/registry'
 import type { GenerateRequest } from '../shared/agent'
@@ -68,6 +69,7 @@ function createWindow(): void {
 export function registerIpc(): void {
   registerBackend(new ClaudeCliBackend({ log: createFileLogger(app.getPath('logs')) }))
   registerBackend(new AnthropicApiBackend())
+  registerBackend(new CodexApiBackend())
   registerBackend(new CodexCliBackend({ log: createFileLogger(app.getPath('logs')) }))
 
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
