@@ -111,7 +111,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-paper">
-      <header className="flex shrink-0 items-center gap-3.5 border-b border-line px-8 py-5">
+      <header className="settings-topbar flex shrink-0 items-center gap-3.5 border-b border-line px-8 py-5">
         <Button
           variant="ghost"
           size="sm"
@@ -142,7 +142,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
                   key={item.id}
                   type="button"
                   className={cn(
-                    'box-border mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-ui text-[12.5px] text-ink transition-colors outline-none hover:bg-[var(--hover-bg)] focus-visible:ring-2 focus-visible:ring-accent [&>svg]:shrink-0 [&>svg]:opacity-85',
+                    'box-border mt-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-ui text-[12.5px] text-ink bg-transparent transition-colors outline-none border-none hover:bg-[var(--hover-bg)] focus-visible:ring-2 focus-visible:ring-accent [&>svg]:shrink-0 [&>svg]:opacity-85',
                     section === item.id && 'bg-accent-soft font-medium text-accent',
                     item.stub && 'opacity-60'
                   )}
@@ -161,7 +161,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             </div>
           ))}
         </nav>
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto flex flex-col items-center">
           <div className="max-w-[700px] px-14 pt-12 pb-[120px]">
             {section === 'general' && (
               <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />

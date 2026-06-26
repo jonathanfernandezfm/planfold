@@ -380,14 +380,17 @@ button.pill:hover {
    window. The workspace header doubles as the window drag region and reserves
    room on the right so its chips never slide under the caption buttons.
    macOS keeps the separate title bar (traffic lights live on the left). */
-.inline-controls .topbar {
+.inline-controls .topbar,
+.inline-controls .settings-topbar {
   -webkit-app-region: drag;
   app-region: drag;
   min-height: 40px;
   padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 14px);
 }
 .inline-controls .topbar button,
-.inline-controls .topbar [role='combobox'] {
+.inline-controls .topbar [role='combobox'],
+.inline-controls .settings-topbar button,
+.inline-controls .settings-topbar [role='combobox'] {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }

@@ -72,7 +72,7 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 081  | Store API keys encrypted via `safeStorage` (main-process only)                                                                                                                                                       | P2       | M           | —               | TODO                                                                                                     |
 | 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | TODO                                                                                                     |
 | 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | TODO                                                                                                     |
-| 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | TODO |
+| 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | DONE — PR #26 |
 | 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | TODO |
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | TODO |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | TODO |
