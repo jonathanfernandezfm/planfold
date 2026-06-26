@@ -3,6 +3,7 @@ export type ShortcutId =
   | 'focus-composer'
   | 'submit-composer'
   | 'open-settings'
+  | 'quick-open'
   | 'show-shortcuts'
   | 'toggle-theme'
   | 'cancel'
@@ -34,6 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'focus-composer',  description: 'Focus the composer',                category: 'Plans',      binding: { key: 'l', mod: true },              global: true },
   { id: 'submit-composer', description: 'Generate / send plan',              category: 'Plans',      binding: { key: 'Enter', mod: true },          global: false },
   { id: 'open-settings',   description: 'Open settings',                     category: 'Navigation', binding: { key: ',', mod: true },              global: true },
+  { id: 'quick-open',      description: 'Quick-open a plan',                 category: 'Navigation', binding: { key: 'k', mod: true },              global: true },
   { id: 'show-shortcuts',  description: 'Show keyboard shortcuts',           category: 'General',    binding: { key: '/', mod: true },              global: true },
   { id: 'toggle-theme',    description: 'Toggle light / dark theme',         category: 'General',    binding: { key: 'd', mod: true, shift: true }, global: true },
   { id: 'cancel',          description: 'Close dialog / cancel inline edit', category: 'General',    binding: { key: 'Escape' },                    global: false }
