@@ -21,6 +21,7 @@ import { ClaudeCliBackend } from './agent/claude-cli-backend'
 import { registerBackend, getBackend, DEFAULT_BACKEND_ID } from './agent/registry'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
+import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { createFileLogger } from './agent/log'
 
 let mainWindow: BrowserWindow | null = null
@@ -169,6 +170,9 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) =>
     deleteFolder(await requireVault(), folder)
   )
+  ipcMain.handle(IPC.setApiKey, (_event, id: string, value: string) => setSecret(id, value))
+  ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
+  ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
 }
 
 app.whenReady().then(() => {
