@@ -1,4 +1,13 @@
-import type { Block, ForkOption, PlanDoc, PlanMeta, RefItem, TaskItem, TaskStatus } from './types'
+import type {
+  Block,
+  CriteriaItem,
+  ForkOption,
+  PlanDoc,
+  PlanMeta,
+  RefItem,
+  TaskItem,
+  TaskStatus
+} from './types'
 
 function parseFrontmatter(raw: string): { data: Record<string, unknown>; content: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/.exec(raw)
@@ -22,8 +31,10 @@ const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
 const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
 const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
 const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
+const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
+const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
 const REF_LINE = /^-\s+file\(([^)]*)\)\s*(.*)$/
 const WHY_LINE = /^why:\s*(.*)$/
@@ -71,6 +82,7 @@ export function parseBlocks(body: string): Block[] {
     const callout = CALLOUT_OPEN.exec(line)
     const ref = REF_OPEN.exec(line)
     const code = CODE_OPEN.exec(line)
+    const criteria = CRITERIA_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -135,6 +147,15 @@ export function parseBlocks(body: string): Block[] {
       if (attrs.lang) block.lang = attrs.lang
       if (attrs.title) block.title = attrs.title
       blocks.push(block)
+    } else if (criteria) {
+      flushProse()
+      const items: CriteriaItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const c = CRITERIA_LINE.exec(lines[i])
+        if (c) items.push({ label: c[2].trim(), met: c[1] === 'x' })
+      }
+      blocks.push({ kind: 'criteria', items })
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

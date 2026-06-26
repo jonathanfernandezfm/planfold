@@ -129,6 +129,19 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a criteria block with met and unmet items', () => {
+    const body = [':::criteria', '- [ ] Session expires after 15 min idle', '- [x] useAuth returns null until hydrated', ':::'].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'criteria',
+        items: [
+          { label: 'Session expires after 15 min idle', met: false },
+          { label: 'useAuth returns null until hydrated', met: true }
+        ]
+      }
+    ])
+  })
+
   it('keeps prose, fork, and tasks as separate ordered blocks', () => {
     const body = [
       'Intro prose.',

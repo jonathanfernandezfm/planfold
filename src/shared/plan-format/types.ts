@@ -25,6 +25,11 @@ export interface RefItem {
   label: string
 }
 
+export interface CriteriaItem {
+  label: string
+  met: boolean
+}
+
 export type Block =
   | { kind: 'prose'; markdown: string }
   | { kind: 'fork'; question: string; options: ForkOption[]; why?: string }
@@ -33,6 +38,7 @@ export type Block =
   | { kind: 'callout'; calloutKind: string; markdown: string }
   | { kind: 'ref'; files: RefItem[] }
   | { kind: 'code'; lang?: string; title?: string; diff: string }
+  | { kind: 'criteria'; items: CriteriaItem[] }
 
 export interface PlanDoc {
   meta: PlanMeta

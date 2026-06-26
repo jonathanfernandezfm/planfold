@@ -37,3 +37,19 @@ export function withProseEdit(doc: PlanDoc, blockIndex: number, markdown: string
   )
   return { ...doc, blocks }
 }
+
+export function withCriteriaToggle(
+  doc: PlanDoc,
+  blockIndex: number,
+  itemIndex: number,
+  met: boolean
+): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'criteria') return block
+    return {
+      ...block,
+      items: block.items.map((it, j) => (j === itemIndex ? { ...it, met } : it))
+    }
+  })
+  return { ...doc, blocks }
+}

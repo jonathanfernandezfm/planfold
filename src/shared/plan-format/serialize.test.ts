@@ -86,6 +86,19 @@ describe('serializeBlock', () => {
     const block: Block = { kind: 'code', diff: '+x' }
     expect(serializeBlock(block)).toBe(':::code\n+x\n:::')
   })
+
+  it('serializes a criteria block with met and unmet items', () => {
+    const block: Block = {
+      kind: 'criteria',
+      items: [
+        { label: 'Session expires after 15 min idle', met: false },
+        { label: 'useAuth returns null until hydrated', met: true }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::criteria', '- [ ] Session expires after 15 min idle', '- [x] useAuth returns null until hydrated', ':::'].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

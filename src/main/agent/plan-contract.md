@@ -62,5 +62,14 @@ Input -> Transformer\* -> Output
 - [ ] First step
 - [ ] Second step
 
+- For definition-of-done / acceptance criteria (conditions to *verify*, as opposed to
+  `tasks` which are steps to *do*), use a criteria block. Use [ ] for unmet, [x] for met:
+
+:::criteria
+- [ ] Session expires after 15 min idle
+- [x] useAuth returns null until hydrated
+- [ ] No singleton import remains
+:::
+
 You may use the Read, Grep, and Glob tools to inspect the working directory for context
 before writing. Do not attempt to edit files — you only produce the plan text.

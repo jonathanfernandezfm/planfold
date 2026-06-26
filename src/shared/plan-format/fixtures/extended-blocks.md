@@ -24,4 +24,10 @@ Intro prose for the extended-blocks fixture.
 +}
 :::
 
+:::criteria
+- [x] Session expires after 15 min idle
+- [ ] useAuth returns null until hydrated
+- [ ] No singleton import remains
+:::
+
 Wrap-up prose after the callout.

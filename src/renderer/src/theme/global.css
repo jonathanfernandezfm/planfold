@@ -429,6 +429,53 @@ body {
   color: var(--ink-soft);
 }
 
+.criteria {
+  margin: 18px 0;
+  border-left: 3px solid var(--accent);
+  background: var(--card);
+  border-radius: 0 12px 12px 0;
+  padding: 14px 16px;
+}
+.crit-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 10px;
+  color: var(--ink-soft);
+}
+.crit-h svg {
+  flex-shrink: 0;
+}
+.crit-h-lbl {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.crit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.crit-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 0;
+  cursor: pointer;
+  font-family: var(--ui);
+  font-size: 14.5px;
+}
+.crit-label {
+  flex: 1;
+  min-width: 0;
+}
+.crit-row.met .crit-label {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
 .vblock {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -930,6 +977,7 @@ html[data-theme='dark'] {
 /* the block already owns its margins; the shell now owns inter-block rhythm */
 .block-shell > .fork,
 .block-shell > .tasks,
+.block-shell > .criteria,
 .block-shell > .vblock {
   margin: 0;
 }

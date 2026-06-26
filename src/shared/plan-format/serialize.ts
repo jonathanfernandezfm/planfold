@@ -41,6 +41,12 @@ export function serializeBlock(block: Block): string {
       const head = attrs.length ? `:::code{${attrs.join(',')}}` : ':::code'
       return [head, block.diff.trim(), ':::'].join('\n')
     }
+    case 'criteria':
+      return [
+        ':::criteria',
+        ...block.items.map((it) => `- [${it.met ? 'x' : ' '}] ${it.label}`),
+        ':::'
+      ].join('\n')
     case 'tasks':
       return block.items
         .map((it) => {
