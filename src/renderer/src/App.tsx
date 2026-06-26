@@ -504,6 +504,7 @@ export default function App(): JSX.Element {
             entries={entries}
             folders={folders}
             selectedPath={selectedPath}
+            generatingPath={generatingPath}
             onSelect={openPlan}
             onMove={onMove}
             onRename={onRename}
