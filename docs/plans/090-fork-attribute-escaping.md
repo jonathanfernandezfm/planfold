@@ -51,7 +51,7 @@ Two files are involved. Both are at commit `c49af80`.
   }
   ```
 
-- `src/shared/plan-format/parse.ts` — `parseAttrs` (lines 27–34) reads the
+- `src/shared/plan-format/parse.ts` — `parseAttrs` (lines 50–57) reads the
   `{...}` attribute block. The quoted-value alternative `"([^"]*)"` matches up to
   the **first** closing quote:
 
@@ -59,15 +59,23 @@ Two files are involved. Both are at commit `c49af80`.
   function parseAttrs(s: string | undefined): Record<string, string> {
     const out: Record<string, string> = {}
     if (!s) return out
-    const re = /(\w+)\s*=\s*(?:"([^"]*)"|(\S+))/g
+    const re = /(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]+))/g
     let m: RegExpExecArray | null
     while ((m = re.exec(s))) out[m[1]] = m[2] ?? m[3]
     return out
   }
   ```
 
-  The fork question is read from `attrs.q` at `parse.ts:82`
-  (`question: attrs.q ?? ''`).
+  > **Reconciliation note (2026-06-26)**: since this plan was first written,
+  > plan 071 landed comma-separated attributes (e.g.
+  > `:::code{lang=ts,title="useAuth signature"}`), so the **bare-token**
+  > alternative changed from `(\S+)` to `([^,\s]+)`. The excerpt above and
+  > Step 2 below reflect the **current** code. The quoted-value branch
+  > (`"([^"]*)"`) — the only part this plan fixes — is unchanged. You MUST keep
+  > the bare-token branch as `[^,\s]+`; do not revert it to `\S+`, or the
+  > `code` block's comma-separated-attribute tests will break.
+
+  The fork question is read from `attrs.q` (search for `attrs.q ?? ''`).
 
 **Concrete failure**: a fork block with `question = 'Enable "strict" mode?'`
 serializes to `:::fork{q="Enable "strict" mode?"}`. On re-parse, `parseAttrs`
@@ -147,17 +155,19 @@ Leave the rest of the fork branch unchanged.
 
 ### Step 2: Unescape escaped quotes when parsing attributes
 
-In `src/shared/plan-format/parse.ts`, update `parseAttrs` (lines 27–34) so the
+In `src/shared/plan-format/parse.ts`, update `parseAttrs` (lines 50–57) so the
 quoted-value branch consumes escaped characters and then unescapes them. The new
 quoted alternative is `"((?:\\.|[^"\\])*)"` — "any escaped char, or any char
-that is neither a quote nor a backslash". Unescape the captured group by
-replacing `\<char>` with `<char>`:
+that is neither a quote nor a backslash". **Keep the bare-token alternative as
+`[^,\s]+`** (do NOT change it to `\S+` — that would break comma-separated
+attributes like `lang=ts,title="…"`). Unescape the captured group by replacing
+`\<char>` with `<char>`:
 
 ```ts
 function parseAttrs(s: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   if (!s) return out
-  const re = /(\w+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|(\S+))/g
+  const re = /(\w+)\s*=\s*(?:"((?:\\.|[^"\\])*)"|([^,\s]+))/g
   let m: RegExpExecArray | null
   while ((m = re.exec(s))) {
     const raw = m[2] ?? m[3]

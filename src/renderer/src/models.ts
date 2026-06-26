@@ -14,6 +14,7 @@ export const BACKENDS = [
   { id: 'claude-cli', label: 'Claude CLI' },
   { id: 'anthropic-api', label: 'Anthropic API' },
   { id: 'codex-api', label: 'Codex API' }
+  { id: 'codex-cli', label: 'Codex CLI' }
 ] as const
 
 export const DEFAULT_BACKEND_ID = 'claude-cli'

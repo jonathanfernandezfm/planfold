@@ -56,6 +56,19 @@ describe('listPlans', () => {
     const entries = await listPlans(dir)
     expect(entries.map((e) => e.title)).toEqual(['Real'])
   })
+
+  it('returns entries sorted by relPath regardless of read order', async () => {
+    for (const name of ['zeta', 'alpha', 'mid', 'beta']) {
+      writeFileSync(join(dir, `${name}.md`), `---\nstatus: todo\n---\n\n# ${name}`)
+    }
+    const entries = await listPlans(dir)
+    expect(entries.map((e) => e.relPath)).toEqual([
+      'alpha.md',
+      'beta.md',
+      'mid.md',
+      'zeta.md'
+    ])
+  })
 })
 
 describe('readPlan / writePlan', () => {
@@ -142,6 +155,18 @@ describe('renamePlan', () => {
     expect(existsSync(src)).toBe(true)
     // H1 should be updated to the new display title
     expect(readFileSync(src, 'utf8')).toContain('# My Plan!')
+  })
+
+  it('inserts the H1 after CRLF frontmatter when the file has no heading', async () => {
+    const file = join(dir, 'crlf.md')
+    writeFileSync(file, '---\r\nstatus: todo\r\n---\r\n\r\njust prose')
+    const dest = await renamePlan(dir, file, 'New Title')
+    const out = readFileSync(dest, 'utf8')
+    // Frontmatter must still be at the very top …
+    expect(out.startsWith('---')).toBe(true)
+    // … and the new H1 must appear after the closing fence, not above it.
+    const fenceEnd = out.indexOf('---', 3)
+    expect(out.indexOf('# New Title')).toBeGreaterThan(fenceEnd)
   })
 })
 

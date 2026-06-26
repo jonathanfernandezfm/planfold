@@ -5,16 +5,23 @@ import type { Activity } from '@shared/agent'
 
 export function InlineActivity({
   activities,
-  thinking
+  thinking,
+  active = true
 }: {
   activities: Activity[]
   thinking: string
+  /** Whether the run is still in progress — drives the loading animation and wording. */
+  active?: boolean
 }): JSX.Element | null {
   const [open, setOpen] = useState(false)
   if (activities.length === 0 && thinking === '') return null
 
   const current = activities[activities.length - 1]
-  const summary = current ? `${current.kind} ${current.detail || current.tool}` : 'thinking…'
+  const summary = !active
+    ? 'Thought process'
+    : current
+      ? `${current.kind} ${current.detail || current.tool}`
+      : 'Thinking'
 
   return (
     <Collapsible
@@ -23,10 +30,13 @@ export function InlineActivity({
       className={'inline-activity' + (open ? ' open' : '')}
     >
       <CollapsibleTrigger className="ia-line">
-        <span className="ia-spark">
+        <span className={'ia-spark' + (active ? ' ia-spark--active' : '')}>
           <Spark width={14} height={14} aria-hidden />
         </span>
-        <span className="ia-summary">{summary}</span>
+        <span className="ia-summary">
+          {summary}
+          {active && <span className="loading-dots" aria-hidden />}
+        </span>
         <span className="ia-chevron">
           {open ? (
             <NavArrowDown width={14} height={14} aria-hidden />

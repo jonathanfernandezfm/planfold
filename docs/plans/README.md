@@ -42,7 +42,7 @@ before trusting the "Current state" sections.
 | 009  | Help dropdown menu on the nav-rail Help button                                                                                                                                                                      | P3       | S           | 005             | DONE                                                                                                     |
 | 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | TODO                                                                                                     |
 | 016  | Help dropdown: Changelog item + webpage-indicator icons                                                                                                                                                             | P3       | S           | 009             | DONE — PR #7                                                                                             |
-| 023  | Codex CLI backend (`codex-cli` AgentBackend) — _rewritten 2026-06-26 onto the shipped `AgentBackend`/`backendId` arch; was "Provider registry + Codex runner"_                                                        | P2       | M           | 080 (shipped)   | TODO                                                                                                     |
+| 023  | Codex CLI backend (`codex-cli` AgentBackend) — _rewritten 2026-06-26 onto the shipped `AgentBackend`/`backendId` arch; was "Provider registry + Codex runner"_                                                        | P2       | M           | 080 (shipped)   | DONE — PR #34                                                                                                     |
 | 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | SUPERSEDED — premised on the abandoned `src/shared/providers.ts` registry; re-scope onto `backendId`/`BACKENDS` if revived |
 | 025  | Settings: providers section + Composer model picker                                                                                                                                                                 | P2       | M           | 023, 024        | SUPERSEDED — the shipped backend picker (083) replaced the providers-section design; model-picker-by-backend is a deferred follow-up of 023/085 |
 | 040  | Stop tracking build artifacts and agent worktrees (repo hygiene)                                                                                                                                                    | P2       | S           | —               | DONE — PR #2                                                                                             |
@@ -76,11 +76,11 @@ before trusting the "Current state" sections.
 | 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | DONE — PR #29                                                                                                     |
 | 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | DONE — PR #30                                                                                                     |
 | 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | DONE — PR #26 |
-| 085  | Codex API backend (OpenAI Responses API, in-process agent loop) | P2 | L | 080/081/082 (all shipped) | TODO |
+| 085  | Codex API backend (OpenAI Responses API, in-process agent loop) | P2 | L | 080/081/082 (all shipped) | DONE — PR #35 |
 | 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | DONE — PR #32 |
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
-| 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | TODO |
+| 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -405,12 +405,10 @@ condition about "two registries to merge" is therefore moot.
 
 ## Tooling
 
-This project uses **npm** (the lockfile is `package-lock.json`; there is no
-`pnpm-lock.yaml`). Verification commands across all plans:
-`npm run typecheck`, `npm test`, `npm run build`, `npm run dev`. Run from the
-repo root `E:\development\projects\planfold`. (Earlier revisions of this file
-said "pnpm" — that was incorrect; plans that mention `pnpm` should be read as
-the `npm` equivalents.)
+This project uses **pnpm** (the lockfile is `pnpm-lock.yaml`; `package-lock.json`
+was removed in commit `eb6f9e3`). Verification commands across all plans:
+`pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm dev`. Run from the
+repo root `E:\development\projects\planfold`.
 
 > **`main` is GREEN.** 212 tests pass as of commit `bf9eac6`. The earlier
 > warning about a failing roundtrip test was a stale hypothesis from the audit

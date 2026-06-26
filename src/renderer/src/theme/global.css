@@ -790,7 +790,6 @@ button.pill:hover {
 .streaming {
   max-width: 720px;
   width: 100%;
-  padding: 24px 28px 96px;
 }
 .typing-tail {
   font-family: var(--mono);
@@ -801,7 +800,7 @@ button.pill:hover {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px 14px;
-  margin: 6px 0;
+  margin: 6px 28px;
 }
 .cursor {
   display: inline-block;
@@ -818,27 +817,59 @@ button.pill:hover {
   }
 }
 
-.draftbar {
-  position: sticky;
-  bottom: 0;
+.runbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 18px;
-  padding: 9px 4px;
+  padding: 9px 28px;
   border-top: 1px solid var(--line);
   background: var(--paper);
   font-size: 12px;
   color: var(--ink-soft);
 }
-.draftbar .g {
+.runbar .g {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--doing);
 }
-.draft-label {
+.runbar .g--pulse {
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--doing-soft);
+  }
+  50% {
+    transform: scale(0.82);
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+.run-label {
   flex: 0 0 auto;
+}
+
+/* animated "…" that cycles . -> .. -> ... without shifting layout */
+.loading-dots::after {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  text-align: left;
+  vertical-align: bottom;
+  animation: loading-dots 1.4s steps(1, end) infinite;
+}
+@keyframes loading-dots {
+  0% {
+    content: '.';
+  }
+  33% {
+    content: '..';
+  }
+  66% {
+    content: '...';
+  }
 }
 .modelchip {
   margin-left: auto;
@@ -862,6 +893,14 @@ button.pill:hover {
   cursor: pointer;
 }
 
+.doc-with-activity {
+  max-width: 720px;
+  width: 100%;
+}
+.activity-persisted {
+  padding: 4px 28px 28px;
+}
+
 /* inline activity */
 .inline-activity {
   margin: 8px 0 2px;
@@ -882,7 +921,22 @@ button.pill:hover {
   text-align: left;
 }
 .ia-spark {
+  display: inline-flex;
   color: var(--accent);
+}
+.ia-spark--active {
+  animation: spark-twinkle 1.6s ease-in-out infinite;
+}
+@keyframes spark-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.7) rotate(45deg);
+    opacity: 0.5;
+  }
 }
 .ia-summary {
   flex: 1;
@@ -904,12 +958,13 @@ button.pill:hover {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
-  margin-bottom: 5px;
+  margin-bottom: 3px;
 }
 .ia-thinking {
   font-family: var(--read);
   font-style: italic;
   font-size: 13.5px;
+  line-height: 1.5;
   color: var(--thinking-text);
   white-space: pre-wrap;
   max-height: 180px;
@@ -918,7 +973,7 @@ button.pill:hover {
   background: var(--thinking-bg);
   border: 1px solid var(--thinking-border);
   border-radius: 8px;
-  padding: 10px;
+  padding: 6px 9px;
 }
 .ia-actions {
   list-style: none;
@@ -1013,11 +1068,15 @@ button.pill:hover {
   }
 }
 
-/* inline editing: identical to .prose, only a faint hover + no focus outline */
-.editable-inline {
+/* the document prose box is identical whether viewing or editing, so toggling
+   contentEditable never shifts the text */
+.block-shell > .prose {
   border-radius: 8px;
   padding: 4px 12px;
   margin: 0 -12px;
+}
+/* inline editing adds only a faint hover + no focus outline; the box is shared above */
+.editable-inline {
   transition: background 0.12s ease;
 }
 .editable-inline:hover {

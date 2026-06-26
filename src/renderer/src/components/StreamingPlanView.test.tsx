@@ -14,12 +14,12 @@ describe('StreamingPlanView', () => {
         activities={activities}
         thinking=""
         status="drafting"
-        model="m"
-        onCancel={() => {}}
       />
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Existing Plan' })).toBeInTheDocument()
     expect(screen.getByText(/a\.ts/)).toBeInTheDocument()
+    // status bar is no longer rendered inside the streaming view
+    expect(screen.queryByText(/Drafting plan|Revising plan/)).toBeNull()
   })
 
   it('shows streamed content once it arrives, with half-written blocks in the typing tail', () => {
@@ -30,11 +30,11 @@ describe('StreamingPlanView', () => {
         activities={activities}
         thinking=""
         status="drafting"
-        model="m"
-        onCancel={() => {}}
       />
     )
     expect(screen.getByRole('heading', { level: 1, name: 'New' })).toBeInTheDocument()
     expect(screen.getByText(/:::fork\{q="Q\?"\}/)).toBeInTheDocument()
+    // status bar is no longer rendered inside the streaming view
+    expect(screen.queryByText(/Drafting plan|Revising plan/)).toBeNull()
   })
 })
