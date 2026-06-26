@@ -94,4 +94,19 @@ describe('SettingsView', () => {
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }))
     await waitFor(() => expect(planfold.backendStatus.mock.calls.length).toBeGreaterThan(calls))
   })
+
+  it('adds and removes a default command in Models & generation', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+
+    await user.type(screen.getByLabelText('Add command or skill'), '/writing-plans')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+      defaultCommands: ['/writing-plans']
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Remove /writing-plans' }))
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}').defaultCommands).toEqual([])
+  })
 })

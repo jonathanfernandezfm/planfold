@@ -425,7 +425,77 @@ function ModelsSection(): JSX.Element {
           />
         </div>
       </div>
+      <CommandsRow />
     </>
+  )
+}
+
+function CommandsRow(): JSX.Element {
+  const { settings, update } = useSettings()
+  const commands = settings.defaultCommands
+  const [draft, setDraft] = useState('')
+
+  const add = (): void => {
+    const v = draft.trim()
+    if (!v || commands.includes(v)) {
+      setDraft('')
+      return
+    }
+    update({ defaultCommands: [...commands, v] })
+    setDraft('')
+  }
+  const remove = (c: string): void =>
+    update({ defaultCommands: commands.filter((x) => x !== c) })
+
+  return (
+    <div className="border-b border-line py-6 last:border-b-0">
+      <div className="text-[14.5px] font-medium text-ink">Default commands &amp; skills</div>
+      <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+        Slash commands or skills prepended to the prompt every time you{' '}
+        <strong>create</strong> a plan (e.g. <code>/writing-plans</code>). Applied to
+        all backends; not used when revising an existing plan.
+      </div>
+      {commands.length > 0 && (
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          {commands.map((c) => (
+            <span
+              key={c}
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft py-1 pl-3 pr-1.5 font-mono text-[12px] text-accent"
+            >
+              {c}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove ${c}`}
+                className="h-4 w-4 min-w-0 rounded-full p-0 text-accent hover:bg-hover"
+                onClick={() => remove(c)}
+              >
+                ×
+              </Button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="mt-3 flex items-center gap-2">
+        <input
+          type="text"
+          aria-label="Add command or skill"
+          placeholder="/writing-plans"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add()
+            }
+          }}
+          className="flex-1 rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+        <Button variant="ghost" size="sm" onClick={add} disabled={!draft.trim()}>
+          Add
+        </Button>
+      </div>
+    </div>
   )
 }
 

@@ -35,7 +35,8 @@ describe('useSettings', () => {
       defaultModel: 'claude-haiku-4-5-20251001',
       defaultEffort: 'high',
       defaultContextDirs: ['/r'],
-      providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } }
+      providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } },
+      defaultCommands: []
     })
   })
 
