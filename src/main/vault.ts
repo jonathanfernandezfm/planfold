@@ -103,7 +103,7 @@ async function ensureUnique(path: string): Promise<string> {
 
 function setH1(raw: string, title: string): string {
   if (/^#\s+.+$/m.test(raw)) return raw.replace(/^#\s+.+$/m, `# ${title}`)
-  const fm = /^---\n[\s\S]*?\n---\n/.exec(raw)
+  const fm = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(raw)
   if (fm) return `${raw.slice(0, fm[0].length)}\n# ${title}\n\n${raw.slice(fm[0].length)}`
   return `# ${title}\n\n${raw}`
 }
