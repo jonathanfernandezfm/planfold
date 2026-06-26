@@ -48,7 +48,7 @@ export function InlineActivity({
             <div className="mb-[3px] text-[10px] uppercase tracking-[0.08em] text-ink-soft">
               Thinking
             </div>
-            <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-thinking-border bg-thinking-bg px-[9px] py-[6px] font-read text-[13.5px] italic leading-normal text-thinking">
+            <pre className="m-0 max-h-[180px] overflow-auto [scrollbar-gutter:stable] whitespace-pre-wrap rounded-lg border border-thinking-border bg-thinking-bg px-[9px] py-[6px] font-read text-[13.5px] italic leading-normal text-thinking">
               {thinking}
             </pre>
           </div>
