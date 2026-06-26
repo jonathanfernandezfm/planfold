@@ -22,6 +22,7 @@ import { AnthropicApiBackend } from './agent/anthropic-api-backend'
 import { CodexApiBackend } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
 import { registerBackend, getBackend, DEFAULT_BACKEND_ID } from './agent/registry'
+import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
@@ -125,9 +126,12 @@ export function registerIpc(): void {
     }
     const backend = getBackend(req.backendId ?? DEFAULT_BACKEND_ID)
     const runId = `run-${++runCounter}`
+    const extractor = createPlanExtractor()
     const handle = backend.start(req, (event) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send(IPC.agentEvent, { runId, event })
+      for (const out of extractor.push(event)) {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send(IPC.agentEvent, { runId, event: out })
+        }
       }
       if (event.type === 'done' || event.type === 'error') runs.delete(runId)
     })
