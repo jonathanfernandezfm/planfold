@@ -97,7 +97,10 @@ export function runAgent(
     deps.contractContent ??
     (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
-  const child = spawn('claude', buildArgs(req, contract), { cwd: dirs[0] ?? process.cwd() })
+  const child = spawn('claude', buildArgs(req, contract), {
+    cwd: dirs[0] ?? process.cwd(),
+    shell: true
+  })
   log('spawn', {
     mode: req.mode ?? 'create',
     model: req.model,

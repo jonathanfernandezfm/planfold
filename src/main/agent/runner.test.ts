@@ -71,7 +71,7 @@ describe('runAgent', () => {
       '--append-system-prompt',
       'C'
     ])
-    expect(opts).toEqual({ cwd: '/repo' })
+    expect(opts).toEqual({ cwd: '/repo', shell: true })
   })
 
   it('adds --model, --effort, and --add-dir for extra dirs', () => {
@@ -89,7 +89,7 @@ describe('runAgent', () => {
     expect(args.filter((a) => a === '--add-dir')).toHaveLength(2)
     expect(args).toContain('/b')
     expect(args).toContain('/c')
-    expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a' })
+    expect(spawn.mock.calls[0][2]).toEqual({ cwd: '/a', shell: true })
   })
 
   it('in revise mode includes the current plan in the prompt', () => {

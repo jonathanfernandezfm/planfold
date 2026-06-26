@@ -51,7 +51,8 @@ export class CodexCliBackend implements AgentBackend {
       (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
     const dirs = req.contextDirs ?? []
     const child = spawn('codex', buildCodexArgs(req, contract), {
-      cwd: dirs[0] ?? process.cwd()
+      cwd: dirs[0] ?? process.cwd(),
+      shell: true
     })
     log('spawn', {
       backend: 'codex-cli',

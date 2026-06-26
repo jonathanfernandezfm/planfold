@@ -311,6 +311,26 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
   })
 
+  it('clears generatingPath when the agent emits an error, returning to editable state', async () => {
+    installApi()
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'make it shorter' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(emit).toBeTruthy())
+
+    // Backend fails mid-run (e.g. CLI binary missing → exit -4058).
+    act(() => emit({ runId: 'run-1', event: { type: 'error', message: 'Exit -4058' } }))
+
+    // Workspace must recover instead of staying stuck in "Generating…".
+    await waitFor(() => expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled())
+    expect(screen.getByRole('heading', { level: 1, name: 'Plan A' })).toBeInTheDocument()
+  })
+
   it('syncs window control theme on mount', async () => {
     const api = installApi()
     render(<App />)

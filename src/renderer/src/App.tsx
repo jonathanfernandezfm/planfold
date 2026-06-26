@@ -227,6 +227,17 @@ export default function App(): JSX.Element {
       })
   }, [gen.status, gen.raw, generatingPath, refresh])
 
+  // Recover the workspace when a generation fails. Without this the UI stays in
+  // its "Generating…" state (Composer disabled, streaming view shown) because the
+  // persist effect above only reacts to 'done'. Clear the flags so editing resumes.
+  useEffect(() => {
+    if (gen.status !== 'error') return
+    pendingEditRef.current = null
+    savingRef.current = false
+    setGeneratingPath(null)
+    setReviseFallback('')
+  }, [gen.status])
+
   const selectedEntry = useMemo(
     () => (selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null),
     [entries, selectedPath]

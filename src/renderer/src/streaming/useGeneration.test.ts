@@ -49,7 +49,12 @@ describe('useGeneration', () => {
     await waitFor(() => expect(result.current.status).toBe('done'))
   })
 
-  it('resets status to idle and does not subscribe when startGeneration rejects', async () => {
+  it('resets status to idle and disposes the subscription when startGeneration rejects', async () => {
+    const disposer = vi.fn()
+    mockOnAgentEvent.mockImplementation((cb) => {
+      emit = cb
+      return disposer
+    })
     mockStartGeneration.mockRejectedValue(new Error('IPC failure'))
 
     const { result } = renderHook(() => useGeneration())
@@ -59,7 +64,38 @@ describe('useGeneration', () => {
     })
 
     expect(result.current.status).toBe('idle')
-    expect(mockOnAgentEvent).not.toHaveBeenCalled()
+    // The subscription is registered before startGeneration (to avoid losing
+    // fast events), so it must be torn down again when the start rejects.
+    expect(mockOnAgentEvent).toHaveBeenCalledOnce()
+    expect(disposer).toHaveBeenCalledOnce()
+  })
+
+  it('still receives a terminal event emitted before startGeneration resolves', async () => {
+    // A backend can fail on the next tick (e.g. CLI binary missing → close -4058),
+    // emitting its `error` event before startGeneration resolves. The listener is
+    // wired up first, so this event must not be dropped.
+    let resolveStart!: (runId: string) => void
+    mockStartGeneration.mockReturnValue(
+      new Promise<string>((resolve) => {
+        resolveStart = resolve
+      })
+    )
+
+    const { result } = renderHook(() => useGeneration())
+
+    let startPromise!: Promise<void>
+    act(() => {
+      startPromise = result.current.start({ task: 'plan it' })
+    })
+    act(() => {
+      emit({ runId: 'run-1', event: { type: 'error', message: 'Exit -4058' } })
+    })
+    await act(async () => {
+      resolveStart('run-1')
+      await startPromise
+    })
+
+    await waitFor(() => expect(result.current.status).toBe('error'))
   })
 
   it('disposes the prior subscription when start is called a second time', async () => {

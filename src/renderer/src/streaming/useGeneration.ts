@@ -56,20 +56,28 @@ export function useGeneration(): GenerationState {
       setThinking('')
       setActivities([])
       setStatus('drafting')
-      let currentRunId: string
+      // Subscribe BEFORE starting the backend. A backend can fail fast (e.g. the
+      // CLI binary missing), emitting its terminal `error` event on the next tick.
+      // If we awaited startGeneration first, that event would arrive before this
+      // listener exists and Electron would drop it (IPC does not buffer), leaving
+      // the UI stuck in 'drafting'. Accept all events until we know our runId.
+      let resolved = false
+      let currentRunId = ''
+      unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
+        if (resolved && runId !== currentRunId) return
+        apply(event)
+      })
       try {
         currentRunId = await window.planfold.startGeneration(req)
+        runIdRef.current = currentRunId
+        resolved = true
       } catch (err) {
         setStatus('idle')
+        cleanup()
         // eslint-disable-next-line no-console
         console.error('[planfold] startGeneration failed', err)
         throw err // let the caller reset its own flags
       }
-      runIdRef.current = currentRunId
-      unsubRef.current = window.planfold.onAgentEvent(({ runId, event }) => {
-        if (runId !== currentRunId) return
-        apply(event)
-      })
     },
     [apply, cleanup]
   )

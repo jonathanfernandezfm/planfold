@@ -39,7 +39,7 @@ describe('CodexCliBackend', () => {
     const prompt = args[5]
     expect(prompt).toContain('C')
     expect(prompt).toContain('T')
-    expect(opts).toEqual({ cwd: '/repo' })
+    expect(opts).toEqual({ cwd: '/repo', shell: true })
   })
 
   it('clamps codex effort to high when xhigh is requested', () => {
