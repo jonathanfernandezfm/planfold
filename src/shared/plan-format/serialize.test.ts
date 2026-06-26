@@ -40,6 +40,118 @@ describe('serializeBlock', () => {
     const block: Block = { kind: 'diagram', diagramKind: 'flow', source: 'A -> B' }
     expect(serializeBlock(block)).toBe(':::diagram{kind=flow}\nA -> B\n:::')
   })
+
+  it('serializes a callout', () => {
+    const block: Block = {
+      kind: 'callout',
+      calloutKind: 'warning',
+      markdown: '**Heads up:** clear the cache.'
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::callout{kind=warning}', '**Heads up:** clear the cache.', ':::'].join('\n')
+    )
+  })
+
+  it('serializes a ref block, trimming trailing space on label-less chips', () => {
+    const block: Block = {
+      kind: 'ref',
+      files: [
+        { path: 'src/auth/session.ts', label: 'Session singleton' },
+        { path: 'src/auth/index.ts', label: '' }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::ref',
+        '- file(src/auth/session.ts) Session singleton',
+        '- file(src/auth/index.ts)',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a code block with lang and title', () => {
+    const block: Block = {
+      kind: 'code',
+      lang: 'ts',
+      title: 'useAuth signature',
+      diff: '-old\n+new'
+    }
+    expect(serializeBlock(block)).toBe(
+      ':::code{lang=ts,title="useAuth signature"}\n-old\n+new\n:::'
+    )
+  })
+
+  it('serializes a bare code block (no attributes)', () => {
+    const block: Block = { kind: 'code', diff: '+x' }
+    expect(serializeBlock(block)).toBe(':::code\n+x\n:::')
+  })
+
+  it('serializes a criteria block with met and unmet items', () => {
+    const block: Block = {
+      kind: 'criteria',
+      items: [
+        { label: 'Session expires after 15 min idle', met: false },
+        { label: 'useAuth returns null until hydrated', met: true }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::criteria', '- [ ] Session expires after 15 min idle', '- [x] useAuth returns null until hydrated', ':::'].join('\n')
+    )
+  })
+
+  it('serializes a questions block, only emitting resolved when set', () => {
+    const block: Block = {
+      kind: 'questions',
+      items: [
+        { id: 'q1', text: 'Do we need server-side hydration?', resolved: false },
+        { id: 'q2', text: 'Router root or app shell?', resolved: true }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::questions',
+        '- question(id=q1) Do we need server-side hydration?',
+        '- question(id=q2, resolved) Router root or app shell?',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a matrix with question, criteria, options, and winner', () => {
+    const block: Block = {
+      kind: 'matrix',
+      question: 'Auth state location?',
+      criteria: ['simplicity', 'SSR-fit', 'refactor-cost'],
+      options: [
+        { id: 'store', text: 'Store + selector', cells: ['high', 'low', 'med'] },
+        { id: 'context', text: 'Context + hook', cells: ['high', 'high', 'low'] }
+      ],
+      winner: 'context'
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::matrix{q="Auth state location?"}',
+        'criteria: simplicity, SSR-fit, refactor-cost',
+        '- option(id=store) Store + selector | high | low | med',
+        '- option(id=context) Context + hook | high | high | low',
+        'winner: context',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a matrix without question or winner (bare head, no winner line)', () => {
+    const block: Block = {
+      kind: 'matrix',
+      question: '',
+      criteria: ['cost'],
+      options: [{ id: 'a', text: 'A', cells: ['high'] }]
+    }
+    expect(serializeBlock(block)).toBe(
+      [':::matrix', 'criteria: cost', '- option(id=a) A | high', ':::'].join('\n')
+    )
+  })
 })
 
 describe('serializeBody', () => {

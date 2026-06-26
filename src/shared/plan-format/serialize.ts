@@ -22,6 +22,48 @@ export function serializeBlock(block: Block): string {
     }
     case 'diagram':
       return [`:::diagram{kind=${block.diagramKind}}`, block.source, ':::'].join('\n')
+    case 'callout':
+      return [
+        `:::callout{kind=${block.calloutKind}}`,
+        block.markdown.trim(),
+        ':::'
+      ].join('\n')
+    case 'ref':
+      return [
+        ':::ref',
+        ...block.files.map((f) => `- file(${f.path}) ${f.label}`.trimEnd()),
+        ':::'
+      ].join('\n')
+    case 'code': {
+      const attrs: string[] = []
+      if (block.lang) attrs.push(`lang=${block.lang}`)
+      if (block.title) attrs.push(`title="${block.title}"`)
+      const head = attrs.length ? `:::code{${attrs.join(',')}}` : ':::code'
+      return [head, block.diff.trim(), ':::'].join('\n')
+    }
+    case 'criteria':
+      return [
+        ':::criteria',
+        ...block.items.map((it) => `- [${it.met ? 'x' : ' '}] ${it.label}`),
+        ':::'
+      ].join('\n')
+    case 'questions':
+      return [
+        ':::questions',
+        ...block.items.map(
+          (q) => `- question(id=${q.id}${q.resolved ? ', resolved' : ''}) ${q.text}`
+        ),
+        ':::'
+      ].join('\n')
+    case 'matrix': {
+      const head = block.question ? `:::matrix{q="${block.question}"}` : ':::matrix'
+      const crit = block.criteria.length ? [`criteria: ${block.criteria.join(', ')}`] : []
+      const opts = block.options.map(
+        (o) => `- option(id=${o.id}) ${o.text} | ${o.cells.join(' | ')}`
+      )
+      const win = block.winner ? [`winner: ${block.winner}`] : []
+      return [head, ...crit, ...opts, ...win, ':::'].join('\n')
+    }
     case 'tasks':
       return block.items
         .map((it) => {

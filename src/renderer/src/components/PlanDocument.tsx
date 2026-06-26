@@ -5,7 +5,10 @@ import {
   serializeBlock,
   withForkSelection,
   withTaskStatus,
-  withProseEdit
+  withProseEdit,
+  withCriteriaToggle,
+  withQuestionToggle,
+  withMatrixWinner
 } from '@shared/plan-format'
 import type { TaskStatus } from '@shared/plan-format'
 import { Prose } from './blocks/Prose'
@@ -13,6 +16,12 @@ import { ProseEditable } from './blocks/ProseEditable'
 import { ForkBlock } from './blocks/ForkBlock'
 import { TaskList } from './blocks/TaskList'
 import { DiagramBlock } from './blocks/DiagramBlock'
+import { CalloutBlock } from './blocks/CalloutBlock'
+import { RefBlock } from './blocks/RefBlock'
+import { CodeBlock } from './blocks/CodeBlock'
+import { CriteriaBlock } from './blocks/CriteriaBlock'
+import { QuestionsBlock } from './blocks/QuestionsBlock'
+import { MatrixBlock } from './blocks/MatrixBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
 
@@ -45,6 +54,21 @@ export function PlanDocument({
       onChange(serializePlan(withProseEdit(doc, index, markdown))),
     [doc, onChange]
   )
+  const toggleCriteria = useCallback(
+    (index: number, itemIndex: number, next: boolean): void | Promise<void> =>
+      onChange(serializePlan(withCriteriaToggle(doc, index, itemIndex, next))),
+    [doc, onChange]
+  )
+  const toggleQuestion = useCallback(
+    (index: number, itemIndex: number, next: boolean): void | Promise<void> =>
+      onChange(serializePlan(withQuestionToggle(doc, index, itemIndex, next))),
+    [doc, onChange]
+  )
+  const pickMatrix = useCallback(
+    (index: number, optionId: string): void | Promise<void> =>
+      onChange(serializePlan(withMatrixWinner(doc, index, optionId))),
+    [doc, onChange]
+  )
 
   const forkCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (id: string) => selectFork(i, id)),
@@ -53,6 +77,18 @@ export function PlanDocument({
   const taskCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (j: number, next: TaskStatus) => toggleTask(i, j, next)),
     [doc.blocks, toggleTask]
+  )
+  const criteriaCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (j: number, next: boolean) => toggleCriteria(i, j, next)),
+    [doc.blocks, toggleCriteria]
+  )
+  const questionCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (j: number, next: boolean) => toggleQuestion(i, j, next)),
+    [doc.blocks, toggleQuestion]
+  )
+  const matrixCallbacks = useMemo(
+    () => doc.blocks.map((_, i) => (id: string) => pickMatrix(i, id)),
+    [doc.blocks, pickMatrix]
   )
   const proseCallbacks = useMemo(
     () => doc.blocks.map((_, i) => (md: string) => editProse(i, md)),
@@ -89,8 +125,28 @@ export function PlanDocument({
                 )
               case 'tasks':
                 return <TaskList items={block.items} onToggle={taskCallbacks[i]} />
+              case 'criteria':
+                return <CriteriaBlock items={block.items} onToggle={criteriaCallbacks[i]} />
+              case 'questions':
+                return <QuestionsBlock items={block.items} onToggle={questionCallbacks[i]} />
+              case 'matrix':
+                return (
+                  <MatrixBlock
+                    question={block.question}
+                    criteria={block.criteria}
+                    options={block.options}
+                    winner={block.winner}
+                    onPick={matrixCallbacks[i]}
+                  />
+                )
               case 'diagram':
                 return <DiagramBlock diagramKind={block.diagramKind} source={block.source} />
+              case 'callout':
+                return <CalloutBlock calloutKind={block.calloutKind} markdown={block.markdown} />
+              case 'ref':
+                return <RefBlock files={block.files} />
+              case 'code':
+                return <CodeBlock lang={block.lang} title={block.title} diff={block.diff} />
             }
           })()
           return (

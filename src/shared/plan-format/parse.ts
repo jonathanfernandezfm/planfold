@@ -1,4 +1,15 @@
-import type { Block, ForkOption, PlanDoc, PlanMeta, TaskItem, TaskStatus } from './types'
+import type {
+  Block,
+  CriteriaItem,
+  ForkOption,
+  MatrixOption,
+  PlanDoc,
+  PlanMeta,
+  QuestionItem,
+  RefItem,
+  TaskItem,
+  TaskStatus
+} from './types'
 
 function parseFrontmatter(raw: string): { data: Record<string, unknown>; content: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)/.exec(raw)
@@ -19,15 +30,27 @@ function parseFrontmatter(raw: string): { data: Record<string, unknown>; content
 
 const FORK_OPEN = /^:::fork(?:\{([^}]*)\})?\s*$/
 const DIAGRAM_OPEN = /^:::diagram(?:\{([^}]*)\})?\s*$/
+const CALLOUT_OPEN = /^:::callout(?:\{([^}]*)\})?\s*$/
+const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
+const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
+const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
+const QUESTIONS_OPEN = /^:::questions(?:\{([^}]*)\})?\s*$/
+const MATRIX_OPEN = /^:::matrix(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
+const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
+const QUESTION_LINE = /^- question\(([^)]*)\)\s*(.*)$/
+const MATRIX_OPTION_LINE = /^- option\(([^)]*)\)\s+(.*?)\s*\|\s*(.+)$/
+const MATRIX_CRITERIA_LINE = /^criteria:\s*(.+)$/
+const WINNER_LINE = /^winner:\s*(\S+)$/
+const REF_LINE = /^-\s+file\(([^)]*)\)\s*(.*)$/
 const WHY_LINE = /^why:\s*(.*)$/
 
 function parseAttrs(s: string | undefined): Record<string, string> {
   const out: Record<string, string> = {}
   if (!s) return out
-  const re = /(\w+)\s*=\s*(?:"([^"]*)"|(\S+))/g
+  const re = /(\w+)\s*=\s*(?:"([^"]*)"|([^,\s]+))/g
   let m: RegExpExecArray | null
   while ((m = re.exec(s))) out[m[1]] = m[2] ?? m[3]
   return out
@@ -41,6 +64,16 @@ function parseOption(inner: string, text: string): ForkOption {
     else if (part.startsWith('id=')) id = part.slice(3).trim()
   }
   return { id, text: text.trim(), selected }
+}
+
+function parseQuestion(inner: string, text: string): QuestionItem {
+  let id = ''
+  let resolved = false
+  for (const part of inner.split(',').map((x) => x.trim())) {
+    if (part === 'resolved') resolved = true
+    else if (part.startsWith('id=')) id = part.slice(3).trim()
+  }
+  return { id, text: text.trim(), resolved }
 }
 
 function taskStatus(marker: string): TaskStatus {
@@ -64,6 +97,12 @@ export function parseBlocks(body: string): Block[] {
     const line = lines[i]
     const fork = FORK_OPEN.exec(line)
     const diagram = DIAGRAM_OPEN.exec(line)
+    const callout = CALLOUT_OPEN.exec(line)
+    const ref = REF_OPEN.exec(line)
+    const code = CODE_OPEN.exec(line)
+    const criteria = CRITERIA_OPEN.exec(line)
+    const questions = QUESTIONS_OPEN.exec(line)
+    const matrix = MATRIX_OPEN.exec(line)
 
     if (fork) {
       flushProse()
@@ -95,6 +134,90 @@ export function parseBlocks(body: string): Block[] {
         diagramKind: attrs.kind ?? 'flow',
         source: src.join('\n').trim()
       })
+    } else if (callout) {
+      flushProse()
+      const attrs = parseAttrs(callout[1])
+      const body: string[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) body.push(lines[i])
+      blocks.push({
+        kind: 'callout',
+        calloutKind: attrs.kind ?? 'note',
+        markdown: body.join('\n').trim()
+      })
+    } else if (ref) {
+      flushProse()
+      const files: RefItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const r = REF_LINE.exec(lines[i])
+        if (r) files.push({ path: r[1].trim(), label: r[2].trim() })
+      }
+      blocks.push({ kind: 'ref', files })
+    } else if (code) {
+      flushProse()
+      const attrs = parseAttrs(code[1])
+      const body: string[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) body.push(lines[i])
+      const block: Extract<Block, { kind: 'code' }> = {
+        kind: 'code',
+        diff: body.join('\n').trim()
+      }
+      if (attrs.lang) block.lang = attrs.lang
+      if (attrs.title) block.title = attrs.title
+      blocks.push(block)
+    } else if (criteria) {
+      flushProse()
+      const items: CriteriaItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const c = CRITERIA_LINE.exec(lines[i])
+        if (c) items.push({ label: c[2].trim(), met: c[1] === 'x' })
+      }
+      blocks.push({ kind: 'criteria', items })
+    } else if (questions) {
+      flushProse()
+      const items: QuestionItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const q = QUESTION_LINE.exec(lines[i])
+        if (q) items.push(parseQuestion(q[1], q[2]))
+      }
+      blocks.push({ kind: 'questions', items })
+    } else if (matrix) {
+      flushProse()
+      const attrs = parseAttrs(matrix[1])
+      let criteria: string[] = []
+      const options: MatrixOption[] = []
+      let winner: string | undefined
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const cl = MATRIX_CRITERIA_LINE.exec(lines[i])
+        const mo = MATRIX_OPTION_LINE.exec(lines[i])
+        const wl = WINNER_LINE.exec(lines[i])
+        if (cl) {
+          criteria = cl[1]
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        } else if (mo) {
+          const parsed = parseOption(mo[1], mo[2])
+          const cells = mo[3].split('|').map((x) => x.trim())
+          while (cells.length < criteria.length) cells.push('')
+          options.push({ id: parsed.id, text: parsed.text, cells })
+        } else if (wl) {
+          winner = wl[1].trim()
+        }
+      }
+      const block: Extract<Block, { kind: 'matrix' }> = {
+        kind: 'matrix',
+        question: attrs.q ?? '',
+        criteria,
+        options
+      }
+      if (winner !== undefined) block.winner = winner
+      blocks.push(block)
     } else if (TASK_LINE.test(line)) {
       flushProse()
       const items: TaskItem[] = []

@@ -37,3 +37,43 @@ export function withProseEdit(doc: PlanDoc, blockIndex: number, markdown: string
   )
   return { ...doc, blocks }
 }
+
+export function withCriteriaToggle(
+  doc: PlanDoc,
+  blockIndex: number,
+  itemIndex: number,
+  met: boolean
+): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'criteria') return block
+    return {
+      ...block,
+      items: block.items.map((it, j) => (j === itemIndex ? { ...it, met } : it))
+    }
+  })
+  return { ...doc, blocks }
+}
+
+export function withQuestionToggle(
+  doc: PlanDoc,
+  blockIndex: number,
+  itemIndex: number,
+  resolved: boolean
+): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'questions') return block
+    return {
+      ...block,
+      items: block.items.map((it, j) => (j === itemIndex ? { ...it, resolved } : it))
+    }
+  })
+  return { ...doc, blocks }
+}
+
+export function withMatrixWinner(doc: PlanDoc, blockIndex: number, optionId: string): PlanDoc {
+  const blocks = doc.blocks.map((block, i) => {
+    if (i !== blockIndex || block.kind !== 'matrix') return block
+    return { ...block, winner: optionId }
+  })
+  return { ...doc, blocks }
+}
