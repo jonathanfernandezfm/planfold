@@ -6,7 +6,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem
 } from './DropdownMenu'
-import { NavArrowDown } from 'iconoir-react'
+import { NavArrowDown, Check } from 'iconoir-react'
 
 export interface SingleSelectOption {
   value: string
@@ -22,6 +22,8 @@ export interface SingleSelectProps {
   /** Override the trigger button entirely (e.g. the header status .pill). */
   trigger?: React.ReactNode
   align?: 'start' | 'center' | 'end'
+  /** Render a trailing check on the selected option (matches context-menu pickers). */
+  showCheck?: boolean
 }
 
 export function SingleSelect({
@@ -30,7 +32,8 @@ export function SingleSelect({
   onValueChange,
   ariaLabel,
   trigger,
-  align = 'start'
+  align = 'start',
+  showCheck = false
 }: SingleSelectProps): JSX.Element {
   const selected = options.find((o) => o.value === value)
   const selectedLabel = selected?.label ?? value
@@ -55,6 +58,9 @@ export function SingleSelect({
             <span className="inline-flex items-center gap-2">
               {o.icon}
               {o.label}
+              {showCheck && o.value === value && (
+                <Check width={12} height={12} aria-hidden className="opacity-60" />
+              )}
             </span>
           </DropdownMenuItem>
         ))}

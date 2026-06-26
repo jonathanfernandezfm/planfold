@@ -16,7 +16,7 @@ const raw = '---\nstatus: doing\nversion: 2\n---\n\n# Auth\n\nbody'
 describe('WorkspaceHeader', () => {
   it('renders the current status in the pill', () => {
     render(<WorkspaceHeader entry={entry} raw={raw} onSetStatus={vi.fn()} />)
-    expect(screen.getByRole('button', { name: /Change status/ })).toHaveTextContent('doing')
+    expect(screen.getByRole('button', { name: /Change status/ })).toHaveTextContent('Doing')
   })
 
   it('opens a dropdown and sets the status on click', async () => {

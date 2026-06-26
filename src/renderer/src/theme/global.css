@@ -265,6 +265,11 @@ body {
   padding: 4px 12px;
   margin: 0 -12px;
 }
+/* Tiptap nests the prose content in a `.ProseMirror` contentEditable inside the
+   shared `.prose` box; restore the section padding the editable area needs. */
+.ProseMirror {
+  padding: 5px 10px;
+}
 /* inline editing adds only a faint hover + no focus outline; the box is shared above */
 .editable-inline {
   transition: background 0.12s ease;

@@ -95,6 +95,9 @@ before trusting the "Current state" sections.
 | 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | DONE — PR #41 |
 | 103  | Live markdown editing in prose blocks — replace the contentEditable+ReactMarkdown+turndown editor with Tiptap (`# `+Space → H1 as you type, inline formatting, real undo/IME; tables render+round-trip but stay read-only) | P2 | M | — | DONE — PR #44 |
 | 104  | Capture only the agent's final deliverable via a delivery fence (contract protocol + streaming classifier at the IPC seam; commentary → thinking, fenced block → the saved plan) | P2 | M | — | DONE — PR #43 |
+| 105  | Provider-grouped model picker + transport status panel (remove the Backend dropdown; `[icon] model` grouped by provider; provider cards with CLI/API enable toggles + ready/not-configured state; backend auto-resolved CLI-then-API) | P2 | L | — | TODO |
+| 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | TODO |
+| 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -290,6 +293,16 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
   additions only. No-op on macOS overlay scrollbars. Unrelated to 070/093's
   layout-shift fixes (those were inline-rename and edit-mode flips); this is the
   scrollbar-gutter axis specifically.
+- **107 (custom scrollbars)** is an independent renderer-only CSS change (S, P3),
+  written against `bf68fd0`, and the **appearance** complement to 102's gutter
+  work: a single global `::-webkit-scrollbar` rule in `global.css` (thin
+  floating-pill thumb tinted via `color-mix` on `--ink`, so it's theme-aware with
+  no new token / no `dark:` variant) plus one new bullet in
+  `docs/conventions/styling.md`'s CSS fallback list. No JSX, no `tailwind.css`, no
+  logic. It deliberately does **not** add `scrollbar-color`/`scrollbar-width`
+  (those disable the `::-webkit` rules in Chromium). The 12px scrollbar width
+  feeds 102's reserved gutter automatically, so the two interlock — if either the
+  width here or the gutter utilities in 102 change, re-check centered columns.
 
 ### Plan-format / vault correctness batch 090–092 (from the 2026-06-26 `/improve` audit)
 
@@ -431,6 +444,54 @@ thread.
   overlaps with 104's deferred `deliver_plan`-tool alternative — 104 chose a
   text-level fence specifically because the CLI backends can't register custom
   tools; revisit both together if the CLI backends ever gain tool support.
+
+### Provider/model UX batch 105 (from the 2026-06-26 `/improve plan` run)
+
+- **105 is independent** (P2, L, MED risk). Retires the global **Backend**
+  dropdown (shipped by 083) as the wrong abstraction: users think in
+  **providers** (Claude, Codex) and **models**, not in CLI-vs-API transports.
+  The Composer and the Settings default-model picker become a grouped
+  `ModelSelect` (`[ProviderIcon] model`, one group per provider — Codex models
+  `gpt-5-codex`/`gpt-5` finally reachable). The Backend dropdown is **replaced**
+  by a **Providers** section: one card per provider with a Ready/Not-configured
+  badge and a per-transport (CLI + API) enable toggle + live ready pill. The run
+  `backendId` is now **derived** — `pickBackendId` picks the first ready+enabled
+  transport (CLI before API), falling back to the first enabled transport.
+- **Adds a `backends:status` IPC** (`BackendStatus` over `PlanfoldAgent`; an
+  optional `status()` on `AgentBackend`). CLI readiness = `claude`/`codex`
+  respond to `--version` (new `cli-detect.ts`); API readiness = key in keychain
+  (`hasSecret`, already shipped by 081). **Login detection is deliberately
+  deferred** (decided with the maintainer) — installed-but-not-logged-in shows
+  green and fails at run time with the CLI's auth error.
+- **Honors the shipped architecture**: no `src/shared/providers.ts` and no
+  `provider` field on `GenerateRequest` — "provider" is a renderer-only grouping
+  in `models.ts`; dispatch keeps using `backendId`. The main-side
+  `DEFAULT_BACKEND_ID` (`registry.ts`) stays as the IPC fallback; only the
+  renderer `BACKENDS`/`DEFAULT_BACKEND_ID`/`settings.defaultBackendId` are
+  removed (the migration in `useSettings` upgrades old payloads).
+- **Conventions**: all new UI is Tailwind utilities with existing tokens (green
+  `text-done`, red `text-danger*`, neutral `bg-subtle`/`text-ink-soft`) — no
+  `global.css` edits, no `dark:` variants, no new tokens. Brand icons are inline
+  SVG (`ProviderIcon.tsx`) — simplified stand-ins that **must be swapped for the
+  official brand paths** before release (a Done criterion + STOP condition).
+- **Two deferred follow-ups** (do not scope-creep 105): (1) hard-blocking a run
+  when no transport is ready (105 instead dispatches + surfaces the native
+  backend error); (2) CLI login/auth detection beyond PATH presence.
+
+### Default plan-commands batch 106 (from the 2026-06-26 `/improve plan` run)
+
+- **106 is independent** (P2, S–M, LOW risk). Adds a free-form **"Default
+  commands & skills"** list under Settings → Models & generation; entries (e.g.
+  `/writing-plans`) are **prepended to the prompt** of every **create**
+  generation via the one shared `buildPrompt` chokepoint (`runner.ts`), so all
+  four backends inherit it with a single edit. No IPC change (the optional
+  `commands` field rides the existing `GenerateRequest`), no filesystem
+  discovery (free-form entry by decision), revise/edit prompts unchanged.
+- **Overlaps 105's files** — both edit `useSettings.ts`, `SettingsView.tsx`'s
+  `ModelsSection`, and `App.tsx`'s create `gen.start`. Disjoint *intent* (105
+  reworks the model/backend picker; 106 adds the commands row), but sequence the
+  two and run drift checks — whichever lands second carries the other's
+  additions forward (105 removes `defaultBackendId`; 106 adds `defaultCommands`).
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 

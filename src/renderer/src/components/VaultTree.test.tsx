@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { VaultTree } from './VaultTree'
 import type { VaultEntry } from '@shared/ipc'
@@ -129,9 +129,9 @@ describe('VaultTree', () => {
 
   it('renders folder and file icons', () => {
     render(<VaultTree {...base} />)
-    // file icon (Page) renders inside the plan row's button
-    const planButton = screen.getByRole('button', { name: 'Loose' })
-    expect(planButton.querySelector('svg')).toBeInTheDocument()
+    // file icon (Page) renders inside the plan row
+    const planRow = screen.getByText('Loose').closest('[data-testid="plan-row"]')!
+    expect(planRow.querySelector('svg')).toBeInTheDocument()
     // folder toggle carries chev + folder icon (two svgs)
     const folderToggle = screen.getByRole('button', { name: /Toggle Portal/ })
     expect(folderToggle.querySelectorAll('svg').length).toBe(2)
@@ -162,6 +162,28 @@ describe('VaultTree', () => {
     fireEvent.change(input, { target: { value: 'Loose Renamed' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onRename).toHaveBeenCalledWith('/v/loose.md', 'Loose Renamed')
+  })
+
+  it('keeps the rename input focused when opened via the 3-dot actions button', async () => {
+    // Regression: opening the menu through the 3-dot button focuses that button,
+    // so Radix returns focus to it on close, blurring the rename input and firing
+    // onBlur -> commitRename, which tears the rename down ("flashes for a ms").
+    const onRename = vi.fn()
+    const user = userEvent.setup()
+    render(<VaultTree {...base} onRename={onRename} />)
+    const actions = screen.getByRole('button', { name: /Actions for Loose/ })
+    const actionsFocus = vi.spyOn(actions, 'focus')
+    await user.click(actions)
+    actionsFocus.mockClear()
+    await user.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    const input = await screen.findByDisplayValue('Loose')
+    // The menu must NOT return focus to the 3-dot button on close: doing so blurs
+    // the freshly-mounted rename input, firing onBlur -> commitRename and tearing
+    // the rename down before the user can type.
+    expect(actionsFocus).not.toHaveBeenCalled()
+    await waitFor(() => expect(input).toHaveFocus())
+    expect(screen.getByDisplayValue('Loose')).toBeInTheDocument()
+    expect(onRename).not.toHaveBeenCalled()
   })
 
   it('renames a folder inline while keeping children mounted', () => {

@@ -305,7 +305,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             )}
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent>
+        <ContextMenuContent onCloseAutoFocus={(ev) => ev.preventDefault()}>
           <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
           <ContextMenuSub>
             <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
@@ -473,7 +473,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             </Collapsible>
           </div>
         </ContextMenuTrigger>
-        <ContextMenuContent>
+        <ContextMenuContent onCloseAutoFocus={(ev) => ev.preventDefault()}>
           <ContextMenuItem
             onClick={() => runFolderAction(() => startRename(folderMenuTarget))}
             onSelect={() => runFolderAction(() => startRename(folderMenuTarget))}

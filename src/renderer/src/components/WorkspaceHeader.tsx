@@ -31,6 +31,7 @@ export function WorkspaceHeader({
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
   const dotClass = STATUS_DOT[entry.status] ?? STATUS_DOT.todo
+  const statusLabel = STATUS_OPTIONS.find((s) => s.value === entry.status)?.label ?? entry.status
 
   return (
     <div className="topbar flex w-full flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-line bg-paper px-5 py-2 text-[12.5px]">
@@ -45,19 +46,32 @@ export function WorkspaceHeader({
       </span>
 
       <SingleSelect
-        ariaLabel={`Status: ${entry.status}. Change status`}
+        ariaLabel={`Status: ${statusLabel}. Change status`}
         value={entry.status}
         onValueChange={(v) => onSetStatus(entry.path, v)}
         align="start"
-        options={STATUS_OPTIONS.map((s) => ({ value: s.value, label: s.label }))}
+        showCheck
+        options={STATUS_OPTIONS.map((s) => ({
+          value: s.value,
+          label: s.label,
+          icon: (
+            <span
+              className={cn(
+                'h-[7px] w-[7px] flex-none rounded-full',
+                STATUS_DOT[s.value] ?? STATUS_DOT.todo
+              )}
+              aria-hidden
+            />
+          )
+        }))}
         trigger={
           <button
             type="button"
             className="inline-flex flex-none cursor-pointer items-center gap-[5px] rounded-[20px] border border-line bg-card px-[9px] py-[3px] font-[inherit] text-[11.5px] font-medium text-ink-soft hover:border-ink-soft hover:text-ink"
-            aria-label={`Status: ${entry.status}. Change status`}
+            aria-label={`Status: ${statusLabel}. Change status`}
           >
             <span className={cn('h-[7px] w-[7px] flex-none rounded-full', dotClass)} />
-            {entry.status}
+            {statusLabel}
           </button>
         }
       />
