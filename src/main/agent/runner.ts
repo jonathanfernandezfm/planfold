@@ -5,6 +5,7 @@ import { mapClaudeEvent } from './map'
 import { noopLogger, type AgentLogger } from './log'
 import type { AgentHandle } from './backend'
 import { editProtocolSpec } from '../../shared/plan-format/edits'
+import { outputProtocolSpec } from './plan-extractor'
 // Re-export AgentHandle from the canonical location for backward compatibility.
 // New code should import from './backend'.
 export type { AgentHandle } from './backend'
@@ -26,18 +27,20 @@ A -> B* -> C
 - Task lists using [ ] todo, [/] doing, [x] done.`
 
 export const CREATE_CONTRACT = `You are Planfold's planning agent. Produce an implementation/feature plan for a developer.
-Output ONLY the plan document — no preamble, no sign-off, no surrounding code fence.
+You may explore and think out loud first; your scratch text is shown to the user but is NOT saved. Your final plan is captured via the delivery protocol below.
+${outputProtocolSpec()}
 ${FORMAT_SPEC}
 You may use Read, Grep, and Glob to inspect the working directory for context. Do not edit files.`
 
 export const REVISE_CONTRACT = `You are Planfold's plan editor. You receive an instruction followed by the current plan.
-Apply the instruction and output the FULL updated plan, preserving parts not affected by the instruction.
-Output ONLY the plan document — no preamble, no surrounding code fence.
+You may explore and think out loud first; your scratch text is shown to the user but is NOT saved. Apply the instruction and deliver the FULL updated plan via the delivery protocol below, preserving parts not affected by the instruction.
+${outputProtocolSpec()}
 ${FORMAT_SPEC}
 You may use Read, Grep, and Glob for context. Do not edit files.`
 
 export const EDIT_CONTRACT = `You are Planfold's plan editor. You receive an instruction, optional focus, and the full current plan for context.
-Reply with ONLY edit blocks that change the plan — never re-output the whole plan, never add preamble or a code fence.
+You may explore and think out loud first; your scratch text is shown to the user but is NOT saved. Deliver your edit blocks via the delivery protocol below.
+${outputProtocolSpec()}
 ${editProtocolSpec()}
 ${FORMAT_SPEC}
 You may use Read, Grep, and Glob for context. Do not edit files.`
