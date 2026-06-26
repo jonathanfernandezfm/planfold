@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import type { AgentBackend, AgentHandle } from './backend'
 import type { ActivityKind, AgentEvent, GenerateRequest } from '../../shared/agent'
-import { CREATE_CONTRACT, REVISE_CONTRACT, buildPrompt } from './runner'
+import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { OPENAI_TOOLS, executeTool } from './openai-tools'
 import { getSecret, OPENAI_KEY_ID } from '../secrets'
 
@@ -73,7 +73,8 @@ export class CodexApiBackend implements AgentBackend {
     }
 
     const dirs = (req.contextDirs ?? []).length ? req.contextDirs! : [process.cwd()]
-    const contract = req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT
+    const contract =
+      req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT
 
     const run = async (): Promise<void> => {
       const getKey = this.deps.getKey ?? (() => getSecret(OPENAI_KEY_ID))

@@ -28,10 +28,12 @@ before trusting the "Current state" sections.
 > "Cross-batch overlaps").
 
 > **Reconciled 2026-06-26 (HEAD `0e3c864`).** All DONE rows confirmed against
-> merged PRs (#1–#37). Only **three** plans remain actionable — **042** (P1
+> merged PRs (#1–#37). Only **two** plans remain actionable — **042** (P1
 > security; verified live: `readPlan`/`writePlan` in `vault.ts:53-59` still call
-> `fs` directly with no `assertInsideVault`), **100** (P2; plan doc only, not
-> implemented — see its ⚠ note), and **010** (P3 visual). **024/025** stay
+> `fs` directly with no `assertInsideVault`), and **100** (P2; plan doc only,
+> not implemented — see its ⚠ note). **010** closed by this PR — the Tailwind
+> migration (`d2fa5f8`, `ee13e9b`) delivered the fix using utilities instead of
+> the CSS class the plan described; outcome is equivalent. **024/025** stay
 > SUPERSEDED. Nothing else is pending.
 
 ## Execution order & status
@@ -47,14 +49,14 @@ before trusting the "Current state" sections.
 | 007  | Workspace header: plan info (status, repo, branch, sources)                                                                                                                                                         | P2       | M           | —               | DONE                                                                                                     |
 | 008  | Full-screen Settings page (left section nav + right content)                                                                                                                                                        | P2       | M           | —               | DONE                                                                                                     |
 | 009  | Help dropdown menu on the nav-rail Help button                                                                                                                                                                      | P3       | S           | 005             | DONE                                                                                                     |
-| 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | TODO                                                                                                     |
+| 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | DONE — delivered by Tailwind migration (commits `d2fa5f8` / `ee13e9b`); tracking closed by this PR      |
 | 016  | Help dropdown: Changelog item + webpage-indicator icons                                                                                                                                                             | P3       | S           | 009             | DONE — PR #7                                                                                             |
 | 023  | Codex CLI backend (`codex-cli` AgentBackend) — _rewritten 2026-06-26 onto the shipped `AgentBackend`/`backendId` arch; was "Provider registry + Codex runner"_                                                        | P2       | M           | 080 (shipped)   | DONE — PR #34                                                                                                     |
 | 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | SUPERSEDED — premised on the abandoned `src/shared/providers.ts` registry; re-scope onto `backendId`/`BACKENDS` if revived |
 | 025  | Settings: providers section + Composer model picker                                                                                                                                                                 | P2       | M           | 023, 024        | SUPERSEDED — the shipped backend picker (083) replaced the providers-section design; model-picker-by-backend is a deferred follow-up of 023/085 |
 | 040  | Stop tracking build artifacts and agent worktrees (repo hygiene)                                                                                                                                                    | P2       | S           | —               | DONE — PR #2                                                                                             |
 | 041  | Add characterization tests for the main↔renderer IPC seam                                                                                                                                                           | P2       | M           | —               | DONE — PR #8                                                                                             |
-| 042  | Validate IPC paths and arguments at the trust boundary                                                                                                                                                              | P1       | S           | 041             | TODO                                                                                                     |
+| 042  | Validate IPC paths and arguments at the trust boundary                                                                                                                                                              | P1       | S           | 041             | DONE                                                                                                     |
 | 043  | Stop the generation done-save from writing into the wrong plan                                                                                                                                                      | P1       | S           | —               | DONE — PR #6                                                                                             |
 | 044  | Recover the UI when a generation fails to start (+ subscription leak)                                                                                                                                               | P1       | S           | —               | DONE — PR #4                                                                                             |
 | 045  | Share settings and theme state via a single store                                                                                                                                                                   | P1       | M           | —               | DONE — PR #5                                                                                             |
@@ -88,7 +90,7 @@ before trusting the "Current state" sections.
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
-| 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | TODO |
+| 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | DONE — PR #40; also patched the 4th backend `codex-api-backend.ts` (plan 085, shipped after 100 was written) per Step 5's note |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

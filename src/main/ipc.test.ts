@@ -194,13 +194,20 @@ describe('IPC.readPlan', () => {
     await expect(invoke('vault:read', outsidePath)).rejects.toThrow()
   })
 
-  // SEE Plan 042: this gap is fixed there — when no vault is configured,
-  // readPlan does NOT guard against arbitrary paths; it reads the raw path.
-  it('reads arbitrary path when no vault is configured (known gap — SEE Plan 042)', async () => {
+  it('throws when no vault is configured (path guard is unconditional)', async () => {
     const planPath = join(vaultDir, 'plan.md')
     writeFileSync(planPath, '# No vault guard\n')
-    // No vault configured — assertInsideVault is skipped entirely
-    expect(await invoke('vault:read', planPath)).toBe('# No vault guard\n')
+    await expect(invoke('vault:read', planPath)).rejects.toThrow('No vault selected')
+  })
+
+  it('throws for a non-string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:read', 123)).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for an empty string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:read', '')).rejects.toThrow('Invalid argument')
   })
 })
 
@@ -218,12 +225,27 @@ describe('IPC.writePlan', () => {
     await expect(invoke('vault:write', outsidePath, 'bad')).rejects.toThrow()
   })
 
-  // SEE Plan 042: this gap is fixed there — when no vault is configured,
-  // writePlan does NOT guard against arbitrary paths; it writes the raw path.
-  it('writes arbitrary path when no vault is configured (known gap — SEE Plan 042)', async () => {
+  it('throws when no vault is configured (path guard is unconditional)', async () => {
     const planPath = join(vaultDir, 'plan.md')
-    await invoke('vault:write', planPath, '# No vault guard\n')
-    expect(existsSync(planPath)).toBe(true)
+    await expect(invoke('vault:write', planPath, '# No vault guard\n')).rejects.toThrow(
+      'No vault selected'
+    )
+  })
+
+  it('throws for a non-string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:write', 123, 'content')).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for an empty string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:write', '', 'content')).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a non-string raw argument', async () => {
+    setVault(vaultDir)
+    const planPath = join(vaultDir, 'plan.md')
+    await expect(invoke('vault:write', planPath, 42)).rejects.toThrow('Invalid argument')
   })
 })
 
@@ -372,6 +394,36 @@ describe('IPC.deleteFolder', () => {
     await invoke('vault:createFolder', 'Trash')
     await invoke('vault:deleteFolder', 'Trash')
     expect(existsSync(join(vaultDir, 'Trash'))).toBe(false)
+  })
+})
+
+// ============================================================================
+// Step 4 (Plan 042): startGeneration argument validation
+// ============================================================================
+
+describe('IPC.startGeneration — argument validation', () => {
+  it('throws for a non-string task', async () => {
+    await expect(invoke('agent:start', { task: 123 })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a missing/null task', async () => {
+    await expect(invoke('agent:start', { task: null })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for an empty task string', async () => {
+    await expect(invoke('agent:start', { task: '' })).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a relative contextDir', async () => {
+    await expect(
+      invoke('agent:start', { task: 'Do work', contextDirs: ['relative/path'] })
+    ).rejects.toThrow('contextDirs must be absolute')
+  })
+
+  it('throws for a non-string element in contextDirs', async () => {
+    await expect(
+      invoke('agent:start', { task: 'Do work', contextDirs: [42] })
+    ).rejects.toThrow('Invalid argument')
   })
 })
 

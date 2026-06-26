@@ -3,7 +3,7 @@ import type { AgentBackend, AgentHandle } from './backend'
 import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapCodexEvent } from './map-codex'
-import { CREATE_CONTRACT, REVISE_CONTRACT, buildPrompt } from './runner'
+import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { noopLogger, type AgentLogger } from './log'
 
 export interface CodexDeps {
@@ -45,7 +45,8 @@ export class CodexCliBackend implements AgentBackend {
     const spawn = this.deps.spawn ?? nodeSpawn
     const log: AgentLogger = this.deps.log ?? noopLogger
     const contract =
-      this.deps.contractContent ?? (req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
+      this.deps.contractContent ??
+      (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
     const dirs = req.contextDirs ?? []
     const child = spawn('codex', buildCodexArgs(req, contract), {
       cwd: dirs[0] ?? process.cwd()

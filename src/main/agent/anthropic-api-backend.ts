@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { AgentBackend, AgentHandle } from './backend'
 import type { AgentEvent, GenerateRequest } from '../../shared/agent'
-import { CREATE_CONTRACT, REVISE_CONTRACT, buildPrompt } from './runner'
+import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { mapClaudeEvent, activityKind, describeTool } from './map'
 import { ANTHROPIC_TOOLS, executeTool } from './anthropic-tools'
 import { getSecret, ANTHROPIC_KEY_ID } from '../secrets'
@@ -53,7 +53,8 @@ export class AnthropicApiBackend implements AgentBackend {
     }
 
     const dirs = (req.contextDirs ?? []).length ? req.contextDirs! : [process.cwd()]
-    const contract = req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT
+    const contract =
+      req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT
 
     const run = async (): Promise<void> => {
       const getKey = this.deps.getKey ?? (() => getSecret(ANTHROPIC_KEY_ID))
