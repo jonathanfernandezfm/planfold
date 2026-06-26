@@ -2,6 +2,12 @@ import type { GenerateRequest, AgentEventMessage, BackendStatus } from './agent'
 export type { AgentEventMessage } from './agent'
 export type { BackendStatus } from './agent'
 
+export interface CommandInfo {
+  name: string
+  description: string
+  source: 'user' | 'project'
+}
+
 export interface VaultEntry {
   path: string
   relPath: string
@@ -34,6 +40,7 @@ export interface PlanfoldApi {
   hasApiKey(id: string): Promise<boolean>
   deleteApiKey(id: string): Promise<void>
   backendStatus(): Promise<BackendStatus[]>
+  listCommands(): Promise<CommandInfo[]>
 }
 
 export const IPC = {
@@ -59,7 +66,8 @@ export const IPC = {
   setApiKey: 'secrets:setApiKey',
   hasApiKey: 'secrets:hasApiKey',
   deleteApiKey: 'secrets:deleteApiKey',
-  backendStatus: 'backends:status'
+  backendStatus: 'backends:status',
+  listCommands: 'commands:list'
 } as const
 
 declare global {
