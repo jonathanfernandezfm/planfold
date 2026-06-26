@@ -91,6 +91,8 @@ before trusting the "Current state" sections.
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
 | 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | DONE — PR #40; also patched the 4th backend `codex-api-backend.ts` (plan 085, shipped after 100 was written) per Step 5's note |
+| 101  | Show an animated "working" star on the nav-tree row of the plan being drafted/edited (wires `App.generatingPath` into `VaultTree`) | P3 | S | — | TODO |
+| 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | DONE — PR #41 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -277,6 +279,15 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
   memoized). Note: the concurrent feature batch also has a `069-frameless-
   native-titlebar` plan (not in this table) — 070's slug is `inline-rename-no-
   layout-shift`; locate by slug to avoid confusion.
+- **102 (scrollbar-gutter, no scroll layout shift)** is an independent renderer-
+  only CSS fix (S, P3), written against `1b22dc2`. Adds `scrollbar-gutter`
+  Tailwind arbitrary-property utilities to four native scroll containers
+  (`App.tsx` workspace + rail, `SettingsView.tsx` content pane + nav) so the
+  classic scrollbar on Windows/Linux stops shifting centered/left-aligned content
+  when it appears. No `global.css`/token changes, no logic changes — className
+  additions only. No-op on macOS overlay scrollbars. Unrelated to 070/093's
+  layout-shift fixes (those were inline-rename and edit-mode flips); this is the
+  scrollbar-gutter axis specifically.
 
 ### Plan-format / vault correctness batch 090–092 (from the 2026-06-26 `/improve` audit)
 
