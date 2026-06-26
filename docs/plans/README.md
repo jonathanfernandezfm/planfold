@@ -11,13 +11,10 @@ before trusting the "Current state" sections.
 
 > **⚠ Two concurrent planning sessions share this directory.** A **multi-
 > provider / Codex feature batch** was written by a separate session (not the
-> audit below) — its plans are identifiable by slug: `*-newfolder-input-match-
-button`, `*-help-changelog-item-and-webpage-icons`, `*-provider-registry-
-and-codex-runner`, `*-cli-status-detection`, `*-settings-providers-and-
-composer-picker`. **That batch's numbers are in flux** (the other session
-> renumbered them several times during this audit: 010→011→023…); locate those
-> plans by slug, and the audit did NOT vet their internals — confirm details
-> with that session before executing. Plans **040–052** are the **`/improve`
+> audit below) — its plans are **010**, **016**, **023**, **024**, **025**
+> (numbers are now settled; 016 merged as PR #7, the rest are TODO).
+> The audit did NOT vet their internals — confirm details
+> with the plan files before executing. Plans **040–052** are the **`/improve`
 > audit batch** (bugs, security, tests, DX, perf, and two design spikes), all
 > written against commit `c7dd24c` on 2026-06-25 and numbered stably. At audit
 > time the working tree had uncommitted changes (modified `App.tsx`,
@@ -41,37 +38,41 @@ composer-picker`. **That batch's numbers are in flux** (the other session
 | 007  | Workspace header: plan info (status, repo, branch, sources)                                                                                                                                                         | P2       | M           | —               | DONE                                                                                                     |
 | 008  | Full-screen Settings page (left section nav + right content)                                                                                                                                                        | P2       | M           | —               | DONE                                                                                                     |
 | 009  | Help dropdown menu on the nav-rail Help button                                                                                                                                                                      | P3       | S           | 005             | DONE                                                                                                     |
-| —    | _(concurrent feature batch — 5 plans by slug: newfolder-input, help-changelog, provider-registry-and-codex-runner, cli-status-detection, settings-providers-and-composer-picker; numbers in flux — locate by slug)_ | P1–P3    | S–L         | see those plans | TODO                                                                                                     |
+| 010  | New-folder input: match style to "+ New Plan" button                                                                                                                                                                | P3       | S           | —               | TODO                                                                                                     |
+| 016  | Help dropdown: Changelog item + webpage-indicator icons                                                                                                                                                             | P3       | S           | 009             | DONE — PR #7                                                                                             |
+| 023  | Provider registry + Codex runner                                                                                                                                                                                    | P1       | M           | —               | TODO                                                                                                     |
+| 024  | CLI status detection (installed/logged-in IPC)                                                                                                                                                                      | P2       | S           | 023             | TODO                                                                                                     |
+| 025  | Settings: providers section + Composer model picker                                                                                                                                                                 | P2       | M           | 023, 024        | TODO                                                                                                     |
 | 040  | Stop tracking build artifacts and agent worktrees (repo hygiene)                                                                                                                                                    | P2       | S           | —               | DONE — PR #2                                                                                             |
 | 041  | Add characterization tests for the main↔renderer IPC seam                                                                                                                                                           | P2       | M           | —               | DONE — PR #8                                                                                             |
-| 042  | Validate IPC paths and arguments at the trust boundary                                                                                                                                                              | P1       | S           | 041             | TODO (unblocks after 041 merges)                                                                         |
+| 042  | Validate IPC paths and arguments at the trust boundary                                                                                                                                                              | P1       | S           | 041             | TODO                                                                                                     |
 | 043  | Stop the generation done-save from writing into the wrong plan                                                                                                                                                      | P1       | S           | —               | DONE — PR #6                                                                                             |
 | 044  | Recover the UI when a generation fails to start (+ subscription leak)                                                                                                                                               | P1       | S           | —               | DONE — PR #4                                                                                             |
 | 045  | Share settings and theme state via a single store                                                                                                                                                                   | P1       | M           | —               | DONE — PR #5                                                                                             |
-| 046  | Electron lifecycle: null window on close + drain runs on quit                                                                                                                                                       | P2       | S           | 041             | TODO (unblocks after 041 merges)                                                                         |
+| 046  | Electron lifecycle: null window on close + drain runs on quit                                                                                                                                                       | P2       | S           | 041             | DONE — PR #10                                                                                            |
 | 047  | Add a React error boundary                                                                                                                                                                                          | P2       | S           | —               | DONE — PR #3                                                                                             |
 | 048  | Add a README and expand CLAUDE.md                                                                                                                                                                                   | P2       | S           | —               | DONE — PR #1                                                                                             |
 | 049  | Add lint, format, and CI gates                                                                                                                                                                                      | P2       | M           | 040             | DONE — PR #17                                                                                            |
-| 050  | Reduce streaming render cost (memoize rail, debounce writes)                                                                                                                                                        | P3       | M           | 043, 044        | TODO                                                                                                     |
+| 050  | Reduce streaming render cost (memoize rail, debounce writes)                                                                                                                                                        | P3       | M           | 043, 044        | DONE — PR #21                                                                                            |
 | 051  | Design spike — multi-backend agent support                                                                                                                                                                          | P3       | L (spike M) | 041             | DONE — PR #15 (design doc `docs/specs/2026-06-25-multi-backend-agent-design.md`; prototype not included) |
 | 052  | Design spike — seamless app auto-update                                                                                                                                                                             | P3       | L (spike M) | 046             | DONE — PR #18 (design doc `docs/specs/2026-06-25-auto-update-design.md`; build plan separate)            |
-| 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars)                                                                                                                                      | P1       | M           | —               | TODO                                                                                                     |
-| 062  | `SegmentedControl` primitive + migrate Settings theme/effort                                                                                                                                                        | P2       | S-M         | —               | DONE (worktree pending merge)                                                                            |
-| 063  | `SingleSelect` primitive + migrate model/effort/status pickers                                                                                                                                                      | P2       | M           | —               | DONE (branch `advisor/063-single-select`, pending merge)                                                 |
+| 061  | Single source of truth for design tokens (`@theme inline` → `global.css` vars)                                                                                                                                      | P1       | M           | —               | DONE — PR #12                                                                                            |
+| 062  | `SegmentedControl` primitive + migrate Settings theme/effort                                                                                                                                                        | P2       | S-M         | —               | DONE — PR #14                                                                                            |
+| 063  | `SingleSelect` primitive + migrate model/effort/status pickers                                                                                                                                                      | P2       | M           | —               | DONE — PR #13                                                                                            |
 | 064  | Restore keyboard focus-visible on `all:unset` buttons (a11y)                                                                                                                                                        | P2       | S           | —               | DONE — PR #11                                                                                            |
-| 065  | Migrate Composer surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 063        | IN REVIEW — PR #22                                                                                       |
-| 066  | Migrate rail + VaultTree surface to Tailwind                                                                                                                                                                        | P3       | L           | 061             | IN REVIEW — PR #23                                                                                       |
-| 067  | Migrate Settings surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 062        | IN REVIEW — PR #24                                                                                       |
+| 065  | Migrate Composer surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 063        | DONE — PR #22                                                                                            |
+| 066  | Migrate rail + VaultTree surface to Tailwind                                                                                                                                                                        | P3       | L           | 061             | DONE — PR #23                                                                                            |
+| 067  | Migrate Settings surface to Tailwind                                                                                                                                                                                | P3       | M           | 061, 062        | DONE — PR #24                                                                                            |
 | 068  | Replace scattered Unicode glyphs with iconoir icons                                                                                                                                                                 | P3       | S-M         | —               | DONE — PR #16                                                                                            |
 | 070  | Rename plans and folders inline without layout shift                                                                                                                                                                | P2       | S-M         | —               | DONE — PR #19                                                                                            |
-| 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE                                                                                                     |
+| 053  | Separate settings nav groups with dividers; slim nav item buttons                                                                                                                                                   | P3       | S           | —               | DONE — PR #9                                                                                             |
 
 | 069  | Frameless window with native overlay controls (`titleBarStyle: 'hidden'` + `titleBarOverlay`)                                                                                                                       | P2       | M           | -               | DONE — PR #20 |
-| 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | DONE — branch `advisor/071-renderer-block-types` (7 phases; PR pending)                                  |
-| 080  | Dispatch generation through a backend registry (behavior-preserving)                                                                                                                                                 | P2       | S           | —               | TODO                                                                                                     |
-| 081  | Store API keys encrypted via `safeStorage` (main-process only)                                                                                                                                                       | P2       | M           | —               | TODO                                                                                                     |
-| 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | TODO                                                                                                     |
-| 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | TODO                                                                                                     |
+| 071  | Add seven new renderer block types (callout, ref, code diff, criteria, questions, matrix, sequence diagram)                                                                                                          | P3       | L           | —               | DONE — PR #25                                                                                            |
+| 080  | Dispatch generation through a backend registry (behavior-preserving)                                                                                                                                                 | P2       | S           | —               | DONE — PR #27                                                                                                     |
+| 081  | Store API keys encrypted via `safeStorage` (main-process only)                                                                                                                                                       | P2       | M           | —               | DONE — PR #28                                                                                       |
+| 082  | Anthropic API backend (in-process agent loop + bounded tool execution)                                                                                                                                               | P2       | L           | 080, 081        | DONE — PR #29                                                                                                     |
+| 083  | Settings UI — backend picker + Anthropic API-key entry                                                                                                                                                               | P2       | M           | 080, 081, 082   | DONE — PR #30                                                                                                     |
 | 084  | Keyboard shortcuts + Help → "Keyboard shortcuts" dialog (registry-driven) | P3 | M | — | DONE — PR #26 |
 | 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | TODO |
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | TODO |
@@ -83,9 +84,8 @@ Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJE
 041 (test baseline) → 042 (security, depends on 041), and 043, 044, 045 in
 parallel (all independent). Then 040/046/047/048 for hygiene/resilience/docs,
 then 049 (CI). 050 (perf) after 043/044 land. 051/052 are design spikes — pick
-up when product direction is decided. The concurrent feature batch (locate by
-slug — numbers in flux) can proceed independently but see the cross-batch
-overlaps below.
+up when product direction is decided. The concurrent feature batch (plans 010, 023–025; 016 already merged) can
+proceed independently but see the cross-batch overlaps below.
 
 ## Dependency notes
 
@@ -123,23 +123,22 @@ overlaps below.
   "Coming soon" stubs — future plans replace them and will need new IPC +
   keychain for API keys / CLIs.
 
-### Concurrent feature batch — NOT authored by the audit (numbers in flux; locate by slug)
+### Concurrent feature batch — NOT authored by the audit (plans 010, 016, 023, 024, 025)
 
-- **`*-newfolder-input-match-button`** is independent. Renderer visual fix on
+- **010 (`newfolder-input-match-button`)** is independent. Renderer visual fix on
   the New-folder inline input.
-- **`*-help-changelog-item-and-webpage-icons`** requires plan 009. Extends the
-  Help dropdown 009 created: adds a fourth item (Changelog) and trailing
-  webpage-indicator icons. Stays inert.
-- **`*-provider-registry-and-codex-runner`** is independent and is the backend
+- **016 (`help-changelog-item-and-webpage-icons`)** — DONE — PR #7. Required plan
+  009. Extended the Help dropdown with a Changelog item and webpage-indicator icons.
+- **023 (`provider-registry-and-codex-runner`)** is independent and is the backend
   half of multi-provider support: introduces a `Provider` registry in
   `src/shared`, threads `provider` through `GenerateRequest`, refactors the
   runner to dispatch by provider, and adds Codex as a second provider alongside
   Claude.
-- **`*-cli-status-detection`** requires the provider-registry plan — adds IPC
+- **024 (`cli-status-detection`)** requires 023 — adds IPC
   for "is this CLI installed/logged in?".
-- **`*-settings-providers-and-composer-picker`** requires the provider-registry
-  and cli-status plans — the renderer UI: a Providers section in Settings, a
-  Models & generation picker, and a Composer model dropdown across providers.
+- **025 (`settings-providers-and-composer-picker`)** requires 023 and 024 — the
+  renderer UI: a Providers section in Settings, a Models & generation picker, and
+  a Composer model dropdown across providers.
 
 ### Audit batch 040–052 (from the 2026-06-25 `/improve` audit)
 
