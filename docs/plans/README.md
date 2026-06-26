@@ -97,7 +97,7 @@ before trusting the "Current state" sections.
 | 105  | Provider-grouped model picker + transport status panel (remove the Backend dropdown; `[icon] model` grouped by provider; provider cards with CLI/API enable toggles + ready/not-configured state; backend auto-resolved CLI-then-API) | P2 | L | — | DONE — PR #46 |
 | 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | DONE — PR #47 |
 | 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | DONE — PR #45 |
-| 108  | Block the composer only for the plan currently being generated (`Composer busy={isStreaming}` not `generatingPath !== null`) — unblocks plan B / new-plan screen while plan A streams | P2 | S | — | TODO |
+| 108  | Block the composer only for the plan currently being generated (`Composer busy={isStreaming}` not `generatingPath !== null`) — unblocks plan B / new-plan screen while plan A streams | P2 | S | — | DONE — PR #48 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
