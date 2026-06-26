@@ -36,6 +36,11 @@ export interface GenerateRequest {
    * revise/edit.
    */
   commands?: string[]
+  /**
+   * Standing user instructions prepended to the prompt for ALL modes
+   * (create/revise/edit). House style, conventions, etc. Optional.
+   */
+  customInstructions?: string
 }
 
 export interface AgentEventMessage {

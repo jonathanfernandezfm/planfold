@@ -163,6 +163,27 @@ describe('runAgent', () => {
     expect(prompt).toContain('# Existing')
   })
 
+  it('buildPrompt prepends INSTRUCTIONS block in create mode when customInstructions is set', () => {
+    const prompt = buildPrompt({ task: 'plan the feature', customInstructions: 'Always include rollback section' })
+    expect(prompt).toBe('--- INSTRUCTIONS ---\nAlways include rollback section\n--- END INSTRUCTIONS ---\n\nplan the feature')
+  })
+
+  it('buildPrompt prepends INSTRUCTIONS block in revise mode when customInstructions is set', () => {
+    const prompt = buildPrompt({
+      task: 'make it shorter',
+      mode: 'revise',
+      currentPlan: '# Existing',
+      customInstructions: 'Use imperative tone'
+    })
+    expect(prompt).toBe('--- INSTRUCTIONS ---\nUse imperative tone\n--- END INSTRUCTIONS ---\n\nmake it shorter\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n# Existing')
+  })
+
+  it('buildPrompt with blank/whitespace customInstructions produces output identical to omitting the field', () => {
+    const withBlank = buildPrompt({ task: 'do it', customInstructions: '   ' })
+    const withOmitted = buildPrompt({ task: 'do it' })
+    expect(withBlank).toBe(withOmitted)
+  })
+
   it('in edit mode writes EDIT_CONTRACT to the contract file', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)
