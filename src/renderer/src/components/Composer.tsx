@@ -1,9 +1,16 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Effort } from '@shared/agent'
+import type { CommandInfo } from '@shared/ipc'
 import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea, cn } from '@ui'
 import { useSettings } from '../settings/useSettings'
 import { EFFORTS, DEFAULT_MODEL } from '../models'
 import { ModelSelect } from './ModelSelect'
+import {
+  CommandAutocomplete,
+  filterCommands,
+  insertCommand,
+  parseCommandQuery
+} from './CommandAutocomplete'
 
 export interface ComposerConfig {
   task: string
@@ -27,6 +34,28 @@ export const Composer = forwardRef<ComposerHandle, {
   const [contextDirs, setContextDirs] = useState<string[]>([])
   const taRef = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(ref, () => ({ focus: () => taRef.current?.focus() }), [])
+
+  // Autocomplete state
+  const [commands, setCommands] = useState<CommandInfo[]>([])
+  const [caretPos, setCaretPos] = useState(0)
+  const [highlightedIndex, setHighlightedIndex] = useState(0)
+  const [dismissed, setDismissed] = useState(false)
+
+  // Fetch the command list once on mount; never block typing if it fails.
+  useEffect(() => {
+    let cancelled = false
+    window.planfold
+      .listCommands()
+      .then((list) => {
+        if (!cancelled) setCommands(list)
+      })
+      .catch(() => {
+        // keep []
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const { settings } = useSettings()
 
@@ -58,6 +87,38 @@ export const Composer = forwardRef<ComposerHandle, {
     setTask('')
   }
 
+  // Derive the active autocomplete token from the text before the caret.
+  const activeQuery = parseCommandQuery(task.slice(0, caretPos))
+  const filtered = activeQuery ? filterCommands(commands, activeQuery) : []
+  const dropdownVisible = activeQuery !== null && filtered.length > 0 && !dismissed
+
+  // Reset highlight + dismissal whenever the active token changes.
+  useEffect(() => {
+    setHighlightedIndex(0)
+    setDismissed(false)
+  }, [activeQuery])
+
+  const selectCommand = (cmd: CommandInfo): void => {
+    const { text, newCaretPos } = insertCommand(task, caretPos, cmd.name)
+    setTask(text)
+    setCaretPos(newCaretPos)
+    setDismissed(true)
+    setHighlightedIndex(0)
+    requestAnimationFrame(() => {
+      const ta = taRef.current
+      if (ta) {
+        ta.focus()
+        ta.setSelectionRange(newCaretPos, newCaretPos)
+      }
+    })
+  }
+
+  const syncCaret = (): void => {
+    const ta = taRef.current
+    if (!ta) return
+    setCaretPos(ta.selectionStart ?? task.length)
+  }
+
   const placeholder =
     mode === 'create' ? 'Describe the task to plan…' : 'Ask AI to change this plan…'
   const submitLabel = busy ? 'Working…' : mode === 'create' ? 'Generate' : 'Send'
@@ -69,18 +130,63 @@ export const Composer = forwardRef<ComposerHandle, {
         'focus-within:border-focus focus-within:shadow-composer-focus',
         busy && 'opacity-75'
       )}>
-        <Textarea
-          ref={taRef}
-          className="w-full min-h-[24px] max-h-[200px] resize-none border-none bg-transparent px-1.5 py-1 font-ui text-[15px] leading-[1.5] text-ink outline-none"
-          rows={1}
-          placeholder={placeholder}
-          value={task}
-          disabled={busy}
-          onChange={(e) => setTask(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit()
-          }}
-        />
+        <div className="relative">
+          {dropdownVisible && (
+            <CommandAutocomplete
+              commands={filtered}
+              highlightedIndex={highlightedIndex}
+              onSelect={selectCommand}
+              onHighlight={setHighlightedIndex}
+            />
+          )}
+          <Textarea
+            ref={taRef}
+            className="w-full min-h-[24px] max-h-[200px] resize-none border-none bg-transparent px-1.5 py-1 font-ui text-[15px] leading-[1.5] text-ink outline-none"
+            rows={1}
+            placeholder={placeholder}
+            value={task}
+            disabled={busy}
+            onChange={(e) => {
+              setTask(e.target.value)
+              // Use the value length as the caret fallback: jsdom's selectionStart
+              // is unreliable after programmatic fireEvent.change and real typing
+              // happens at the end of the string in typical use.
+              setCaretPos(e.target.selectionStart || e.target.value.length)
+            }}
+            onKeyUp={syncCaret}
+            onClick={syncCaret}
+            onKeyDown={(e) => {
+              // Cmd/Ctrl+Enter always submits, even with the dropdown open.
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                submit()
+                return
+              }
+              if (dropdownVisible) {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  setHighlightedIndex((i) => (i + 1) % filtered.length)
+                  return
+                }
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault()
+                  setHighlightedIndex((i) => (i - 1 + filtered.length) % filtered.length)
+                  return
+                }
+                if (e.key === 'Enter' || e.key === 'Tab') {
+                  e.preventDefault()
+                  const cmd = filtered[highlightedIndex] ?? filtered[0]
+                  if (cmd) selectCommand(cmd)
+                  return
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setDismissed(true)
+                  return
+                }
+              }
+            }}
+          />
+        </div>
         <div className="flex items-center gap-2">
           <div className="flex flex-1 flex-wrap items-center gap-1.5">
             <ModelSelect value={model} onValueChange={setModel} ariaLabel="Model" />
