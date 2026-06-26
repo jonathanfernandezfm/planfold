@@ -13,7 +13,7 @@ import {
 } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
-import { MODELS, EFFORTS } from '../../models'
+import { MODELS, EFFORTS, BACKENDS } from '../../models'
 import type { Effort } from '@shared/agent'
 import { Button, SingleSelect, cn } from '@ui'
 
@@ -67,8 +67,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       {
         id: 'developer',
         label: 'Developer',
-        icon: <Code width={16} height={16} aria-hidden />,
-        stub: true
+        icon: <Code width={16} height={16} aria-hidden />
       },
       {
         id: 'integrations',
@@ -169,6 +168,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             {section === 'appearance' && <AppearanceSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
+            {section === 'developer' && <DeveloperSection />}
             {isStub(section) && <StubSection id={section} />}
           </div>
         </main>
@@ -178,7 +178,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
 }
 
 function isStub(id: SectionId): boolean {
-  return id === 'developer' || id === 'integrations' || id === 'account' || id === 'experimentals'
+  return id === 'integrations' || id === 'account' || id === 'experimentals'
 }
 
 function GeneralSection({
@@ -261,6 +261,22 @@ function ModelsSection(): JSX.Element {
       <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
         Defaults used when starting a new plan or asking the AI to revise.
       </p>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Backend</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Where plans are generated. "Claude CLI" uses your local <code>claude</code>; "Anthropic API" uses your API key (set it in Developer).
+          </div>
+        </div>
+        <div className="shrink-0">
+          <SingleSelect
+            ariaLabel="Backend"
+            value={settings.defaultBackendId}
+            onValueChange={(v) => update({ defaultBackendId: v })}
+            options={BACKENDS.map((b) => ({ value: b.id, label: b.label }))}
+          />
+        </div>
+      </div>
       <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
         <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-medium text-ink">Default model</div>
@@ -349,15 +365,76 @@ function ContextSection(): JSX.Element {
   )
 }
 
+function DeveloperSection(): JSX.Element {
+  const [hasKey, setHasKey] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    window.planfold.hasApiKey('anthropic').then(setHasKey)
+  }, [])
+
+  const save = async (): Promise<void> => {
+    const value = draft.trim()
+    if (!value) return
+    setBusy(true)
+    setError(null)
+    try {
+      await window.planfold.setApiKey('anthropic', value)
+      setHasKey(true)
+      setDraft('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not store the key')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async (): Promise<void> => {
+    setBusy(true)
+    await window.planfold.deleteApiKey('anthropic')
+    setHasKey(false)
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Developer</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Advanced agent configuration.</p>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Anthropic API key</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Used by the "Anthropic API" backend. Stored encrypted by your OS; it is never saved in app settings or sent back to this window.
+            {hasKey && <strong> A key is configured.</strong>}
+            {error && <span role="alert"> {error}</span>}
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <input
+            type="password"
+            aria-label="Anthropic API key"
+            placeholder={hasKey ? 'Replace stored key…' : 'sk-ant-…'}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            className="rounded-[9px] border border-line bg-[var(--code-bg)] px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          />
+          <Button variant="ghost" size="sm" onClick={save} disabled={busy || !draft.trim()}>
+            Save
+          </Button>
+          {hasKey && (
+            <Button variant="ghost" size="sm" onClick={remove} disabled={busy}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
 const STUB_COPY: Record<string, { title: string; planned: string[] }> = {
-  developer: {
-    title: 'Developer',
-    planned: [
-      'Developer mode toggle',
-      'Branch & repository selection',
-      'Advanced agent configuration'
-    ]
-  },
   integrations: {
     title: 'Integrations',
     planned: ['ADO / Confluence / Jira', 'Knowledge bases', 'External source attach']
