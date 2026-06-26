@@ -34,9 +34,9 @@ export function AskAiPopover({
   return (
     <Popover open={isOpen} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent side={side} align={align} className="askai-pop">
+      <PopoverContent side={side} align={align} className="min-w-[280px] gap-2 p-2.5">
         <Textarea
-          className="askai-input"
+          className="w-full resize-none border border-line bg-white px-[9px] py-[7px] font-ui text-[13px] leading-[1.4] outline-none rounded-lg focus:border-focus focus:shadow-[0_0_0_3px_rgba(91,83,224,0.1)]"
           autoFocus
           rows={2}
           placeholder="Ask AI to change this…"
@@ -46,14 +46,14 @@ export function AskAiPopover({
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit(text)
           }}
         />
-        <div className="askai-presets">
+        <div className="flex flex-wrap gap-1">
           {PRESETS.map((p) => (
             <Button key={p} type="button" variant="ghost" size="sm" onClick={() => submit(p)}>
               {p}
             </Button>
           ))}
         </div>
-        <div className="askai-actions">
+        <div className="flex justify-end">
           <Button type="button" size="sm" disabled={!text.trim()} onClick={() => submit(text)}>
             Send
           </Button>

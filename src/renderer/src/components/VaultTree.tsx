@@ -213,7 +213,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
           <div
             data-testid="plan-row"
             className={cn(
-              'group relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] text-ink transition-colors duration-100 hover:bg-[var(--hover-bg)]',
+              'group relative flex w-full items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] text-ink transition-colors duration-100 hover:bg-hover',
               e.path === selectedPath && 'bg-accent-soft'
             )}
             draggable={!renamingThis}
@@ -231,7 +231,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                   aria-hidden
                 />
                 <AutoFocusInput
-                  className="rename-inline"
+                  className="w-auto min-w-0 flex-1 rounded-[5px] border border-transparent bg-transparent px-1 py-0 font-ui text-[13px] text-ink focus:border-accent focus:bg-card focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   value={renameText}
                   onChange={(ev) => setRenameText(ev.target.value)}
                   onBlur={commitRename}
@@ -310,11 +310,11 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                   onClick={() => setStatusAction(s.value)}
                   onSelect={() => setStatusAction(s.value)}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="flex items-center gap-2">
                     <span className={'rstat ' + s.value} aria-hidden />
                     {s.label}
                     {e.status === s.value && (
-                      <Check width={12} height={12} aria-hidden style={{ opacity: 0.6 }} />
+                      <Check width={12} height={12} aria-hidden className="opacity-60" />
                     )}
                   </span>
                 </ContextMenuItem>
@@ -360,7 +360,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             <Collapsible open={!isCollapsed} onOpenChange={() => toggle(node.path)}>
               <div
                 data-testid="folder-row"
-                className="group relative flex w-full cursor-default items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] font-semibold text-ink transition-colors duration-100 hover:bg-[var(--hover-bg)]"
+                className="group relative flex w-full cursor-default items-center gap-[7px] rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-ui text-[13px] font-semibold text-ink transition-colors duration-100 hover:bg-hover"
                 onDragOver={allowDrop}
                 onDrop={dropTo(node.path)}
               >
@@ -381,7 +381,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                       aria-hidden
                     />
                     <AutoFocusInput
-                      className="rename-inline"
+                      className="w-auto min-w-0 flex-1 rounded-[5px] border border-transparent bg-transparent px-1 py-0 font-ui text-[13px] text-ink focus:border-accent focus:bg-card"
                       value={renameText}
                       onChange={(ev) => setRenameText(ev.target.value)}
                       onBlur={commitRename}
@@ -425,12 +425,12 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                 </span>
               </div>
               {(hasContent || newSubfolder === node.path) && (
-                <CollapsibleContent className="children relative ml-[15px] mt-0 overflow-hidden border-l border-line pl-[9px]">
+                <CollapsibleContent className="children relative ml-[15px] mt-0 overflow-hidden border-l border-line pl-[9px] data-[state=closed]:animate-tree-collapse data-[state=open]:animate-tree-expand">
                   {node.entries.map(renderRow)}
                   {node.children.map(renderFolder)}
                   {newSubfolder === node.path && (
                     <AutoFocusInput
-                      className="rename-input"
+                      className="focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       placeholder="Subfolder name"
                       value={newSubfolderText}
                       onChange={(e) => setNewSubfolderText(e.target.value)}
@@ -485,7 +485,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
 
       {newFolder ? (
         <AutoFocusInput
-          className="newfolder-input mb-0 ml-2 mr-2 mt-2.5 max-w-[calc(100%-16px)] text-xs"
+          className="mb-0 ml-2 mr-2 mt-2.5 max-w-[calc(100%-16px)] text-xs focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           size={14}
           placeholder="Folder name"
           value={newFolderText}
@@ -500,7 +500,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
         <Button
           type="button"
           variant="ghost"
-          className="newfolder mx-2 mt-2.5 flex items-center gap-1.5 rounded-[7px] border-none bg-transparent px-2 py-[5px] text-left font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+          className="mx-2 mt-2.5 flex items-center gap-1.5 rounded-[7px] border-none bg-transparent px-2 py-[5px] text-left font-ui text-xs text-ink-soft hover:bg-hover hover:text-ink focus-visible:rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-label="New folder"
           onClick={() => setNewFolder(true)}
         >

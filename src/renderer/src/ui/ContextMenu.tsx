@@ -13,7 +13,7 @@ export function ContextMenuSubTrigger({
   return (
     <RC.SubTrigger
       className={cn(
-        'flex cursor-pointer select-none items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[var(--hover-bg)] data-[state=open]:bg-[var(--hover-bg)]',
+        'flex cursor-pointer select-none items-center justify-between rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-hover data-[state=open]:bg-hover',
         className
       )}
       {...props}
@@ -34,7 +34,7 @@ export function ContextMenuContent({
     <RC.Portal>
       <RC.Content
         className={cn(
-          'z-40 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-popover)]',
+          'z-40 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-popover',
           className
         )}
         {...props}
@@ -55,8 +55,8 @@ export function ContextMenuItem({
   return (
     <RC.Item
       className={cn(
-        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-[var(--hover-bg)]',
-        danger && 'text-[var(--danger-text)]',
+        'cursor-pointer select-none rounded-lg px-2.5 py-1.5 text-[12.5px] text-ink outline-none data-[highlighted]:bg-hover',
+        danger && 'text-danger',
         className
       )}
       {...props}
@@ -79,7 +79,7 @@ export function ContextMenuSubPanel({
     <RC.Portal>
       <RC.SubContent
         className={cn(
-          'z-50 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-[var(--shadow-popover)]',
+          'z-50 flex min-w-[160px] flex-col gap-0.5 rounded-xl border border-line bg-card p-1.5 shadow-popover',
           className
         )}
         {...props}

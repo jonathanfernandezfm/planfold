@@ -64,8 +64,8 @@ export const Composer = forwardRef<ComposerHandle, {
   return (
     <div className="sticky bottom-0 w-full bg-[linear-gradient(180deg,var(--paper-transparent),var(--paper)_34%)] px-7 pb-[18px] pt-[14px]">
       <div className={cn(
-        'flex flex-col gap-2 rounded-2xl border border-line bg-card px-3 pb-2.5 pt-3 shadow-[var(--shadow-composer)] transition-shadow duration-150',
-        'focus-within:border-[var(--focus-border)] focus-within:shadow-[var(--shadow-composer-focus)]',
+        'flex flex-col gap-2 rounded-2xl border border-line bg-card px-3 pb-2.5 pt-3 shadow-composer transition-shadow duration-150',
+        'focus-within:border-focus focus-within:shadow-composer-focus',
         busy && 'opacity-75'
       )}>
         <Textarea
@@ -100,7 +100,7 @@ export const Composer = forwardRef<ComposerHandle, {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="bg-[var(--rail-bg)] gap-1.5 px-[11px] py-[5px] font-ui text-xs text-ink-soft hover:bg-[var(--hover-bg)] hover:text-ink"
+                  className="gap-1.5 bg-rail px-[11px] py-[5px] font-ui text-xs text-ink-soft hover:bg-hover hover:text-ink"
                 >
                   + Context{contextDirs.length ? ` (${contextDirs.length})` : ''}
                 </Button>

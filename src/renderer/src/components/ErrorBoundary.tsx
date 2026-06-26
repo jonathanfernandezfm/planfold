@@ -23,7 +23,10 @@ export class ErrorBoundary extends Component<Props, State> {
   render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="empty" role="alert">
+        <div
+          className="flex min-h-0 flex-1 items-center justify-center text-ink-soft"
+          role="alert"
+        >
           <p>Something went wrong rendering this view.</p>
           <Button variant="ghost" onClick={() => window.location.reload()}>
             Reload
