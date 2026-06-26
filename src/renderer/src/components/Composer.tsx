@@ -2,7 +2,8 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { Effort } from '@shared/agent'
 import { Button, SingleSelect, Popover, PopoverTrigger, PopoverContent, Textarea, cn } from '@ui'
 import { useSettings } from '../settings/useSettings'
-import { MODELS, EFFORTS, DEFAULT_MODEL } from '../models'
+import { EFFORTS, DEFAULT_MODEL } from '../models'
+import { ModelSelect } from './ModelSelect'
 
 export interface ComposerConfig {
   task: string
@@ -82,12 +83,7 @@ export const Composer = forwardRef<ComposerHandle, {
         />
         <div className="flex items-center gap-2">
           <div className="flex flex-1 flex-wrap items-center gap-1.5">
-            <SingleSelect
-              ariaLabel="Model"
-              value={model}
-              onValueChange={setModel}
-              options={MODELS.map((m) => ({ value: m.id, label: m.label }))}
-            />
+            <ModelSelect value={model} onValueChange={setModel} ariaLabel="Model" />
             <SingleSelect
               ariaLabel="Thinking effort"
               value={effort}

@@ -36,3 +36,13 @@ export interface AgentEventMessage {
   runId: string
   event: AgentEvent
 }
+
+/** Readiness of one agent backend, surfaced to the renderer for the provider panel. */
+export interface BackendStatus {
+  /** Stable backend id this describes, e.g. 'claude-cli'. */
+  id: string
+  /** True if the backend is usable right now (CLI on PATH, or API key present). */
+  ready: boolean
+  /** Short human-readable reason, e.g. "Installed", "`claude` not found on PATH", "API key set". */
+  detail: string
+}

@@ -35,7 +35,8 @@ import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
 import { useSettings } from './settings/useSettings'
-import { DEFAULT_MODEL } from './models'
+import { DEFAULT_MODEL, pickBackendId } from './models'
+import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
 import { cn } from './ui/lib/cn'
@@ -97,6 +98,11 @@ export default function App(): JSX.Element {
   const gen = useGeneration()
   const { cancel: genCancel } = gen
   const { theme, setTheme } = useTheme()
+  const { statuses, refresh: refreshStatuses } = useBackendStatus()
+
+  useEffect(() => {
+    void refreshStatuses()
+  }, [refreshStatuses])
 
   useEffect(() => {
     window.planfold.setWindowControlsTheme(theme)
@@ -251,6 +257,9 @@ export default function App(): JSX.Element {
     [scheduleWrite]
   )
 
+  const backendFor = (model: string): string =>
+    pickBackendId(model, settings.providers, statuses)
+
   const startEdit = async (
     instruction: string,
     scope: 'document' | 'section' | 'selection',
@@ -269,7 +278,7 @@ export default function App(): JSX.Element {
       model,
       effort,
       contextDirs,
-      backendId: settings.defaultBackendId
+      backendId: backendFor(model)
     }
     setStreamModel(model)
     setReviseFallback(base)
@@ -286,7 +295,7 @@ export default function App(): JSX.Element {
         model,
         effort,
         contextDirs,
-        backendId: settings.defaultBackendId
+        backendId: backendFor(model)
       })
     } catch {
       pendingEditRef.current = null
@@ -314,7 +323,7 @@ export default function App(): JSX.Element {
           model: config.model,
           effort: config.effort,
           contextDirs,
-          backendId: settings.defaultBackendId
+          backendId: backendFor(config.model)
         })
       } catch {
         setGeneratingPath(null)

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Composer } from './Composer'
 import type { PlanfoldApi } from '@shared/ipc'
 
+
 beforeEach(() => {
   localStorage.clear()
   ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold = {
@@ -67,5 +68,16 @@ describe('Composer', () => {
     fireEvent.change(input, { target: { value: 'keyboard test' } })
     fireEvent.keyDown(input, { ctrlKey: true, key: 'Enter' })
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ task: 'keyboard test' }))
+  })
+
+  it('selects a Codex model from the grouped dropdown', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Composer mode="create" onSubmit={onSubmit} />)
+    await user.click(screen.getByRole('button', { name: /Opus 4\.8/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /GPT-5 Codex/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), { target: { value: 'x' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
+    expect(onSubmit.mock.calls[0][0].model).toBe('gpt-5-codex')
   })
 })

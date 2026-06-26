@@ -1,22 +1,27 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
-import { DEFAULT_MODEL, DEFAULT_EFFORT, DEFAULT_BACKEND_ID } from '../models'
+import { DEFAULT_MODEL, DEFAULT_EFFORT, type TransportEnable } from '../models'
 
 export interface Settings {
   defaultModel: string
   defaultEffort: Effort
   defaultContextDirs: string[]
-  defaultBackendId: string
+  providers: TransportEnable
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
 const LEGACY_KEY = 'planfold.genDefaults'
 
+const DEFAULT_PROVIDERS: TransportEnable = {
+  claude: { cli: true, api: true },
+  codex: { cli: true, api: true }
+}
+
 export const DEFAULT_SETTINGS: Settings = {
   defaultModel: DEFAULT_MODEL,
   defaultEffort: DEFAULT_EFFORT,
   defaultContextDirs: [],
-  defaultBackendId: DEFAULT_BACKEND_ID
+  providers: DEFAULT_PROVIDERS
 }
 
 function readLegacy(): Partial<Settings> {
@@ -36,13 +41,31 @@ function readLegacy(): Partial<Settings> {
   }
 }
 
-function loadSettings(): Settings {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY)
-    if (raw) return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) }
-  } catch {
-    /* fall through to legacy */
+/** Deep-merge providers so a stored payload missing some transports upgrades. */
+function mergeSettings(stored: Partial<Settings>): Settings {
+  const sp = stored.providers
+  return {
+    defaultModel: stored.defaultModel ?? DEFAULT_MODEL,
+    defaultEffort: stored.defaultEffort ?? DEFAULT_EFFORT,
+    defaultContextDirs: stored.defaultContextDirs ?? [],
+    providers: {
+      claude: { cli: sp?.claude?.cli ?? true, api: sp?.claude?.api ?? true },
+      codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true }
+    }
   }
+}
+
+function loadSettings(): Settings {
+  const fromStore = (): Partial<Settings> | null => {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY)
+      return raw ? (JSON.parse(raw) as Partial<Settings>) : null
+    } catch {
+      return null
+    }
+  }
+  const stored = fromStore()
+  if (stored) return mergeSettings(stored)
   return { ...DEFAULT_SETTINGS, ...readLegacy() }
 }
 

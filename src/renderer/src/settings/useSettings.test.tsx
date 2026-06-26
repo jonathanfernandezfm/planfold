@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { useSettings, SETTINGS_KEY, DEFAULT_SETTINGS, _resetSettingsStore } from './useSettings'
 
+
 beforeEach(() => {
   localStorage.clear()
   _resetSettingsStore()
@@ -34,7 +35,7 @@ describe('useSettings', () => {
       defaultModel: 'claude-haiku-4-5-20251001',
       defaultEffort: 'high',
       defaultContextDirs: ['/r'],
-      defaultBackendId: 'claude-cli'
+      providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } }
     })
   })
 
@@ -74,5 +75,33 @@ describe('useSettings cross-instance sync', () => {
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
       defaultContextDirs: ['/foo']
     })
+  })
+})
+
+describe('useSettings transport toggles + upgrade', () => {
+  it('persists a provider transport toggle', () => {
+    const { result } = renderHook(() => useSettings())
+    act(() =>
+      result.current.update({
+        providers: { claude: { cli: false, api: true }, codex: { cli: true, api: true } }
+      })
+    )
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
+      providers: { claude: { cli: false } }
+    })
+  })
+
+  it('upgrades an old payload (with defaultBackendId, no providers) to default transports', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ defaultModel: 'claude-sonnet-4-6', defaultBackendId: 'anthropic-api' })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.providers).toEqual({
+      claude: { cli: true, api: true },
+      codex: { cli: true, api: true }
+    })
+    expect((result.current.settings as unknown as Record<string, unknown>).defaultBackendId).toBeUndefined()
   })
 })
