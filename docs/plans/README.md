@@ -91,6 +91,10 @@ before trusting the "Current state" sections.
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
 | 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | DONE — PR #40; also patched the 4th backend `codex-api-backend.ts` (plan 085, shipped after 100 was written) per Step 5's note |
+| 101  | Show an animated "working" star on the nav-tree row of the plan being drafted/edited (wires `App.generatingPath` into `VaultTree`) | P3 | S | — | TODO |
+| 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | TODO |
+| 103  | Live markdown editing in prose blocks — replace the contentEditable+ReactMarkdown+turndown editor with Tiptap (`# `+Space → H1 as you type, inline formatting, real undo/IME; tables render+round-trip but stay read-only) | P2 | M | — | DONE — PR #44 |
+| 104  | Capture only the agent's final deliverable via a delivery fence (contract protocol + streaming classifier at the IPC seam; commentary → thinking, fenced block → the saved plan) | P2 | M | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -277,6 +281,15 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
   memoized). Note: the concurrent feature batch also has a `069-frameless-
   native-titlebar` plan (not in this table) — 070's slug is `inline-rename-no-
   layout-shift`; locate by slug to avoid confusion.
+- **102 (scrollbar-gutter, no scroll layout shift)** is an independent renderer-
+  only CSS fix (S, P3), written against `1b22dc2`. Adds `scrollbar-gutter`
+  Tailwind arbitrary-property utilities to four native scroll containers
+  (`App.tsx` workspace + rail, `SettingsView.tsx` content pane + nav) so the
+  classic scrollbar on Windows/Linux stops shifting centered/left-aligned content
+  when it appears. No `global.css`/token changes, no logic changes — className
+  additions only. No-op on macOS overlay scrollbars. Unrelated to 070/093's
+  layout-shift fixes (those were inline-rename and edit-mode flips); this is the
+  scrollbar-gutter axis specifically.
 
 ### Plan-format / vault correctness batch 090–092 (from the 2026-06-26 `/improve` audit)
 
@@ -356,6 +369,68 @@ thread.
 - **Deferred out of 100** (do not scope-creep): live in-place streaming of the
   changed section; a tool-call edit protocol on the API backends; stable block
   IDs in the plan format.
+
+### Prose editing batch 103 (from the 2026-06-26 `/improve plan` run)
+
+- **103 is independent** (P2, M). Replaces the prose-block editor
+  (`ProseEditable.tsx`) — a raw `contentEditable` with `ReactMarkdown` rendered
+  into it and `turndown` scraping `innerHTML`→markdown on blur — with a
+  **Tiptap** (`useEditor`/`EditorContent`) instance per prose block. Goal:
+  markdown shortcuts fire **as you type** (`# `+Space → H1, `* `/`- ` → bullet,
+  `> ` → quote, `**x**` → bold, `` `x` `` → code, …), plus real undo/redo and
+  correct IME/caret. Retires the `turndown` + `@types/turndown` deps; keeps
+  `react-markdown`/`remark-gfm` (still used by the read-only `Prose.tsx` and
+  `CalloutBlock.tsx`).
+- **Public contract preserved**: `ProseEditable` keeps `{ markdown: string;
+  onEdit: (md: string) => void }`, so `PlanDocument.tsx`, `App.tsx`, and the
+  whole `src/shared/plan-format/` layer (which treats prose as an opaque
+  markdown string) are **untouched**. Persistence stays commit-on-blur →
+  debounced write; only the in-editor *render* becomes live.
+- **No new `global.css`**: Tiptap emits the same semantic HTML as
+  `react-markdown`, so the existing `.prose h1/h2/p/li/code` descendant rules
+  style it for free. The plan satisfies the `.block-shell > .prose` and
+  `.editable-inline` contracts purely by class placement (`prose` on the
+  wrapper, `editable-inline` via `editorProps.attributes.class`).
+- **Tables explicitly out of scope for editing** (decided with the maintainer):
+  the table extensions are loaded only so GFM tables **render and round-trip**
+  inside a prose block (editing nearby text must not destroy them). No
+  table-editing UI is built; a strict-read-only or full-grid-editor follow-up
+  is noted in 103's maintenance notes.
+- **Load-bearing risk** (called out as a STOP condition): the whole point is
+  dropping `turndown`'s lossy HTML scraping, so a Tiptap markdown bridge that
+  **losslessly round-trips headings, lists, inline marks, and tables** is
+  required (`tiptap-markdown` is the primary pick; fall back to the
+  current-major alternative if incompatible). If none works, the executor
+  stops and reports rather than hand-rolling a serializer.
+- **Relates to the deferred UI-audit note**: the 2026-06-25 UI audit recorded
+  "`ProseEditable` contentEditable fragility … Revisit if block editing
+  expands." 103 is that revisit; supersede that rejection note when 103 lands.
+
+### Agent-output capture batch 104 (from the 2026-06-26 `/improve plan` run)
+
+- **104 is independent** (P2, M, MED risk). Today all four backends stream the
+  agent's **entire** assistant text as `text` → `AgentEvent`s, which the renderer
+  concatenates into `raw` and saves as the plan — so the agent's exploration
+  narration ("Let me explore the DB…") pollutes the saved plan. 104 adds a
+  **delivery-fence protocol** to the three contracts (`outputProtocolSpec()`:
+  wrap the final deliverable in `<<<PLANFOLD_PLAN>>>`…`<<<END_PLANFOLD_PLAN>>>`)
+  and a **streaming classifier** (`src/main/agent/plan-extractor.ts`) at the
+  single IPC chokepoint (`index.ts:126-135`) that routes pre-fence text →
+  `thinking` (behind the existing "Thinking" collapsible), inside-fence text →
+  `text` (the captured plan), post-fence text → discarded. The plan still
+  streams live inside the fence; a no-fence run falls back to today's behavior
+  (flush buffer as `text`).
+- **No renderer / backend / shared-type change** — the classifier is layered
+  above all backends at `index.ts`. `useGeneration.ts`, `App.tsx`'s done-save
+  and edit-mode `resolveEdit`, and `InlineActivity.tsx` are untouched (they
+  already consume `text`/`thinking` correctly). Backend unit tests bypass
+  `index.ts` and are unaffected.
+- **Friendly with 100** (targeted edits, DONE): 104 keeps `raw` populated with
+  only fenced edit blocks, so `resolveEdit` receives cleaner input. No
+  coordination required. The "tool-call edit protocol" deferred out of 100
+  overlaps with 104's deferred `deliver_plan`-tool alternative — 104 chose a
+  text-level fence specifically because the CLI backends can't register custom
+  tools; revisit both together if the CLI backends ever gain tool support.
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 

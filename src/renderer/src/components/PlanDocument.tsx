@@ -106,7 +106,7 @@ export function PlanDocument({
 
   return (
     <>
-      <article className="doc w-full max-w-[720px] px-7 pb-[120px] pt-[46px]" ref={docRef}>
+      <article className="doc w-full max-w-[860px] px-7 pb-[120px] pt-[46px]" ref={docRef}>
         {doc.blocks.map((block, i) => {
           const inner = ((): JSX.Element => {
             switch (block.kind) {
