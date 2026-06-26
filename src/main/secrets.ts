@@ -67,3 +67,6 @@ export async function getSecret(id: string): Promise<string | null> {
 
 /** Convenience alias used by the Anthropic backend (Plan 082). */
 export const ANTHROPIC_KEY_ID = 'anthropic'
+
+/** Convenience alias used by the Codex API backend (Plan 085). */
+export const OPENAI_KEY_ID = 'openai'
