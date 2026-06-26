@@ -5,6 +5,7 @@ import { VaultTree } from './components/VaultTree'
 import { PlanDocument } from './components/PlanDocument'
 import { Composer, type ComposerConfig, type ComposerHandle } from './components/Composer'
 import { StreamingPlanView } from './components/StreamingPlanView'
+import { RunStatusBar } from './components/RunStatusBar'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { TitleBar } from './components/TitleBar'
 import { useGeneration } from './streaming/useGeneration'
@@ -67,6 +68,7 @@ export default function App(): JSX.Element {
   const [raw, setRaw] = useState('')
   const [generatingPath, setGeneratingPath] = useState<string | null>(null)
   const [reviseFallback, setReviseFallback] = useState('')
+  const [genMode, setGenMode] = useState<'create' | 'revise'>('create')
   const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
@@ -198,6 +200,7 @@ export default function App(): JSX.Element {
     if (selectedPath) {
       setReviseFallback(raw)
       setGeneratingPath(selectedPath)
+      setGenMode('revise')
       try {
         await gen.start({
           task: config.task,
@@ -218,6 +221,7 @@ export default function App(): JSX.Element {
       setSelectedPath(path)
       setReviseFallback('')
       setGeneratingPath(path)
+      setGenMode('create')
       try {
         await gen.start({
           task: config.task,
@@ -251,6 +255,7 @@ export default function App(): JSX.Element {
     setStreamModel(settings.defaultModel)
     setReviseFallback(raw)
     setGeneratingPath(selectedPath)
+    setGenMode('revise')
     try {
       await gen.start({
         task: buildScopedTask(trimmed, focus),
@@ -510,8 +515,6 @@ export default function App(): JSX.Element {
               activities={gen.activities}
               thinking={gen.thinking}
               status={gen.status}
-              model={`${streamModel} · local`}
-              onCancel={stopGeneration}
             />
           ) : selectedPath ? (
             <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
@@ -519,6 +522,14 @@ export default function App(): JSX.Element {
             <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>
           )}
         </div>
+        {isStreaming && (
+          <RunStatusBar
+            status={gen.status}
+            mode={genMode}
+            model={`${streamModel} · local`}
+            onCancel={stopGeneration}
+          />
+        )}
         <Composer ref={composerRef} mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
