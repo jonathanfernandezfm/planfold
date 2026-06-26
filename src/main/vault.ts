@@ -42,10 +42,15 @@ export async function listPlans(vaultDir: string): Promise<VaultEntry[]> {
   return entries.sort((a, b) => a.relPath.localeCompare(b.relPath))
 }
 
-export function assertInsideVault(vaultDir: string, filePath: string): void {
-  const resolved = resolve(filePath)
-  const base = resolve(vaultDir)
-  if (!resolved.startsWith(base + sep) && resolved !== base) {
+export async function assertInsideVault(vaultDir: string, filePath: string): Promise<void> {
+  const baseReal = await fs.realpath(resolve(vaultDir))
+  let fileReal: string
+  try {
+    fileReal = await fs.realpath(resolve(filePath))
+  } catch {
+    fileReal = resolve(filePath)
+  }
+  if (!fileReal.startsWith(baseReal + sep) && fileReal !== baseReal) {
     throw new Error(`Path "${filePath}" is outside vault "${vaultDir}"`)
   }
 }
@@ -119,9 +124,9 @@ export async function movePlan(
   filePath: string,
   folder: string
 ): Promise<string> {
-  assertInsideVault(vaultDir, filePath)
+  await assertInsideVault(vaultDir, filePath)
   const destDir = folder ? join(vaultDir, folder) : vaultDir
-  assertInsideVault(vaultDir, destDir)
+  await assertInsideVault(vaultDir, destDir)
   await fs.mkdir(destDir, { recursive: true })
   let dest = join(destDir, basename(filePath))
   if (resolve(dest) === resolve(filePath)) return filePath
@@ -135,7 +140,7 @@ export async function renamePlan(
   filePath: string,
   title: string
 ): Promise<string> {
-  assertInsideVault(vaultDir, filePath)
+  await assertInsideVault(vaultDir, filePath)
   const raw = await fs.readFile(filePath, 'utf8')
   const updated = setH1(raw, title)
   let dest = join(dirname(filePath), `${slugify(title)}.md`)
@@ -146,13 +151,13 @@ export async function renamePlan(
 }
 
 export async function deletePlan(vaultDir: string, filePath: string): Promise<void> {
-  assertInsideVault(vaultDir, filePath)
+  await assertInsideVault(vaultDir, filePath)
   await fs.rm(filePath)
 }
 
 export async function createFolder(vaultDir: string, folder: string): Promise<void> {
   const dir = join(vaultDir, folder)
-  assertInsideVault(vaultDir, dir)
+  await assertInsideVault(vaultDir, dir)
   await fs.mkdir(dir, { recursive: true })
 }
 
@@ -180,14 +185,14 @@ export async function renameFolder(
 ): Promise<void> {
   const src = join(vaultDir, folder)
   const dest = join(dirname(src), newLeafName)
-  assertInsideVault(vaultDir, src)
-  assertInsideVault(vaultDir, dest)
+  await assertInsideVault(vaultDir, src)
+  await assertInsideVault(vaultDir, dest)
   await fs.rename(src, dest)
 }
 
 export async function deleteFolder(vaultDir: string, folder: string): Promise<void> {
   const target = join(vaultDir, folder)
-  assertInsideVault(vaultDir, target)
+  await assertInsideVault(vaultDir, target)
   if (resolve(target) === resolve(vaultDir)) throw new Error('Refusing to delete the vault root')
   await fs.rm(target, { recursive: true, force: true })
 }

@@ -1,5 +1,5 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
-import { join } from 'path'
+import { join, isAbsolute } from 'path'
 import { IPC } from '../shared/ipc'
 import {
   listPlans,
@@ -90,18 +90,39 @@ export function registerIpc(): void {
     return dir ? listPlans(dir) : []
   })
 
-  ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
+  function assertString(v: unknown): asserts v is string {
+    if (typeof v !== 'string' || v.length === 0) throw new Error('Invalid argument')
+  }
+
+  const requireVault = async (): Promise<string> => {
     const dir = await readVaultDir(configPath())
-    if (dir) assertInsideVault(dir, path)
+    if (!dir) throw new Error('No vault selected')
+    return dir
+  }
+
+  ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
+    assertString(path)
+    const dir = await requireVault()
+    await assertInsideVault(dir, path)
     return readPlan(path)
   })
   ipcMain.handle(IPC.writePlan, async (_event, path: string, raw: string) => {
-    const dir = await readVaultDir(configPath())
-    if (dir) assertInsideVault(dir, path)
+    assertString(path)
+    assertString(raw)
+    const dir = await requireVault()
+    await assertInsideVault(dir, path)
     return writePlan(path, raw)
   })
 
   ipcMain.handle(IPC.startGeneration, async (_event, req: GenerateRequest) => {
+    assertString(req?.task)
+    if (req.model != null) assertString(req.model)
+    if (req.effort != null) assertString(req.effort)
+    const dirs: string[] = Array.isArray(req.contextDirs) ? req.contextDirs : []
+    for (const d of dirs) {
+      assertString(d)
+      if (!isAbsolute(d)) throw new Error('contextDirs must be absolute')
+    }
     const backend = getBackend(req.backendId ?? DEFAULT_BACKEND_ID)
     const runId = `run-${++runCounter}`
     const handle = backend.start(req, (event) => {
@@ -123,7 +144,7 @@ export function registerIpc(): void {
     const dir = await readVaultDir(configPath())
     if (!dir) throw new Error('No vault selected')
     const path = await uniquePlanPath(dir, title)
-    assertInsideVault(dir, path)
+    await assertInsideVault(dir, path)
     await writePlan(path, raw)
     return path
   })
@@ -133,12 +154,6 @@ export function registerIpc(): void {
     const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   })
-
-  const requireVault = async (): Promise<string> => {
-    const dir = await readVaultDir(configPath())
-    if (!dir) throw new Error('No vault selected')
-    return dir
-  }
 
   ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
     createPlan(await requireVault(), title)

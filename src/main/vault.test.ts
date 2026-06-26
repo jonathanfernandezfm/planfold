@@ -81,14 +81,16 @@ describe('readPlan / writePlan', () => {
 })
 
 describe('assertInsideVault', () => {
-  it('allows paths inside the vault', () => {
-    expect(() => assertInsideVault(dir, join(dir, 'plan.md'))).not.toThrow()
+  it('allows paths inside the vault', async () => {
+    await expect(assertInsideVault(dir, join(dir, 'plan.md'))).resolves.toBeUndefined()
   })
-  it('throws for paths outside the vault', () => {
-    expect(() => assertInsideVault(dir, join(dir, '..', 'outside.md'))).toThrow()
+  it('throws for paths outside the vault', async () => {
+    await expect(assertInsideVault(dir, join(dir, '..', 'outside.md'))).rejects.toThrow()
   })
-  it('throws for path traversal via resolve', () => {
-    expect(() => assertInsideVault(dir, join(dir, 'sub', '..', '..', 'outside.md'))).toThrow()
+  it('throws for path traversal via resolve', async () => {
+    await expect(
+      assertInsideVault(dir, join(dir, 'sub', '..', '..', 'outside.md'))
+    ).rejects.toThrow()
   })
 })
 
