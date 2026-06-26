@@ -29,15 +29,16 @@ function titleOf(blocks: Block[], filePath: string): string {
 export async function listPlans(vaultDir: string): Promise<VaultEntry[]> {
   const files: string[] = []
   await walk(vaultDir, files)
-  const entries: VaultEntry[] = []
-  for (const file of files) {
-    const raw = await fs.readFile(file, 'utf8')
-    const { meta, blocks } = parsePlan(raw)
-    const relPath = relative(vaultDir, file).split(sep).join('/')
-    const parts = relPath.split('/')
-    const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
-    entries.push({ path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status })
-  }
+  const entries = await Promise.all(
+    files.map(async (file): Promise<VaultEntry> => {
+      const raw = await fs.readFile(file, 'utf8')
+      const { meta, blocks } = parsePlan(raw)
+      const relPath = relative(vaultDir, file).split(sep).join('/')
+      const parts = relPath.split('/')
+      const folder = parts.length > 1 ? parts.slice(0, -1).join('/') : ''
+      return { path: file, relPath, folder, title: titleOf(blocks, file), status: meta.status }
+    })
+  )
   return entries.sort((a, b) => a.relPath.localeCompare(b.relPath))
 }
 

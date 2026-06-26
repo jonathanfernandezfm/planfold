@@ -56,6 +56,19 @@ describe('listPlans', () => {
     const entries = await listPlans(dir)
     expect(entries.map((e) => e.title)).toEqual(['Real'])
   })
+
+  it('returns entries sorted by relPath regardless of read order', async () => {
+    for (const name of ['zeta', 'alpha', 'mid', 'beta']) {
+      writeFileSync(join(dir, `${name}.md`), `---\nstatus: todo\n---\n\n# ${name}`)
+    }
+    const entries = await listPlans(dir)
+    expect(entries.map((e) => e.relPath)).toEqual([
+      'alpha.md',
+      'beta.md',
+      'mid.md',
+      'zeta.md'
+    ])
+  })
 })
 
 describe('readPlan / writePlan', () => {
