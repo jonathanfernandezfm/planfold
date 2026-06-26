@@ -11,7 +11,7 @@ interface MarkdownStorage {
 }
 
 // Escape blurs the editor; the blur event lets the host commit (mirrors the old
-// contentEditable Escape → blur → turndown behavior).
+// contentEditable Escape → blur → commit behavior).
 const EscapeToBlur = Extension.create({
   name: 'escapeToBlur',
   addKeyboardShortcuts() {
