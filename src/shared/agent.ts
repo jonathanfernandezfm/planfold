@@ -30,6 +30,12 @@ export interface GenerateRequest {
   contextDirs?: string[]
   /** Which agent backend to run. Defaults to 'claude-cli' when omitted. */
   backendId?: string
+  /**
+   * For mode 'create': slash commands / skills to prepend to the prompt
+   * (e.g. ['/writing-plans']). One per line, ahead of the task. Ignored for
+   * revise/edit.
+   */
+  commands?: string[]
 }
 
 export interface AgentEventMessage {

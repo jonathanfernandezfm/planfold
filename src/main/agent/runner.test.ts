@@ -128,6 +128,27 @@ describe('runAgent', () => {
     expect(prompt).toContain('append')
   })
 
+  it('buildPrompt prepends commands on create, one per line, ahead of the task', () => {
+    const prompt = buildPrompt({ task: 'plan the feature', commands: ['/writing-plans', '/improve plan'] })
+    expect(prompt).toBe('/writing-plans\n/improve plan\n\nplan the feature')
+  })
+
+  it('buildPrompt drops blank/whitespace command entries', () => {
+    const prompt = buildPrompt({ task: 'do it', commands: ['  ', '/writing-plans'] })
+    expect(prompt).toBe('/writing-plans\n\ndo it')
+  })
+
+  it('buildPrompt ignores commands in revise mode', () => {
+    const prompt = buildPrompt({
+      task: 'make it shorter',
+      mode: 'revise',
+      currentPlan: '# Existing',
+      commands: ['/writing-plans']
+    })
+    expect(prompt).not.toContain('/writing-plans')
+    expect(prompt).toContain('# Existing')
+  })
+
   it('in edit mode selects EDIT_CONTRACT as the appended system prompt', () => {
     const child = fakeChild()
     const spawn = vi.fn().mockReturnValue(child)

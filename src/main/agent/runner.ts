@@ -61,6 +61,8 @@ export function buildPrompt(req: GenerateRequest): string {
   if (req.mode === 'revise' && req.currentPlan) {
     return `${req.task}\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n${req.currentPlan}`
   }
+  const commands = (req.commands ?? []).map((c) => c.trim()).filter(Boolean)
+  if (commands.length) return `${commands.join('\n')}\n\n${req.task}`
   return req.task
 }
 

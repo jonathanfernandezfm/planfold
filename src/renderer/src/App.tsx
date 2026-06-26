@@ -334,6 +334,7 @@ export default function App(): JSX.Element {
           model: config.model,
           effort: config.effort,
           contextDirs,
+          commands: settings.defaultCommands,
           backendId: backendFor(config.model)
         })
       } catch {
