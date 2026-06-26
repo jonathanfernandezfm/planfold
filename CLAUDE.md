@@ -9,8 +9,14 @@ Implementation plans live in `docs/plans/`. The index/status table is
 Do not create or recreate a top-level `/plans/` directory — that is a legacy
 location and is no longer used.
 
-When executing plan, create a worktree and a branch for the plan execution changes.
-Then create a PR in github with the changes.
+When executing plan, create a worktree and a branch for the plan execution changes,
+then open a PR. Established conventions (observe across all existing worktrees):
+
+- **Worktree location**: `.claude/worktrees/<branch>` (this dir is gitignored).
+- **Branch naming**: `advisor/<NNN>-<slug>` for `/improve` plan execution
+  (e.g. `advisor/042-ipc-path-validation`); use `feat/...` or `fix/...` for
+  non-plan feature/bug work.
+- **PRs**: use the `gh` CLI (installed) to push the branch and open the PR.
 
 ## Stack
 

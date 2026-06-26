@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Settings,
   SunLight,
+  HalfMoon,
   Cpu,
   Folder,
   Code,
@@ -243,8 +244,16 @@ function AppearanceSection(): JSX.Element {
             value={theme}
             onValueChange={(t) => setTheme(t as 'light' | 'dark')}
             options={[
-              { value: 'light', label: 'Light' },
-              { value: 'dark', label: 'Dark' }
+              {
+                value: 'light',
+                label: 'Light',
+                icon: <SunLight width={13} height={13} aria-hidden />
+              },
+              {
+                value: 'dark',
+                label: 'Dark',
+                icon: <HalfMoon width={13} height={13} aria-hidden />
+              }
             ]}
           />
         </div>

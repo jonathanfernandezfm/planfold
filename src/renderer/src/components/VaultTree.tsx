@@ -419,7 +419,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
                 )}
                 <span
                   data-testid="folder-count"
-                  className="pr-1 font-mono text-[10.5px] text-ink-soft"
+                  className="pr-1 font-light font-mono text-[10px] text-ink-soft"
                 >
                   {(counts.get(node.path) ?? 0) || ''}
                 </span>
