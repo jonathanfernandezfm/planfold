@@ -68,6 +68,9 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     renameFolder: vi.fn().mockResolvedValue(undefined),
     deleteFolder: vi.fn().mockResolvedValue(undefined),
     setWindowControlsTheme: vi.fn().mockResolvedValue(undefined),
+    setApiKey: vi.fn().mockResolvedValue(undefined),
+    hasApiKey: vi.fn().mockResolvedValue(false),
+    deleteApiKey: vi.fn().mockResolvedValue(undefined),
     ...overrides
   }
   ;(window as unknown as { planfold: PlanfoldApi }).planfold = api

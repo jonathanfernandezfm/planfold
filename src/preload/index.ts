@@ -26,7 +26,10 @@ const api: PlanfoldApi = {
   listFolders: () => ipcRenderer.invoke(IPC.listFolders),
   renameFolder: (folder, newName) => ipcRenderer.invoke(IPC.renameFolder, folder, newName),
   deleteFolder: (folder) => ipcRenderer.invoke(IPC.deleteFolder, folder),
-  setWindowControlsTheme: (theme) => ipcRenderer.invoke(IPC.setWindowControlsTheme, theme)
+  setWindowControlsTheme: (theme) => ipcRenderer.invoke(IPC.setWindowControlsTheme, theme),
+  setApiKey: (id, value) => ipcRenderer.invoke(IPC.setApiKey, id, value),
+  hasApiKey: (id) => ipcRenderer.invoke(IPC.hasApiKey, id),
+  deleteApiKey: (id) => ipcRenderer.invoke(IPC.deleteApiKey, id)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
