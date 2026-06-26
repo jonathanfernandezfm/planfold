@@ -80,6 +80,7 @@ before trusting the "Current state" sections.
 | 090  | Escape quotes in fork-block attributes so questions round-trip without data loss | P2 | S | — | DONE — PR #32 |
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
+| 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | TODO |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -295,6 +296,23 @@ thread.
 - **Ordering**: independent; do 090 first (highest value). All three can be one
   PR each or batched — they touch disjoint regions (090: plan-format; 091/092:
   `vault.ts`, but different functions).
+
+### Streaming/editing UI batch 093 (from the 2026-06-26 `/improve plan` run)
+
+- **093 is independent** (P2, M). Reworks the plan generation/editing surface to fix three
+  coupled issues that all touch the same files (`StreamingPlanView`, `DraftBar`,
+  `InlineActivity`, `App.tsx`, `global.css`): (1) the status bar says "Drafting plan…" even when
+  *revising* an existing plan — it now picks the verb from the generation mode; (2) finishing a
+  draft shifts the text because the streaming (`.streaming`+`.doc` double padding, non-editable
+  `.prose`) and saved (`.doc`, `.editable-inline`) views have different box metrics — unified so
+  the flip is pixel-stable; (3) the two transient UIs (sticky `DraftBar` + in-flow
+  `InlineActivity`) are redesigned — the run-status control docks **above the composer** (always
+  visible while running) and the collapsed activity log **persists above the finished plan**.
+- **Touches the not-yet-Tailwind-migrated streaming/activity surface** (README "Not covered by
+  this batch" → `.streaming/.draftbar/.modelchip/.ia-*/.inline-activity`). 093 stays in
+  `global.css` by design; when that surface's Tailwind migration is eventually planned, fold
+  093's new classes (`.runbar`, `.run-label`, `.activity-persisted`, `.doc-with-activity`, the
+  `.block-shell > .prose` box rule) into it.
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 

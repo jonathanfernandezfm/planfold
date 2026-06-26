@@ -1,4 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// The backend transitively imports ../secrets, which imports `electron` at module
+// load time. In CI the real electron package throws ("failed to install correctly"),
+// so stub it here. These tests never reach secrets (fake transport + getKey override).
+vi.mock('electron', () => ({
+  app: { getPath: () => '' },
+  safeStorage: {
+    isEncryptionAvailable: () => false,
+    encryptString: (s: string) => Buffer.from(s, 'utf8'),
+    decryptString: (b: Buffer) => b.toString('utf8')
+  }
+}))
+
 import { AnthropicApiBackend, type AnthropicTransport } from './anthropic-api-backend'
 import type { AgentEvent } from '../../shared/agent'
 
