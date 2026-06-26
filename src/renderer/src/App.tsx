@@ -523,14 +523,18 @@ export default function App(): JSX.Element {
             />
           ) : selectedPath ? (
             <div className="doc-with-activity">
+              <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
               {gen.status === 'done' &&
                 selectedPath === lastGeneratedPath &&
                 (gen.activities.length > 0 || gen.thinking !== '') && (
                   <div className="activity-persisted">
-                    <InlineActivity activities={gen.activities} thinking={gen.thinking} />
+                    <InlineActivity
+                      activities={gen.activities}
+                      thinking={gen.thinking}
+                      active={false}
+                    />
                   </div>
                 )}
-              <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
             </div>
           ) : (
             <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>

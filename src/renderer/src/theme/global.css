@@ -833,8 +833,43 @@ button.pill:hover {
   border-radius: 50%;
   background: var(--doing);
 }
+.runbar .g--pulse {
+  animation: dot-pulse 1.4s ease-in-out infinite;
+}
+@keyframes dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 var(--doing-soft);
+  }
+  50% {
+    transform: scale(0.82);
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
 .run-label {
   flex: 0 0 auto;
+}
+
+/* animated "…" that cycles . -> .. -> ... without shifting layout */
+.loading-dots::after {
+  content: '';
+  display: inline-block;
+  width: 1.1em;
+  text-align: left;
+  vertical-align: bottom;
+  animation: loading-dots 1.4s steps(1, end) infinite;
+}
+@keyframes loading-dots {
+  0% {
+    content: '.';
+  }
+  33% {
+    content: '..';
+  }
+  66% {
+    content: '...';
+  }
 }
 .modelchip {
   margin-left: auto;
@@ -863,7 +898,7 @@ button.pill:hover {
   width: 100%;
 }
 .activity-persisted {
-  padding: 18px 28px 0;
+  padding: 4px 28px 28px;
 }
 
 /* inline activity */
@@ -886,7 +921,22 @@ button.pill:hover {
   text-align: left;
 }
 .ia-spark {
+  display: inline-flex;
   color: var(--accent);
+}
+.ia-spark--active {
+  animation: spark-twinkle 1.6s ease-in-out infinite;
+}
+@keyframes spark-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.7) rotate(45deg);
+    opacity: 0.5;
+  }
 }
 .ia-summary {
   flex: 1;
@@ -908,12 +958,13 @@ button.pill:hover {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
-  margin-bottom: 5px;
+  margin-bottom: 3px;
 }
 .ia-thinking {
   font-family: var(--read);
   font-style: italic;
   font-size: 13.5px;
+  line-height: 1.5;
   color: var(--thinking-text);
   white-space: pre-wrap;
   max-height: 180px;
@@ -922,7 +973,7 @@ button.pill:hover {
   background: var(--thinking-bg);
   border: 1px solid var(--thinking-border);
   border-radius: 8px;
-  padding: 10px;
+  padding: 6px 9px;
 }
 .ia-actions {
   list-style: none;

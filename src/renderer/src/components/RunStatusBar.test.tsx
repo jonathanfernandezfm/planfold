@@ -3,22 +3,22 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { RunStatusBar } from './RunStatusBar'
 
 describe('RunStatusBar', () => {
-  it('shows "Drafting plan…" and Stop button when creating and drafting', () => {
+  it('shows "Drafting plan" and Stop button when creating and drafting', () => {
     const onCancel = vi.fn()
     render(
       <RunStatusBar status="drafting" mode="create" model="claude-opus-4-8 · local" onCancel={onCancel} />
     )
-    expect(screen.getByText('Drafting plan…')).toBeInTheDocument()
+    expect(screen.getByText('Drafting plan')).toBeInTheDocument()
     expect(screen.getByText('claude-opus-4-8 · local')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
     expect(onCancel).toHaveBeenCalled()
   })
 
-  it('shows "Revising plan…" when revising and drafting', () => {
+  it('shows "Revising plan" when revising and drafting', () => {
     render(
       <RunStatusBar status="drafting" mode="revise" model="m" onCancel={() => {}} />
     )
-    expect(screen.getByText('Revising plan…')).toBeInTheDocument()
+    expect(screen.getByText('Revising plan')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
   })
 

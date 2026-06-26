@@ -23,6 +23,12 @@ describe('InlineActivity', () => {
     expect(screen.getByText(/getSession\(/)).toBeInTheDocument()
   })
 
+  it('shows a settled "Thought process" summary when no longer active', () => {
+    render(<InlineActivity activities={activities} thinking={'reasoning text'} active={false} />)
+    expect(screen.getByText('Thought process')).toBeInTheDocument()
+    expect(screen.queryByText(/auth\/session\.ts/)).toBeNull()
+  })
+
   it('marks the thinking disclosure as collapsed by default', () => {
     render(<InlineActivity activities={[]} thinking={'reasoning text'} />)
     expect(screen.getByRole('button', { name: /thinking/i })).toHaveAttribute(

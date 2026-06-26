@@ -27,7 +27,9 @@ export function StreamingPlanView({
           )}
         </>
       )}
-      {status === 'drafting' && <InlineActivity activities={activities} thinking={thinking} />}
+      {status === 'drafting' && (
+        <InlineActivity activities={activities} thinking={thinking} active />
+      )}
     </div>
   )
 }
