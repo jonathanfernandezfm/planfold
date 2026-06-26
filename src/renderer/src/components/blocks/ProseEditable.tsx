@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
+import { BubbleMenu } from '@tiptap/react/menus'
 import { Primitive } from '@ui'
 import {
   buildProseExtensions,
@@ -7,6 +8,7 @@ import {
   proseToMarkdown,
   proseEditorProps
 } from './prose-doc'
+import { ProseToolbar } from './ProseToolbar'
 
 export const ProseEditable = memo(function ProseEditable({
   markdown,
@@ -53,6 +55,11 @@ export const ProseEditable = memo(function ProseEditable({
 
   return (
     <Primitive.div className="prose">
+      {editor && (
+        <BubbleMenu editor={editor}>
+          <ProseToolbar editor={editor} />
+        </BubbleMenu>
+      )}
       <EditorContent editor={editor} />
     </Primitive.div>
   )
