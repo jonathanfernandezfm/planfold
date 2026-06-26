@@ -103,14 +103,14 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.readPlan, async (_event, path: string) => {
     assertString(path)
     const dir = await requireVault()
-    assertInsideVault(dir, path)
+    await assertInsideVault(dir, path)
     return readPlan(path)
   })
   ipcMain.handle(IPC.writePlan, async (_event, path: string, raw: string) => {
     assertString(path)
     assertString(raw)
     const dir = await requireVault()
-    assertInsideVault(dir, path)
+    await assertInsideVault(dir, path)
     return writePlan(path, raw)
   })
 
@@ -136,7 +136,7 @@ export function registerIpc(): void {
     const dir = await readVaultDir(configPath())
     if (!dir) throw new Error('No vault selected')
     const path = await uniquePlanPath(dir, title)
-    assertInsideVault(dir, path)
+    await assertInsideVault(dir, path)
     await writePlan(path, raw)
     return path
   })
