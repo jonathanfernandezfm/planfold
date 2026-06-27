@@ -107,6 +107,7 @@ before trusting the "Current state" sections.
 | 116 | Separate custom instructions per create/revise/edit mode | P2 | S–M | — | DONE — PR #56 |
 | 117  | Hover + pressed/click states on the prose floating toolbar | P3 | S | 115 | DONE — PR #55 |
 | 118  | Quick-open palette: input restyle + keyboard-nav hover-hijack fix | P2 | S | 114 | DONE — PR #57 |
+| 119  | Parallel planning — starting plan B no longer cancels plan A's generation | P2 | M–L | 108 | DONE — this PR |
 | 120  | Discover agents + project skills in command/skill scanner | P2 | S | 112 | DONE — PR #59 |
 | 121  | Skill selector restyle + global soft-border default + button variant borders | P2 | S–M | — | DONE — PR #60 |
 | 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — PR #58 |
