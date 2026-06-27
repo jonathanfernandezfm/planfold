@@ -17,7 +17,8 @@ import {
   Refresh,
   Terminal,
   Key,
-  StatsReport
+  StatsReport,
+  GitBranch
 } from 'iconoir-react'
 import { useSettings, PROFILE_COLORS, type BackendRunConfig } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
@@ -30,6 +31,7 @@ import { Avatar } from '../Avatar'
 import { ProviderIcon } from '../icons/ProviderIcon'
 import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
+import type { RepoRef } from '../../repos'
 import type { VaultEntry } from '@shared/ipc'
 
 type SectionId =
@@ -38,6 +40,7 @@ type SectionId =
   | 'providers'
   | 'models'
   | 'context'
+  | 'repositories'
   | 'statistics'
   | 'developer'
   | 'integrations'
@@ -80,6 +83,11 @@ const NAV: { group: string; items: NavItem[] }[] = [
         id: 'context',
         label: 'Default context',
         icon: <Folder width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'repositories',
+        label: 'Repositories',
+        icon: <GitBranch width={16} height={16} aria-hidden />
       },
       {
         id: 'statistics',
@@ -195,6 +203,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             {section === 'providers' && <ProvidersSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
+            {section === 'repositories' && <RepositoriesSection />}
             {section === 'statistics' && <StatisticsSection />}
             {section === 'developer' && <DeveloperSection />}
             {section === 'account' && <AccountSection />}
@@ -614,6 +623,131 @@ function ContextSection(): JSX.Element {
         </div>
       </div>
     </>
+  )
+}
+
+function RepositoriesSection(): JSX.Element {
+  const { settings, update } = useSettings()
+  const repos = settings.repositories
+
+  const addRepo = async (): Promise<void> => {
+    const dir = await window.planfold.pickDirectory()
+    if (!dir) return
+    const alias = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir
+    let branch: string | null = null
+    try {
+      const branches = await window.planfold.listBranches(dir)
+      branch = branches[0] ?? null
+    } catch {
+      branch = null
+    }
+    const repo: RepoRef = { id: crypto.randomUUID(), path: dir, alias, branch }
+    update({ repositories: [...repos, repo] })
+  }
+
+  const removeRepo = (id: string): void =>
+    update({ repositories: repos.filter((r) => r.id !== id) })
+
+  const setBranch = (id: string, branch: string): void =>
+    update({ repositories: repos.map((r) => (r.id === id ? { ...r, branch } : r)) })
+
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Repositories</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
+        Git repositories attached to new plans as context. Selecting a branch is recorded with
+        generated plans.
+      </p>
+      <div className="flex items-stretch gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          {repos.length === 0 ? (
+            <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+              No repositories yet. Planfold reads each repository&apos;s working tree as-is; the
+              selected branch is recorded for reference and is not checked out.
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {repos.map((r) => (
+                <RepoCard
+                  key={r.id}
+                  repo={r}
+                  onRemove={() => removeRepo(r.id)}
+                  onBranch={(b) => setBranch(r.id, b)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="shrink-0">
+          <Button variant="ghost" size="sm" onClick={addRepo}>
+            Add repository…
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function RepoCard({
+  repo,
+  onRemove,
+  onBranch
+}: {
+  repo: RepoRef
+  onRemove: () => void
+  onBranch: (branch: string) => void
+}): JSX.Element {
+  const [branches, setBranches] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setBranches(null)
+    setError(null)
+    window.planfold
+      .listBranches(repo.path)
+      .then((b) => {
+        if (!cancelled) setBranches(b)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Not a git repository')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [repo.path])
+
+  const value = repo.branch ?? branches?.[0] ?? ''
+
+  return (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="font-ui text-[14px] font-medium text-ink">{repo.alias}</div>
+          <div className="mt-1 break-all font-mono text-[11.5px] text-ink-soft">{repo.path}</div>
+        </div>
+        <Button variant="ghost" size="sm" aria-label={`Remove ${repo.alias}`} onClick={onRemove}>
+          Remove
+        </Button>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <span className="text-[12px] text-ink-soft">Branch</span>
+        {error ? (
+          <span className="text-[12px] text-danger">{error}</span>
+        ) : branches === null ? (
+          <span className="text-[12px] text-ink-soft">Checking…</span>
+        ) : branches.length === 0 ? (
+          <span className="text-[12px] text-ink-soft">No branches</span>
+        ) : (
+          <SingleSelect
+            ariaLabel={`Branch for ${repo.alias}`}
+            value={value}
+            onValueChange={onBranch}
+            options={branches.map((b) => ({ value: b, label: b }))}
+          />
+        )}
+      </div>
+    </div>
   )
 }
 

@@ -45,7 +45,8 @@ describe('useSettings', () => {
       reviseInstructions: '',
       editInstructions: '',
       profile: { name: '', email: '', color: '#5b53e0' },
-      backendConfig: {}
+      backendConfig: {},
+      repositories: []
     })
   })
 
@@ -145,6 +146,49 @@ describe('useSettings per-mode instructions', () => {
     expect(result.current.settings.createInstructions).toBe('New create.')
     expect(result.current.settings.reviseInstructions).toBe('')
     expect(result.current.settings.editInstructions).toBe('')
+  })
+})
+
+describe('useSettings repositories', () => {
+  it('default repositories is an empty array', () => {
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.repositories).toEqual([])
+  })
+
+  it('persists and reads back repositories', () => {
+    const { result } = renderHook(() => useSettings())
+    act(() =>
+      result.current.update({
+        repositories: [
+          { id: 'r1', path: '/repo/a', alias: 'a', branch: 'main' },
+          { id: 'r2', path: '/repo/b', alias: 'b', branch: null }
+        ]
+      })
+    )
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}').repositories).toEqual([
+      { id: 'r1', path: '/repo/a', alias: 'a', branch: 'main' },
+      { id: 'r2', path: '/repo/b', alias: 'b', branch: null }
+    ])
+    const { result: second } = renderHook(() => useSettings())
+    expect(second.current.settings.repositories).toHaveLength(2)
+    expect(second.current.settings.repositories[0].alias).toBe('a')
+  })
+
+  it('upgrades an old payload without repositories to []', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.repositories).toEqual([])
+  })
+
+  it('ignores a non-array repositories value', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ defaultModel: 'claude-sonnet-4-6', repositories: 'nope' })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.repositories).toEqual([])
   })
 })
 

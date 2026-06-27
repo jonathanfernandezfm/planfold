@@ -1,6 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
 import { DEFAULT_MODEL, DEFAULT_EFFORT, type TransportEnable } from '../models'
+import type { RepoRef } from '../repos'
+export type { RepoRef } from '../repos'
 
 export interface Profile {
   name: string
@@ -27,6 +29,7 @@ export interface Settings {
   profile: Profile
   /** Per-CLI-backend run options, keyed by backendId (e.g. 'claude-cli'). */
   backendConfig: Record<string, BackendRunConfig>
+  repositories: RepoRef[]
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
@@ -57,7 +60,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviseInstructions: '',
   editInstructions: '',
   profile: { name: '', email: '', color: PROFILE_COLORS[0] },
-  backendConfig: {}
+  backendConfig: {},
+  repositories: []
 }
 
 function readLegacy(): Partial<Settings> {
@@ -110,7 +114,8 @@ function mergeSettings(stored: Partial<Settings> & { customInstructions?: string
       email: stored.profile?.email ?? '',
       color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color
     },
-    backendConfig: stored.backendConfig ?? {}
+    backendConfig: stored.backendConfig ?? {},
+    repositories: Array.isArray(stored.repositories) ? stored.repositories : []
   }
 }
 

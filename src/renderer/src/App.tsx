@@ -35,7 +35,7 @@ import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
 import { Avatar } from './components/Avatar'
-import { useSettings } from './settings/useSettings'
+import { useSettings, type RepoRef } from './settings/useSettings'
 import { DEFAULT_MODEL, pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
@@ -114,6 +114,9 @@ export default function App(): JSX.Element {
   useEffect(() => {
     slotsRef.current = slots
   })
+  // Repositories attached to the in-flight CREATE run, recorded into the plan's
+  // frontmatter on save. Only populated for create runs; cleared after write.
+  const attachedReposRef = useRef<RepoRef[]>([])
   const { theme, setTheme } = useTheme()
   const { statuses, refresh: refreshStatuses } = useBackendStatus()
 
@@ -230,12 +233,25 @@ export default function App(): JSX.Element {
         continue
       }
 
+      let toWrite = raw
+      if (genModes.get(slotPath) === 'create' && attachedReposRef.current.length > 0) {
+        const attached = attachedReposRef.current
+        try {
+          const doc = parsePlan(raw)
+          doc.meta.repos = attached.map((r) => (r.branch ? `${r.alias}@${r.branch}` : r.alias)).join(', ')
+          toWrite = serializePlan(doc)
+        } catch {
+          toWrite = raw
+        }
+        attachedReposRef.current = []
+      }
+
       savingPathsRef.current.add(slotPath)
       window.planfold
-        .writePlan(slotPath, raw)
+        .writePlan(slotPath, toWrite)
         .then(async () => {
           await refresh()
-          if (selectedPathRef.current === slotPath) setRaw(raw)
+          if (selectedPathRef.current === slotPath) setRaw(toWrite)
           setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
           setLastGeneratedPath(slotPath)
           generationStore.clearSlot(slotPath)
@@ -356,7 +372,9 @@ export default function App(): JSX.Element {
   }
 
   const submitComposer = async (config: ComposerConfig): Promise<void> => {
-    const contextDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
+    const baseDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
+    const repoPaths = settings.repositories.map((r) => r.path)
+    const contextDirs = Array.from(new Set([...baseDirs, ...repoPaths]))
     if (selectedPath) {
       await startEdit(
         selectedPath,
@@ -369,6 +387,7 @@ export default function App(): JSX.Element {
         raw
       )
     } else {
+      attachedReposRef.current = settings.repositories
       const path = await window.planfold.createPlan(deriveTitle(config.task))
       await refresh()
       setSelectedPath(path)
@@ -388,12 +407,14 @@ export default function App(): JSX.Element {
         })
       } catch {
         generationStore.clearSlot(path)
+        attachedReposRef.current = []
       }
     }
   }
 
   const stopGeneration = useCallback((path: string): void => {
     generationStore.cancelRun(path)
+    attachedReposRef.current = []
     setReviseFallbacks((m) => { const n = new Map(m); n.delete(path); return n })
   }, [])
 
