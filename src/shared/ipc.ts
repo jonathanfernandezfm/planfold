@@ -27,7 +27,7 @@ export interface PlanfoldApi {
   onAgentEvent(callback: (message: AgentEventMessage) => void): () => void
   savePlan(title: string, raw: string): Promise<string>
   pickDirectory(): Promise<string | null>
-  createPlan(title: string): Promise<string>
+  createPlan(title: string, folder?: string): Promise<string>
   movePlan(path: string, folder: string): Promise<string>
   renamePlan(path: string, title: string): Promise<string>
   deletePlan(path: string): Promise<void>
