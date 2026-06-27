@@ -532,7 +532,7 @@ function CommandsRow(): JSX.Element {
                 variant="ghost"
                 size="icon"
                 aria-label={`Remove ${c}`}
-                className="h-4 w-4 min-w-0 rounded-full p-0 text-accent hover:bg-hover"
+                className="h-4 w-4 min-w-0 rounded-full border-0 bg-transparent p-0 text-accent hover:bg-hover"
                 onClick={() => remove(c)}
               >
                 ×
