@@ -119,6 +119,7 @@ before trusting the "Current state" sections.
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 | 135  | Extra agent config — per-CLI-backend extra args + run timeout (validated charset) | P2 | M | — | DONE |
 | 140  | Folder "New plan in this folder" context-menu item + icons on all bare dropdown items | P3 | S | — | DONE |
+| 141  | Playwright Electron E2E / UI testing setup — launch built app, screenshot + DOM inspection, smoke test | P2 | S | — | DONE |
 | 142  | Move Account section to top of Settings nav | P3 | S | — | DONE |
 | 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
 | 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |

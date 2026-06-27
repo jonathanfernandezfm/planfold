@@ -9,3 +9,5 @@ examples
 .claude/
 .eslintcache
 .opencode/
+test-results/
+playwright-report/
