@@ -96,6 +96,35 @@ describe('SettingsView', () => {
     await waitFor(() => expect(planfold.backendStatus.mock.calls.length).toBeGreaterThan(calls))
   })
 
+  it('renders three custom instruction textareas in Models & generation', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    expect(screen.getByLabelText('Create instructions')).toBeInTheDocument()
+    expect(screen.getByLabelText('Revise instructions')).toBeInTheDocument()
+    expect(screen.getByLabelText('Edit instructions')).toBeInTheDocument()
+  })
+
+  it('persists createInstructions to settings when typed', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    await user.type(screen.getByLabelText('Create instructions'), 'Always include rollback.')
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+      createInstructions: 'Always include rollback.'
+    })
+  })
+
+  it('persists reviseInstructions independently from createInstructions', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    await user.type(screen.getByLabelText('Revise instructions'), 'Use imperative tone.')
+    const stored = JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')
+    expect(stored.reviseInstructions).toBe('Use imperative tone.')
+    expect(stored.createInstructions ?? '').toBe('')
+  })
+
   it('adds and removes a default command in Models & generation', async () => {
     const user = userEvent.setup()
     render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
@@ -123,5 +152,48 @@ describe('SettingsView', () => {
     render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: /Statistics/ }))
     expect(await screen.findByText('3')).toBeInTheDocument()
+  })
+
+  it('the settings content wrapper carries an explicit w-[700px] class for uniform width', () => {
+    const { container } = render(
+      <SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />
+    )
+    const main = container.querySelector('main')
+    expect(main).not.toBeNull()
+    const wrapper = main!.firstElementChild as HTMLElement
+    expect(wrapper.className).toContain('w-[700px]')
+    expect(wrapper.className).toContain('max-w-[700px]')
+  })
+
+  describe('Account section', () => {
+    it('is no longer a stub (no Coming soon panel)', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Profile name' })).toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Profile email' })).toBeInTheDocument()
+    })
+
+    it('typing a name updates the store and the avatar initials', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      await user.type(screen.getByRole('textbox', { name: 'Profile name' }), 'Ada Lovelace')
+      expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+        profile: { name: 'Ada Lovelace' }
+      })
+      expect(screen.getByText('AL')).toBeInTheDocument()
+    })
+
+    it('clicking a color swatch changes profile.color', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      await user.click(screen.getByRole('radio', { name: 'Avatar color #4ca06a' }))
+      expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+        profile: { color: '#4ca06a' }
+      })
+    })
   })
 })
