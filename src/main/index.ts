@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join, isAbsolute } from 'path'
+import { homedir } from 'os'
 import { IPC } from '../shared/ipc'
 import {
   listPlans,
@@ -27,6 +28,7 @@ import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { createFileLogger } from './agent/log'
+import { listCommands } from './commands'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -200,6 +202,7 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.setApiKey, (_event, id: string, value: string) => setSecret(id, value))
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
+  ipcMain.handle(IPC.listCommands, () => listCommands(homedir(), process.cwd()))
 
   ipcMain.handle(IPC.backendStatus, async () => {
     const entries = listBackends()
