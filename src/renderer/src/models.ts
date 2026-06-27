@@ -1,6 +1,6 @@
 import type { Effort, BackendStatus } from '@shared/agent'
 
-export type ProviderId = 'claude' | 'codex'
+export type ProviderId = 'claude' | 'codex' | 'opencode'
 export type TransportKind = 'cli' | 'api'
 
 export interface ProviderModel {
@@ -47,6 +47,12 @@ export const PROVIDERS: ProviderDef[] = [
       { kind: 'cli', backendId: 'codex-cli', label: 'Codex CLI' },
       { kind: 'api', backendId: 'codex-api', label: 'Codex API' }
     ]
+  },
+  {
+    id: 'opencode',
+    label: 'OpenCode',
+    models: [{ id: 'opencode', label: 'OpenCode' }],
+    transports: [{ kind: 'cli', backendId: 'opencode-cli', label: 'OpenCode CLI' }]
   }
 ]
 

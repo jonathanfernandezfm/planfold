@@ -34,7 +34,8 @@ export const PROFILE_COLORS: readonly string[] = [
 
 const DEFAULT_PROVIDERS: TransportEnable = {
   claude: { cli: true, api: true },
-  codex: { cli: true, api: true }
+  codex: { cli: true, api: true },
+  opencode: { cli: true, api: false }
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -87,7 +88,8 @@ function mergeSettings(stored: Partial<Settings> & { customInstructions?: string
     defaultContextDirs: stored.defaultContextDirs ?? [],
     providers: {
       claude: { cli: sp?.claude?.cli ?? true, api: sp?.claude?.api ?? true },
-      codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true }
+      codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true },
+      opencode: { cli: sp?.opencode?.cli ?? true, api: sp?.opencode?.api ?? false }
     },
     defaultCommands: stored.defaultCommands ?? [],
     createInstructions: stored.createInstructions ?? fallback,

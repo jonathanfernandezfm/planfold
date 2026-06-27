@@ -22,6 +22,7 @@ import { ClaudeCliBackend } from './agent/claude-cli-backend'
 import { AnthropicApiBackend } from './agent/anthropic-api-backend'
 import { CodexApiBackend } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
+import { OpenCodeCliBackend } from './agent/opencode-cli-backend'
 import { registerBackend, getBackend, listBackends, DEFAULT_BACKEND_ID } from './agent/registry'
 import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
@@ -74,6 +75,7 @@ export function registerIpc(): void {
   registerBackend(new AnthropicApiBackend())
   registerBackend(new CodexApiBackend())
   registerBackend(new CodexCliBackend({ log: createFileLogger(app.getPath('logs')) }))
+  registerBackend(new OpenCodeCliBackend({ log: createFileLogger(app.getPath('logs')) }))
 
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
 

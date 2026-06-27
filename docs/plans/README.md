@@ -111,6 +111,7 @@ before trusting the "Current state" sections.
 | 120  | Discover agents + project skills in command/skill scanner | P2 | S | 112 | DONE — PR #59 |
 | 121  | Skill selector restyle + global soft-border default + button variant borders | P2 | S–M | — | DONE — PR #60 |
 | 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — PR #58 |
+| 130  | OpenCode CLI backend (`opencode-cli` AgentBackend) — spawns `opencode run --format json`, maps NDJSON → `AgentEvent` via `map-opencode.ts`, registers `OpenCodeCliBackend` alongside the other four backends; adds `opencode` provider to renderer | P2 | M | 080 (shipped) | IN PROGRESS |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
