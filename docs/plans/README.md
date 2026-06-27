@@ -125,9 +125,12 @@ before trusting the "Current state" sections.
 | 143  | External agent recognition — scan OpenCode/Codex skills+commands; discover OpenCode-configured models dynamically | P2 | M | — | DONE |
 | 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
 | 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |
+| 146  | README pnpm bootstrap cleanup | P3 | S | — | DONE |
 | 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
+
+> Plan 146 is docs-only and follows the pnpm toolchain already declared in `package.json`; no source code changes are expected.
 
 **Recommended starting point (audit batch)**: P1 bugs/security first —
 041 (test baseline) → 042 (security, depends on 041), and 043, 044, 045 in
