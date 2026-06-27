@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose } from '@ui'
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogClose, Button, Label } from '@ui'
 import type { FeedbackInput } from '@shared/ipc'
 
 type Category = FeedbackInput['category']
@@ -71,30 +71,23 @@ export function FeedbackDialog({
 
         {status === 'success' ? (
           <div className="mt-5 flex flex-col gap-4">
-            <p className="text-[14px] text-ink">
+            <p className="text-[13px] text-ink">
               Thanks — sent! We appreciate you taking the time.
             </p>
             <DialogClose asChild>
-              <button
-                type="button"
-                className="h-9 rounded-lg bg-accent px-4 text-[13px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring self-end"
-              >
-                Close
-              </button>
+              <Button type="button" variant="primary" className="self-end">Close</Button>
             </DialogClose>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-ink-soft" htmlFor="fb-category">
-                Category
-              </label>
+              <Label htmlFor="fb-category">Category</Label>
               <select
                 id="fb-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as Category)}
                 disabled={isSubmitting}
-                className="h-9 w-full rounded-lg border border-line bg-card px-3 text-[13px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="h-9 w-full rounded-[9px] border border-line bg-code px-[11px] font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-ink-soft disabled:opacity-50"
               >
                 {(Object.entries(CATEGORY_LABELS) as [Category, string][]).map(([val, label]) => (
                   <option key={val} value={val}>
@@ -105,9 +98,9 @@ export function FeedbackDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-ink-soft" htmlFor="fb-message">
+              <Label htmlFor="fb-message">
                 Message <span className="text-danger">*</span>
-              </label>
+              </Label>
               <textarea
                 id="fb-message"
                 value={message}
@@ -117,7 +110,7 @@ export function FeedbackDialog({
                 rows={5}
                 disabled={isSubmitting}
                 placeholder="Describe the bug, idea, or question…"
-                className="w-full resize-none rounded-lg border border-line bg-card px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="w-full resize-none rounded-[9px] border border-line bg-code px-[11px] py-2 font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-ink-soft disabled:opacity-50"
               />
               <span className="text-right text-[11px] text-ink-soft">
                 {message.length} / 5000
@@ -125,9 +118,9 @@ export function FeedbackDialog({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-ink-soft" htmlFor="fb-contact">
+              <Label htmlFor="fb-contact">
                 Email <span className="text-ink-soft font-normal">(optional — for follow-up)</span>
-              </label>
+              </Label>
               <input
                 id="fb-contact"
                 type="text"
@@ -135,7 +128,7 @@ export function FeedbackDialog({
                 onChange={(e) => setContact(e.target.value)}
                 disabled={isSubmitting}
                 placeholder="you@example.com"
-                className="h-9 w-full rounded-lg border border-line bg-card px-3 text-[13px] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="h-9 w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent placeholder:text-ink-soft disabled:opacity-50"
               />
             </div>
 
@@ -147,21 +140,15 @@ export function FeedbackDialog({
 
             <div className="flex justify-end gap-2 pt-1">
               <DialogClose asChild>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  className="h-9 rounded-lg border border-line bg-transparent px-4 text-[13px] font-medium text-ink transition-colors hover:bg-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Cancel
-                </button>
+                <Button type="button" variant="ghost" disabled={isSubmitting}>Cancel</Button>
               </DialogClose>
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={isSubmitting || message.trim().length === 0}
-                className="h-9 rounded-lg bg-accent px-4 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {isSubmitting ? 'Sending…' : 'Send feedback'}
-              </button>
+              </Button>
             </div>
           </form>
         )}
