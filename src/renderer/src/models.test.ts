@@ -9,7 +9,8 @@ import {
 
 const ALL_ENABLED: TransportEnable = {
   claude: { cli: true, api: true },
-  codex: { cli: true, api: true }
+  codex: { cli: true, api: true },
+  opencode: { cli: true, api: false }
 }
 
 const CLAUDE_CLI_READY: StatusMap = {
@@ -60,7 +61,8 @@ describe('pickBackendId', () => {
   it('falls back to first enabled transport when both disabled (codex-cli as fallback)', () => {
     const bothDisabled: TransportEnable = {
       claude: { cli: true, api: true },
-      codex: { cli: false, api: false }
+      codex: { cli: false, api: false },
+      opencode: { cli: true, api: false }
     }
     // no enabled transport -> falls back to first transport in array
     expect(pickBackendId('gpt-5.5', bothDisabled, NONE_READY)).toBe('codex-cli')
@@ -69,7 +71,8 @@ describe('pickBackendId', () => {
   it('picks codex-api when codex-cli is disabled but codex-api is enabled and ready', () => {
     const cliDisabled: TransportEnable = {
       claude: { cli: true, api: true },
-      codex: { cli: false, api: true }
+      codex: { cli: false, api: true },
+      opencode: { cli: true, api: false }
     }
     expect(pickBackendId('gpt-5.5', cliDisabled, CODEX_API_READY)).toBe('codex-api')
   })
@@ -89,7 +92,8 @@ describe('providerReady', () => {
   it('is false when transport is ready but disabled by user', () => {
     const cliDisabled: TransportEnable = {
       claude: { cli: false, api: false },
-      codex: { cli: true, api: true }
+      codex: { cli: true, api: true },
+      opencode: { cli: true, api: false }
     }
     expect(providerReady('claude', cliDisabled, CLAUDE_CLI_READY)).toBe(false)
   })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { VaultEntry } from '@shared/ipc'
 import type { Effort } from '@shared/agent'
 import { parsePlan, serializePlan, withStatus, resolveEdit } from '@shared/plan-format'
@@ -10,7 +10,7 @@ import { RunStatusBar } from './components/RunStatusBar'
 import { InlineActivity } from './components/InlineActivity'
 import { WorkspaceHeader } from './components/WorkspaceHeader'
 import { TitleBar } from './components/TitleBar'
-import { useGeneration } from './streaming/useGeneration'
+import { generationStore } from './streaming/generationStore'
 import {
   Button,
   DropdownMenu,
@@ -34,6 +34,7 @@ import {
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
+import { Avatar } from './components/Avatar'
 import { useSettings } from './settings/useSettings'
 import { DEFAULT_MODEL, pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
@@ -71,19 +72,23 @@ export default function App(): JSX.Element {
   const [folders, setFolders] = useState<string[]>([])
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
   const [raw, setRaw] = useState('')
-  const [generatingPath, setGeneratingPath] = useState<string | null>(null)
-  const [reviseFallback, setReviseFallback] = useState('')
-  const [genMode, setGenMode] = useState<'create' | 'revise' | 'edit'>('create')
+  /** Per-path fallback content shown while an edit/revise run is in flight. */
+  const [reviseFallbacks, setReviseFallbacks] = useState<Map<string, string>>(new Map())
+  /** Per-path generation mode (create/revise/edit), for display in RunStatusBar. */
+  const [genModes, setGenModes] = useState<Map<string, 'create' | 'revise' | 'edit'>>(new Map())
   const [lastGeneratedPath, setLastGeneratedPath] = useState<string | null>(null)
-  const [streamModel, setStreamModel] = useState(DEFAULT_MODEL)
+  /** Per-path stream model label (shown in RunStatusBar). */
+  const [streamModels, setStreamModels] = useState<Map<string, string>>(new Map())
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
-  const savingRef = useRef(false)
-  const pendingEditRef = useRef<{
+  /** Paths currently being saved (prevents double-saves per path). */
+  const savingPathsRef = useRef(new Set<string>())
+  /** Per-path pending-edit state for the edit→SEARCH/REPLACE→fallback-revise flow. */
+  const pendingEditsRef = useRef<Map<string, {
     base: string
     instruction: string
     focus?: string
@@ -92,13 +97,23 @@ export default function App(): JSX.Element {
     effort: Effort
     contextDirs: string[]
     backendId?: string
-  } | null>(null)
+  }>>(new Map())
   const selectedPathRef = useRef<string | null>(selectedPath)
   useEffect(() => {
     selectedPathRef.current = selectedPath
   }, [selectedPath])
-  const gen = useGeneration()
-  const { cancel: genCancel } = gen
+  // Multi-run generation store (concurrent runs keyed by plan path).
+  const slots = useSyncExternalStore(
+    generationStore.subscribe,
+    generationStore.getSlots,
+    generationStore.getSlots
+  )
+  // Stable ref for the slots Map so callbacks don't need `slots` as a dependency
+  // (avoids VaultTree re-rendering on every streaming token via changed callback refs).
+  const slotsRef = useRef(slots)
+  useEffect(() => {
+    slotsRef.current = slots
+  })
   const { theme, setTheme } = useTheme()
   const { statuses, refresh: refreshStatuses } = useBackendStatus()
 
@@ -160,85 +175,93 @@ export default function App(): JSX.Element {
 
   // persist a finished generation to its owning path
   useEffect(() => {
-    if (gen.status !== 'done' || !generatingPath) return
-    const pe = pendingEditRef.current
-    if (pe) {
-      if (savingRef.current) return
-      pendingEditRef.current = null
-      const outcome = resolveEdit(pe.base, gen.raw)
-      if (outcome.ok) {
-        const target = generatingPath
-        savingRef.current = true
-        window.planfold
-          .writePlan(target, outcome.result)
-          .then(async () => {
-            await refresh()
-            if (selectedPathRef.current === target) setRaw(outcome.result)
-            setGeneratingPath(null)
-            setReviseFallback('')
-            savingRef.current = false
-          })
-          .catch(() => {
-            setGeneratingPath(null)
-            setReviseFallback('')
-            savingRef.current = false
-          })
-      } else {
-        setGenMode('revise')
-        const task = pe.focus ? buildScopedTask(pe.instruction, pe.focus) : pe.instruction
-        void gen
-          .start({
-            task,
-            mode: 'revise',
-            currentPlan: pe.base,
-            model: pe.model,
-            effort: pe.effort,
-            contextDirs: pe.contextDirs,
-            backendId: pe.backendId
-          })
-          .catch(() => {
-            setGeneratingPath(null)
-            setReviseFallback('')
-          })
+    for (const [slotPath, slot] of slots) {
+      if (slot.status !== 'done') continue
+      if (savingPathsRef.current.has(slotPath)) continue
+
+      const pe = pendingEditsRef.current.get(slotPath)
+      if (pe) {
+        pendingEditsRef.current.delete(slotPath)
+        const outcome = resolveEdit(pe.base, slot.raw)
+        if (outcome.ok) {
+          savingPathsRef.current.add(slotPath)
+          window.planfold
+            .writePlan(slotPath, outcome.result)
+            .then(async () => {
+              await refresh()
+              if (selectedPathRef.current === slotPath) setRaw(outcome.result)
+              setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+              generationStore.clearSlot(slotPath)
+              savingPathsRef.current.delete(slotPath)
+            })
+            .catch(() => {
+              setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+              generationStore.clearSlot(slotPath)
+              savingPathsRef.current.delete(slotPath)
+            })
+        } else {
+          // Edit anchors not found: fall back to a full revise run.
+          setGenModes((m) => { const n = new Map(m); n.set(slotPath, 'revise'); return n })
+          const task = pe.focus ? buildScopedTask(pe.instruction, pe.focus) : pe.instruction
+          void generationStore
+            .startRun(slotPath, {
+              task,
+              mode: 'revise',
+              currentPlan: pe.base,
+              model: pe.model,
+              effort: pe.effort,
+              contextDirs: pe.contextDirs,
+              backendId: pe.backendId,
+              customInstructions: settings.reviseInstructions
+            })
+            .catch(() => {
+              setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+              generationStore.clearSlot(slotPath)
+            })
+        }
+        continue
       }
-      return
+
+      const raw = slot.raw
+      if (!raw.trim()) {
+        generationStore.clearSlot(slotPath)
+        setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+        continue
+      }
+
+      savingPathsRef.current.add(slotPath)
+      window.planfold
+        .writePlan(slotPath, raw)
+        .then(async () => {
+          await refresh()
+          if (selectedPathRef.current === slotPath) setRaw(raw)
+          setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+          setLastGeneratedPath(slotPath)
+          generationStore.clearSlot(slotPath)
+          savingPathsRef.current.delete(slotPath)
+        })
+        .catch((err: unknown) => {
+          // eslint-disable-next-line no-console
+          console.error('[planfold] writePlan failed', err)
+          setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+          generationStore.clearSlot(slotPath)
+          savingPathsRef.current.delete(slotPath)
+        })
     }
-    if (savingRef.current) return
-    const target = generatingPath
-    if (!gen.raw.trim()) {
-      setGeneratingPath(null)
-      setReviseFallback('')
-      return
-    }
-    savingRef.current = true
-    window.planfold
-      .writePlan(target, gen.raw)
-      .then(async () => {
-        await refresh()
-        if (selectedPathRef.current === target) setRaw(gen.raw)
-        setGeneratingPath(null)
-        setReviseFallback('')
-        savingRef.current = false
-      })
-      .catch((err: unknown) => {
-        // eslint-disable-next-line no-console
-        console.error('[planfold] writePlan failed', err)
-        setGeneratingPath(null)
-        setReviseFallback('')
-        savingRef.current = false
-      })
-  }, [gen.status, gen.raw, generatingPath, refresh])
+  }, [slots, refresh])
 
   // Recover the workspace when a generation fails. Without this the UI stays in
   // its "Generating…" state (Composer disabled, streaming view shown) because the
   // persist effect above only reacts to 'done'. Clear the flags so editing resumes.
   useEffect(() => {
-    if (gen.status !== 'error') return
-    pendingEditRef.current = null
-    savingRef.current = false
-    setGeneratingPath(null)
-    setReviseFallback('')
-  }, [gen.status])
+    for (const [slotPath, slot] of slots) {
+      if (slot.status !== 'error') continue
+      pendingEditsRef.current.delete(slotPath)
+      savingPathsRef.current.delete(slotPath)
+      setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
+      generationStore.clearSlot(slotPath)
+    }
+  }, [slots])
 
   const selectedEntry = useMemo(
     () => (selectedPath ? (entries.find((e) => e.path === selectedPath) ?? null) : null),
@@ -274,16 +297,16 @@ export default function App(): JSX.Element {
     pickBackendId(model, settings.providers, statuses)
 
   const startEdit = async (
+    path: string,
     instruction: string,
     scope: 'document' | 'section' | 'selection',
     focus: string | undefined,
     model: string,
     effort: Effort,
-    contextDirs: string[]
+    contextDirs: string[],
+    base: string
   ): Promise<void> => {
-    if (!selectedPath) return
-    const base = raw
-    pendingEditRef.current = {
+    pendingEditsRef.current.set(path, {
       base,
       instruction,
       focus,
@@ -292,14 +315,13 @@ export default function App(): JSX.Element {
       effort,
       contextDirs,
       backendId: backendFor(model)
-    }
-    setStreamModel(model)
-    setReviseFallback(base)
-    setGeneratingPath(selectedPath)
-    setLastGeneratedPath(selectedPath)
-    setGenMode('edit')
+    })
+    setStreamModels((m) => { const n = new Map(m); n.set(path, model); return n })
+    setReviseFallbacks((m) => { const n = new Map(m); n.set(path, base); return n })
+    setGenModes((m) => { const n = new Map(m); n.set(path, 'edit'); return n })
+    setLastGeneratedPath(path)
     try {
-      await gen.start({
+      await generationStore.startRun(path, {
         task: instruction,
         mode: 'edit',
         currentPlan: base,
@@ -309,56 +331,63 @@ export default function App(): JSX.Element {
         effort,
         contextDirs,
         backendId: backendFor(model),
-        customInstructions: settings.customInstructions
+        customInstructions: settings.editInstructions
       })
     } catch {
-      pendingEditRef.current = null
-      setGeneratingPath(null)
-      setReviseFallback('')
+      pendingEditsRef.current.delete(path)
+      setReviseFallbacks((m) => { const n = new Map(m); n.delete(path); return n })
     }
   }
 
   const submitComposer = async (config: ComposerConfig): Promise<void> => {
     const contextDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
     if (selectedPath) {
-      await startEdit(config.task, 'document', undefined, config.model, config.effort, contextDirs)
+      await startEdit(
+        selectedPath,
+        config.task,
+        'document',
+        undefined,
+        config.model,
+        config.effort,
+        contextDirs,
+        raw
+      )
     } else {
-      setStreamModel(config.model)
       const path = await window.planfold.createPlan(deriveTitle(config.task))
       await refresh()
       setSelectedPath(path)
-      setReviseFallback('')
-      setGeneratingPath(path)
+      setStreamModels((m) => { const n = new Map(m); n.set(path, config.model); return n })
+      setGenModes((m) => { const n = new Map(m); n.set(path, 'create'); return n })
       setLastGeneratedPath(path)
-      setGenMode('create')
       try {
-        await gen.start({
+        await generationStore.startRun(path, {
           task: config.task,
           model: config.model,
           effort: config.effort,
           contextDirs,
           commands: settings.defaultCommands,
           backendId: backendFor(config.model),
-          customInstructions: settings.customInstructions
+          customInstructions: settings.createInstructions
         })
       } catch {
-        setGeneratingPath(null)
+        generationStore.clearSlot(path)
       }
     }
   }
 
-  const stopGeneration = useCallback((): void => {
-    genCancel()
-    setGeneratingPath(null)
-    setReviseFallback('')
-  }, [genCancel])
+  const stopGeneration = useCallback((path: string): void => {
+    generationStore.cancelRun(path)
+    setReviseFallbacks((m) => { const n = new Map(m); n.delete(path); return n })
+  }, [])
 
   const askAi = async (
     instruction: string,
     focus: string,
     scope: 'section' | 'selection'
   ): Promise<void> => {
-    if (!selectedPath || generatingPath !== null) return
+    if (!selectedPath) return
+    const currentSlot = slots.get(selectedPath)
+    if (currentSlot?.status === 'drafting') return
     const trimmed = instruction.trim()
     if (!trimmed) return
     const contextDirs = settings.defaultContextDirs.length
@@ -366,15 +395,36 @@ export default function App(): JSX.Element {
       : vaultDir
         ? [vaultDir]
         : []
-    await startEdit(trimmed, scope, focus, settings.defaultModel, settings.defaultEffort, contextDirs)
+    await startEdit(selectedPath, trimmed, scope, focus, settings.defaultModel, settings.defaultEffort, contextDirs, raw)
   }
 
   const syncPaths = useCallback(
     (oldP: string, newP: string): void => {
       if (selectedPath === oldP) setSelectedPath(newP)
-      if (generatingPath === oldP) setGeneratingPath(newP)
+      generationStore.renameSlot(oldP, newP)
+      setReviseFallbacks((m) => {
+        if (!m.has(oldP)) return m
+        const n = new Map(m)
+        n.set(newP, n.get(oldP)!)
+        n.delete(oldP)
+        return n
+      })
+      setGenModes((m) => {
+        if (!m.has(oldP)) return m
+        const n = new Map(m)
+        n.set(newP, n.get(oldP)!)
+        n.delete(oldP)
+        return n
+      })
+      setStreamModels((m) => {
+        if (!m.has(oldP)) return m
+        const n = new Map(m)
+        n.set(newP, n.get(oldP)!)
+        n.delete(oldP)
+        return n
+      })
     },
-    [selectedPath, generatingPath]
+    [selectedPath]
   )
   const onMove = useCallback(
     async (path: string, folder: string): Promise<void> => {
@@ -395,15 +445,15 @@ export default function App(): JSX.Element {
   )
   const onDelete = useCallback(
     async (path: string): Promise<void> => {
-      if (generatingPath === path) stopGeneration()
+      if (slotsRef.current.get(path)?.status === 'drafting') stopGeneration(path)
       await window.planfold.deletePlan(path)
       await refresh()
-      if (selectedPath === path) {
+      if (selectedPathRef.current === path) {
         setSelectedPath(null)
         setRaw('')
       }
     },
-    [stopGeneration, refresh, selectedPath, generatingPath]
+    [stopGeneration, refresh]
   )
   const onSetStatus = useCallback(
     async (path: string, status: string): Promise<void> => {
@@ -435,6 +485,30 @@ export default function App(): JSX.Element {
     },
     [refresh]
   )
+  const onDuplicate = useCallback(
+    async (path: string): Promise<void> => {
+      const source = entries.find((e) => e.path === path)
+      const title = source?.title ?? 'Plan'
+      const rawContent = await window.planfold.readPlan(path)
+      const np = await window.planfold.savePlan(`${title} copy`, rawContent)
+      await refresh()
+      await openPlan(np)
+    },
+    [entries, refresh, openPlan]
+  )
+  const onReveal = useCallback(
+    async (path: string): Promise<void> => {
+      await window.planfold.revealInFolder(path)
+    },
+    []
+  )
+  const onExport = useCallback(
+    async (path: string, title: string): Promise<void> => {
+      const rawContent = await window.planfold.readPlan(path)
+      await window.planfold.exportPlan(title, rawContent)
+    },
+    []
+  )
 
   const startResize = (e: React.MouseEvent): void => {
     e.preventDefault()
@@ -461,6 +535,28 @@ export default function App(): JSX.Element {
     'toggle-theme': () => setTheme(theme === 'dark' ? 'light' : 'dark')
   })
 
+  // Slot for the currently-viewed plan (drives streaming view + per-view composer busy flag).
+  const currentSlot = selectedPath ? (slots.get(selectedPath) ?? null) : null
+  const isStreaming = currentSlot?.status === 'drafting'
+  const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
+  // Set of all paths actively generating (drives VaultTree spinner on each row).
+  // Stabilized: only creates a new Set reference when membership changes, so VaultTree
+  // (a memo'd component) does not re-render on every streaming token.
+  const generatingPathsRef = useRef<ReadonlySet<string>>(new Set())
+  const generatingPaths = useMemo(() => {
+    const prev = generatingPathsRef.current
+    const next = new Set<string>()
+    for (const [path, slot] of slots) {
+      if (slot.status === 'drafting') next.add(path)
+    }
+    // Reuse the previous reference if the set contents are identical.
+    if (prev.size === next.size && [...next].every((p) => prev.has(p))) {
+      return prev
+    }
+    generatingPathsRef.current = next
+    return next
+  }, [slots])
+
   if (!vaultDir) {
     return (
       <div className="flex h-screen flex-col overflow-hidden">
@@ -473,9 +569,6 @@ export default function App(): JSX.Element {
       </div>
     )
   }
-
-  const isStreaming = selectedPath !== null && selectedPath === generatingPath
-  const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
 
   if (view === 'settings') {
     return (
@@ -530,18 +623,36 @@ export default function App(): JSX.Element {
             entries={entries}
             folders={folders}
             selectedPath={selectedPath}
-            generatingPath={generatingPath}
+            generatingPaths={generatingPaths}
             onSelect={openPlan}
             onMove={onMove}
             onRename={onRename}
             onDelete={onDelete}
             onSetStatus={onSetStatus}
+            onDuplicate={onDuplicate}
+            onReveal={onReveal}
+            onExport={onExport}
             onNewFolder={onNewFolder}
             onRenameFolder={onRenameFolder}
             onDeleteFolder={onDeleteFolder}
           />
         </div>
         <div className="mt-1.5 flex shrink-0 items-center gap-1 border-t border-line px-1 pb-0.5 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-[30px] w-[30px] rounded-full p-0 ring-0 hover:bg-hover"
+            aria-label="Account"
+            title="Account"
+            onClick={() => setView('settings')}
+          >
+            <Avatar
+              name={settings.profile.name}
+              color={settings.profile.color}
+              sizeClass="h-[30px] w-[30px] text-[11px]"
+            />
+          </Button>
           <Button
             type="button"
             variant="ghost"
@@ -611,24 +722,24 @@ export default function App(): JSX.Element {
           <div className="topbar flex w-full flex-none flex-nowrap items-center gap-2 overflow-hidden border-b border-line bg-paper px-5 py-2 text-[12.5px]" />
         )}
         <div className="flex flex-1 flex-col items-center overflow-auto [scrollbar-gutter:stable_both-edges]">
-          {isStreaming ? (
+          {isStreaming && currentSlot ? (
             <StreamingPlanView
-              raw={genMode === 'edit' ? '' : gen.raw}
-              fallback={reviseFallback}
-              activities={gen.activities}
-              thinking={gen.thinking}
-              status={gen.status}
+              raw={genModes.get(selectedPath!) === 'edit' ? '' : currentSlot.raw}
+              fallback={reviseFallbacks.get(selectedPath!) ?? ''}
+              activities={currentSlot.activities}
+              thinking={currentSlot.thinking}
+              status={currentSlot.status}
             />
           ) : selectedPath ? (
             <div className="w-full max-w-[720px]">
               <PlanDocument raw={raw} onChange={onChange} onAskAi={askAi} />
-              {gen.status === 'done' &&
+              {currentSlot?.status === 'done' &&
                 selectedPath === lastGeneratedPath &&
-                (gen.activities.length > 0 || gen.thinking !== '') && (
+                (currentSlot.activities.length > 0 || currentSlot.thinking !== '') && (
                   <div className="px-7 pb-7 pt-1">
                     <InlineActivity
-                      activities={gen.activities}
-                      thinking={gen.thinking}
+                      activities={currentSlot.activities}
+                      thinking={currentSlot.thinking}
                       active={false}
                     />
                   </div>
@@ -638,12 +749,12 @@ export default function App(): JSX.Element {
             <div className="m-auto text-sm text-ink-soft">Describe a task below to start a new plan.</div>
           )}
         </div>
-        {isStreaming && (
+        {isStreaming && currentSlot && selectedPath && (
           <RunStatusBar
-            status={gen.status}
-            mode={genMode}
-            model={`${streamModel} · local`}
-            onCancel={stopGeneration}
+            status={currentSlot.status}
+            mode={genModes.get(selectedPath) ?? 'create'}
+            model={`${streamModels.get(selectedPath) ?? ''} · local`}
+            onCancel={() => stopGeneration(selectedPath)}
           />
         )}
         <Composer ref={composerRef} mode={composerMode} busy={isStreaming} onSubmit={submitComposer} />

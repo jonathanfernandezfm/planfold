@@ -3,6 +3,7 @@ import { memo, type ComponentProps } from 'react'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import type { PlanfoldApi, VaultEntry } from '@shared/ipc'
 import type { AgentEventMessage } from '@shared/agent'
+import { _resetStore } from './streaming/generationStore'
 
 // Instrument the REAL VaultTree: a memoized wrapper that increments a counter
 // each time it actually renders. Because both this wrapper and the real
@@ -57,6 +58,8 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     createFolder: vi.fn().mockResolvedValue(undefined),
     renameFolder: vi.fn().mockResolvedValue(undefined),
     deleteFolder: vi.fn().mockResolvedValue(undefined),
+    revealInFolder: vi.fn().mockResolvedValue(undefined),
+    exportPlan: vi.fn().mockResolvedValue(true),
     setWindowControlsTheme: vi.fn().mockResolvedValue(undefined),
     setApiKey: vi.fn().mockResolvedValue(undefined),
     hasApiKey: vi.fn().mockResolvedValue(false),
@@ -71,6 +74,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
 
 beforeEach(() => {
   localStorage.clear()
+  _resetStore()
   rail.renders = 0
   installApi()
 })

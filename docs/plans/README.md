@@ -104,7 +104,17 @@ before trusting the "Current state" sections.
 | 113  | Custom standing instructions field in Settings → Models & generation; prepended to every generation (create + revise + edit) via `buildPrompt` chokepoint; all four backends inherit | P2 | S–M | — | DONE — PR #51 |
 | 114  | Quick-open palette (Cmd/Ctrl-K) — centered modal fuzzy-filter over vault plan titles; registry-driven shortcut; renderer-only, reuses `entries` + `openPlan` from `App.tsx` | P2 | M | — | DONE — PR #52 |
 | 115  | Prose selection formatting toolbar — Tiptap BubbleMenu on text selection in prose blocks (bold/italic/code/H1/H2/list/quote); no plan doc committed | P3 | S | 103 | DONE — PR #50 |
+| 116 | Separate custom instructions per create/revise/edit mode | P2 | S–M | — | DONE — PR #56 |
+| 117  | Hover + pressed/click states on the prose floating toolbar | P3 | S | 115 | DONE — PR #55 |
+| 118  | Quick-open palette: input restyle + keyboard-nav hover-hijack fix | P2 | S | 114 | DONE — PR #57 |
+| 119  | Parallel planning — starting plan B no longer cancels plan A's generation | P2 | M–L | 108 | DONE — this PR |
+| 120  | Discover agents + project skills in command/skill scanner | P2 | S | 112 | DONE — PR #59 |
+| 121  | Skill selector restyle + global soft-border default + button variant borders | P2 | S–M | — | DONE — PR #60 |
+| 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — PR #58 |
+| 130  | OpenCode CLI backend (`opencode-cli` AgentBackend) — spawns `opencode run --format json`, maps NDJSON → `AgentEvent` via `map-opencode.ts`, registers `OpenCodeCliBackend` alongside the other four backends; adds `opencode` provider to renderer | P2 | M | 080 (shipped) | IN PROGRESS |
+| 131  | Nav-tree plan-row file actions (Duplicate / Copy path / Reveal in file manager / Export…) | P2 | M | — | DONE |
 | 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
+| 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -310,6 +320,17 @@ composer-picker` adds provider/model UI on top of `useSettings` and the
   (those disable the `::-webkit` rules in Chromium). The 12px scrollbar width
   feeds 102's reserved gutter automatically, so the two interlock — if either the
   width here or the gutter utilities in 102 change, re-check centered columns.
+- **134 (local Account profile)** is independent (P3, M, LOW risk). Replaces the
+  Settings → Account "Coming soon" stub with a real **local profile**
+  (`profile: { name, email, color }`) in the existing `useSettings` store — no
+  auth server, no IPC, no main-process change. Adds a shared `Avatar` helper
+  (`components/Avatar.tsx`) used by the Account preview and a new initials avatar
+  button in the `App.tsx` rail footer. `PROFILE_COLORS` is an exported preset
+  array so picker + avatar stay in sync. Touches `useSettings.ts` (data model +
+  `mergeSettings` defensive merge), `SettingsView.tsx` (new `AccountSection`,
+  `account` removed from `isStub`/`STUB_COPY`), `App.tsx` (footer avatar only —
+  disjoint from concurrent plans that edit other App.tsx regions), plus the plan
+  doc and a README row.
 
 ### Plan-format / vault correctness batch 090–092 (from the 2026-06-26 `/improve` audit)
 
