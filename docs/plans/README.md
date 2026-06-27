@@ -158,6 +158,7 @@ before trusting the "Current state" sections.
 | 190 | Playwright E2E foundation — seeded-vault launch harness + Playwright fixtures + env-gated fake agent backend + shared selectors + proof spec | P2 | M | 141 (shipped) | DONE — PR #107 |
 | 191 | E2E tests — navigation tree (VaultTree CRUD, context menus, folders, inline rename, delete confirm) | P2 | M | 190 | DONE — PR #108 |
 | 192 | E2E tests — plan document rendering (all block kinds), prose editing/persistence, Ask AI section+selection, header status | P2 | M | 190 | DONE — PR #108 |
+| 193 | E2E tests — composer & generation via fake backend (create/revise, run-status, cancel, model select, generating indicator) | P2 | M | 190 | DONE — PR #111 |
 | 195 | E2E tests — dialogs & palettes (Quick Open, Shortcuts, Changelog, Feedback, Help menu, exclusive-modal, announcement banner) | P2 | M | 190 | DONE — PR #110 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
