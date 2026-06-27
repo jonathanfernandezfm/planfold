@@ -77,3 +77,72 @@ describe('executeTool — unknown tool', () => {
     expect(result).toBe('Unknown tool: Bash')
   })
 })
+
+describe('executeTool — bounds guards', () => {
+  let guardDir: string
+
+  beforeAll(async () => {
+    guardDir = await fs.mkdtemp(join(os.tmpdir(), 'planfold-tools-guard-'))
+  })
+
+  afterAll(async () => {
+    await fs.rm(guardDir, { recursive: true, force: true })
+  })
+
+  it('toolRead rejects an oversized file with the too-large message', async () => {
+    const MAX_FILE_BYTES = 5 * 1024 * 1024
+    const p = join(guardDir, 'big.txt')
+    await fs.writeFile(p, 'x'.repeat(MAX_FILE_BYTES + 1), 'utf8')
+    const result = await executeTool([guardDir], 'Read', { file_path: p })
+    expect(result.startsWith('(file too large:')).toBe(true)
+    // Sanity: the limit value is echoed.
+    expect(result).toContain(`limit ${MAX_FILE_BYTES} bytes`)
+  })
+
+  it('toolGrep rejects a pattern longer than MAX_PATTERN_LEN', async () => {
+    const result = await executeTool([guardDir], 'Grep', { pattern: 'a'.repeat(600) })
+    expect(result).toBe('(pattern too complex)')
+  })
+
+  it('toolGrep truncates long lines before matching and still finds the needle', async () => {
+    const MAX_LINE_CHARS = 10_000
+    const p = join(guardDir, 'longline.txt')
+    // Total line exceeds MAX_LINE_CHARS so truncation kicks in, but the needle
+    // sits within the first MAX_LINE_CHARS chars so the truncated line still matches.
+    await fs.writeFile(p, 'x'.repeat(MAX_LINE_CHARS - 10) + 'needle' + 'y'.repeat(100), 'utf8')
+    const result = await executeTool([guardDir], 'Grep', { pattern: 'needle', path: guardDir })
+    expect(result).toContain('needle')
+    // The matched text in the result must be bounded by the truncation cap.
+    // Result row format is "<path>:<lineNo>:<truncated line>".
+    const row = result.split('\n')[0]
+    const lastColon = row.lastIndexOf(':')
+    const matchedText = row.slice(lastColon + 1)
+    expect(matchedText.length).toBeLessThanOrEqual(MAX_LINE_CHARS)
+  })
+
+  it('toolGrep skips oversized files without throwing and still returns small-file matches', async () => {
+    const MAX_FILE_BYTES = 5 * 1024 * 1024
+    const big = join(guardDir, 'huge.txt')
+    await fs.writeFile(big, 'y'.repeat(MAX_FILE_BYTES + 1), 'utf8')
+    const small = join(guardDir, 'small.txt')
+    await fs.writeFile(small, 'uniquematchhere\n', 'utf8')
+    const result = await executeTool([guardDir], 'Grep', { pattern: 'uniquematchhere', path: guardDir })
+    expect(result).toContain('uniquematchhere')
+    expect(result).not.toContain('Error:')
+    await fs.rm(big, { force: true })
+    await fs.rm(small, { force: true })
+  })
+
+  it('toolGrep returns within a few seconds against a catastrophic ReDoS pattern', async () => {
+    const MAX_LINE_CHARS = 10_000
+    const p = join(guardDir, 'redos.txt')
+    // Line of `a`s exactly at the truncation cap; `^(a+)+$` is catastrophic on
+    // a non-matching line of `a`s without truncation.
+    await fs.writeFile(p, 'a'.repeat(MAX_LINE_CHARS), 'utf8')
+    const timeout = new Promise<'timeout'>(resolve => setTimeout(() => resolve('timeout'), 5000))
+    const run = executeTool([guardDir], 'Grep', { pattern: '^(a+)+$', path: guardDir })
+    const result = await Promise.race([run, timeout])
+    expect(result).not.toBe('timeout')
+    await fs.rm(p, { force: true })
+  })
+})
