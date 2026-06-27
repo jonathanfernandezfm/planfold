@@ -118,6 +118,46 @@ describe('serializeBlock', () => {
     )
   })
 
+  it('serializes a decisions block, only emitting non-proposed statuses', () => {
+    const block: Block = {
+      kind: 'decisions',
+      items: [
+        { id: '001', title: 'Adopt Postgres for the primary store', status: 'accepted' },
+        { id: '002', title: 'Use Mongo — team lacks ops experience', status: 'rejected' },
+        { id: '003', title: 'Default to REST until a gRPC need appears', status: 'proposed' }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::decisions',
+        '- decision(id=001, accepted) Adopt Postgres for the primary store',
+        '- decision(id=002, rejected) Use Mongo — team lacks ops experience',
+        '- decision(id=003) Default to REST until a gRPC need appears',
+        ':::'
+      ].join('\n')
+    )
+  })
+
+  it('serializes a timeline block, emitting done flag and optional date', () => {
+    const block: Block = {
+      kind: 'timeline',
+      items: [
+        { label: 'Discovery — user interviews', date: '2026-06-01', done: true },
+        { label: 'Build core — implement the editor', date: '2026-07-01', done: false },
+        { label: 'Launch', done: false }
+      ]
+    }
+    expect(serializeBlock(block)).toBe(
+      [
+        ':::timeline',
+        '- phase() done Discovery — user interviews @ 2026-06-01',
+        '- phase() Build core — implement the editor @ 2026-07-01',
+        '- phase() Launch',
+        ':::'
+      ].join('\n')
+    )
+  })
+
   it('serializes a matrix with question, criteria, options, and winner', () => {
     const block: Block = {
       kind: 'matrix',

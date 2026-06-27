@@ -36,6 +36,20 @@ export interface QuestionItem {
   resolved: boolean
 }
 
+export type DecisionStatus = 'proposed' | 'accepted' | 'rejected'
+
+export interface DecisionItem {
+  id: string
+  title: string
+  status: DecisionStatus
+}
+
+export interface TimelinePhase {
+  label: string
+  date?: string
+  done: boolean
+}
+
 export interface MatrixOption {
   id: string
   text: string
@@ -52,6 +66,8 @@ export type Block =
   | { kind: 'code'; lang?: string; title?: string; diff: string }
   | { kind: 'criteria'; items: CriteriaItem[] }
   | { kind: 'questions'; items: QuestionItem[] }
+  | { kind: 'decisions'; items: DecisionItem[] }
+  | { kind: 'timeline'; items: TimelinePhase[] }
   | {
       kind: 'matrix'
       question: string

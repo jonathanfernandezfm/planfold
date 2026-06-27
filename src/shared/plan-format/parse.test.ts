@@ -160,6 +160,46 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a decisions block with id and status (defaulting to proposed)', () => {
+    const body = [
+      ':::decisions',
+      '- decision(id=001, accepted) Adopt Postgres for the primary store',
+      '- decision(id=002, rejected) Use Mongo — team lacks operational experience',
+      '- decision(id=003) Default to REST until a gRPC need appears',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'decisions',
+        items: [
+          { id: '001', title: 'Adopt Postgres for the primary store', status: 'accepted' },
+          { id: '002', title: 'Use Mongo — team lacks operational experience', status: 'rejected' },
+          { id: '003', title: 'Default to REST until a gRPC need appears', status: 'proposed' }
+        ]
+      }
+    ])
+  })
+
+  it('parses a timeline block with done flag and optional date', () => {
+    const body = [
+      ':::timeline',
+      '- phase() done Discovery — user interviews @ 2026-06-01',
+      '- phase() Build core — implement the editor @ 2026-07-01',
+      '- phase() Launch',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'timeline',
+        items: [
+          { label: 'Discovery — user interviews', date: '2026-06-01', done: true },
+          { label: 'Build core — implement the editor', date: '2026-07-01', done: false },
+          { label: 'Launch', done: false }
+        ]
+      }
+    ])
+  })
+
   it('parses a matrix block with criteria, options, cells, and winner', () => {
     const body = [
       ':::matrix{q="Auth state location?"}',

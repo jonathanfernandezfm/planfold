@@ -46,3 +46,39 @@ it('round-trips a fork question containing quotes and backslashes', () => {
   const reparsed = parsePlan(serializePlan(doc))
   expect(reparsed.blocks).toEqual(doc.blocks)
 })
+
+it('round-trips a decisions block (proposed/accepted/rejected)', () => {
+  const doc: PlanDoc = {
+    meta: { status: 'doing' },
+    blocks: [
+      {
+        kind: 'decisions',
+        items: [
+          { id: '001', title: 'Adopt Postgres for the primary store', status: 'accepted' },
+          { id: '002', title: 'Use Mongo — team lacks ops experience', status: 'rejected' },
+          { id: '003', title: 'Default to REST until a gRPC need appears', status: 'proposed' }
+        ]
+      }
+    ]
+  }
+  const reparsed = parsePlan(serializePlan(doc))
+  expect(reparsed.blocks).toEqual(doc.blocks)
+})
+
+it('round-trips a timeline block (done/not-done, with/without date)', () => {
+  const doc: PlanDoc = {
+    meta: { status: 'doing' },
+    blocks: [
+      {
+        kind: 'timeline',
+        items: [
+          { label: 'Discovery — user interviews', date: '2026-06-01', done: true },
+          { label: 'Build core — implement the editor', date: '2026-07-01', done: false },
+          { label: 'Launch', done: false }
+        ]
+      }
+    ]
+  }
+  const reparsed = parsePlan(serializePlan(doc))
+  expect(reparsed.blocks).toEqual(doc.blocks)
+})
