@@ -894,3 +894,24 @@ describe('IPC.feedbackSubmit', () => {
     expect(result).toEqual({ ok: false, error: 'offline' })
   })
 })
+
+// ============================================================================
+// Plan 189: profile:pickAvatar IPC handler characterization
+// ============================================================================
+
+describe('IPC.pickAvatar', () => {
+  it('maps to the profile:pickAvatar channel', () => {
+    expect(IPC.pickAvatar).toBe('profile:pickAvatar')
+  })
+
+  it('is registered as a handler', () => {
+    expect(handlers.has('profile:pickAvatar')).toBe(true)
+  })
+
+  it('returns null when mainWindow is null (window closed before dialog)', async () => {
+    // After the lifecycle test "window close nulls mainWindow", mainWindow is null.
+    // The handler guards on mainWindow and returns null early.
+    const result = await invoke('profile:pickAvatar')
+    expect(result).toBeNull()
+  })
+})

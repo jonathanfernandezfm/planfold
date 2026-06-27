@@ -44,7 +44,8 @@ const api: PlanfoldApi = {
   authLogout: () => ipcRenderer.invoke(IPC.authLogout),
   authStatus: () => ipcRenderer.invoke(IPC.authStatus),
   getChangelog: () => ipcRenderer.invoke(IPC.changelog),
-  submitFeedback: (input: FeedbackInput) => ipcRenderer.invoke(IPC.feedbackSubmit, input)
+  submitFeedback: (input: FeedbackInput) => ipcRenderer.invoke(IPC.feedbackSubmit, input),
+  pickAvatar: () => ipcRenderer.invoke(IPC.pickAvatar)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
