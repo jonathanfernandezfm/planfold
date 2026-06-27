@@ -148,6 +148,7 @@ before trusting the "Current state" sections.
 | 180  | Backend request logging — console + best-effort file log at the `backendFetch` chokepoint (method/path/status/duration; no bodies) | P3 | S | — | DONE — PR (this branch) |
 | 181  | Feedback dialog cohesion — shared `Button` pills, app input recipe (`bg-code`/`rounded-[9px]`/`ring-accent`), kit `Label`, tidied success state | P3 | S | — | DONE — PR (this branch) |
 | 182  | Changelog dialog cohesion — version rendered as the app's accent pill (matches RunStatusBar chip); header aligned | P3 | S | — | DONE — PR (this branch) |
+| 183  | Announcement banner iconography — replace raw `⚠`/`ℹ`/`✕` glyphs with iconoir (WarningTriangle/InfoCircle/Xmark) + focus ring on dismiss | P3 | S | — | DONE — PR (this branch) |
 | 184  | Dialog focus-ring token — close button `ring-ring` → `ring-accent` to match the app-wide focus convention | P3 | S | — | DONE — PR (this branch) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
