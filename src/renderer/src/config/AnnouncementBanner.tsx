@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { WarningTriangle, InfoCircle, Xmark } from 'iconoir-react'
 import type { RemoteAnnouncement } from '@shared/ipc'
 import { cn } from '../ui/lib/cn'
 
@@ -48,6 +49,7 @@ export function AnnouncementBanner({ announcement }: AnnouncementBannerProps): J
   }
 
   const isWarn = announcement.level === 'warn'
+  const Icon = isWarn ? WarningTriangle : InfoCircle
 
   return (
     <div
@@ -60,8 +62,8 @@ export function AnnouncementBanner({ announcement }: AnnouncementBannerProps): J
           : 'border-accent/20 bg-accent-soft text-ink'
       )}
     >
-      <span className={cn('mt-px shrink-0 font-semibold', isWarn ? 'text-doing' : 'text-accent')}>
-        {isWarn ? '⚠' : 'ℹ'}
+      <span className={cn('mt-px shrink-0', isWarn ? 'text-doing' : 'text-accent')} aria-hidden>
+        <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <span className="font-semibold">{announcement.title}</span>
@@ -73,9 +75,9 @@ export function AnnouncementBanner({ announcement }: AnnouncementBannerProps): J
         type="button"
         aria-label="Dismiss announcement"
         onClick={handleDismiss}
-        className="ml-auto shrink-0 cursor-pointer border-none bg-transparent p-0.5 text-ink-soft hover:text-ink"
+        className="ml-auto flex shrink-0 cursor-pointer items-center border-none bg-transparent p-0.5 text-ink-soft transition-colors hover:text-ink rounded outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        ✕
+        <Xmark className="h-4 w-4" aria-hidden />
       </button>
     </div>
   )
