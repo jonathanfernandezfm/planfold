@@ -129,6 +129,7 @@ before trusting the "Current state" sections.
 | 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
 | 153 | Nav-tree: delete confirmation dialog + folder Copy-path/Reveal parity | P2 | S–M | — | DONE |
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
+| 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
