@@ -126,6 +126,7 @@ before trusting the "Current state" sections.
 | 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
 | 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |
 | 146  | README pnpm bootstrap cleanup | P3 | S | — | DONE |
+| 147  | Escape plan-format attrs for code titles and matrix questions | P2 | S | — | DONE |
 | 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
 | 153 | Nav-tree: delete confirmation dialog + folder Copy-path/Reveal parity | P2 | S–M | — | DONE |
 | 154 | System/Auto theme option with live matchMedia listener | P2 | S | — | DONE |
