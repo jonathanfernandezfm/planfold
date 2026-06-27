@@ -157,6 +157,7 @@ before trusting the "Current state" sections.
 | 189  | Upload a custom avatar image | P3 | M | — | DONE — PR (this branch) |
 | 190 | Playwright E2E foundation — seeded-vault launch harness + Playwright fixtures + env-gated fake agent backend + shared selectors + proof spec | P2 | M | 141 (shipped) | DONE — PR #107 |
 | 191 | E2E tests — navigation tree (VaultTree CRUD, context menus, folders, inline rename, delete confirm) | P2 | M | 190 | DONE — PR #108 |
+| 192 | E2E tests — plan document rendering (all block kinds), prose editing/persistence, Ask AI section+selection, header status | P2 | M | 190 | DONE — PR #108 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
