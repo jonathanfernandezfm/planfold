@@ -107,6 +107,43 @@ describe('OpenCodeCliBackend', () => {
     expect(terminal[0]).toEqual({ type: 'error', message: 'No provider configured' })
   })
 
+  it('kills the child and emits an error when timeoutMs elapses', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    new OpenCodeCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
+      { task: 'T', timeoutMs: 500, backendId: 'opencode-cli' },
+      (e) => events.push(e)
+    )
+    expect(child.kill).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(500)
+    expect(child.kill).toHaveBeenCalledTimes(1)
+    expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 500ms' }])
+    child.emit('close', null)
+    expect(events).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
+  it('clears the timeout on cancel so it never fires', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    const handle = new OpenCodeCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
+      { task: 'T', timeoutMs: 500, backendId: 'opencode-cli' },
+      (e) => events.push(e)
+    )
+    handle.cancel()
+    vi.advanceTimersByTime(1000)
+    expect(events).toEqual([])
+    vi.useRealTimers()
+  })
+
   it('reports ready when isInstalled returns true', () => {
     const b = new OpenCodeCliBackend({ isInstalled: () => true })
     expect(b.status()).toEqual({ id: 'opencode-cli', ready: true, detail: 'Installed' })

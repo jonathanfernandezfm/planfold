@@ -14,6 +14,21 @@ describe('parsePlan frontmatter', () => {
     const doc = parsePlan('# Title\n\nbody')
     expect(doc.meta.status).toBe('todo')
   })
+
+  it('normalizes a non-string numeric status to "todo"', () => {
+    const doc = parsePlan('---\nstatus: 42\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('todo')
+  })
+
+  it('normalizes a non-string boolean status to "todo"', () => {
+    const doc = parsePlan('---\nstatus: true\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('todo')
+  })
+
+  it('keeps a valid string status when present', () => {
+    const doc = parsePlan('---\nstatus: doing\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('doing')
+  })
 })
 
 describe('parseBlocks', () => {
@@ -175,6 +190,26 @@ describe('parseBlocks', () => {
           { id: '001', title: 'Adopt Postgres for the primary store', status: 'accepted' },
           { id: '002', title: 'Use Mongo — team lacks operational experience', status: 'rejected' },
           { id: '003', title: 'Default to REST until a gRPC need appears', status: 'proposed' }
+        ]
+      }
+    ])
+  })
+
+  it('parses a risks block with id and severity (defaulting to low)', () => {
+    const body = [
+      ':::risks',
+      '- risk(id=001, severity=high) Data loss — back up the vault before migration',
+      '- risk(id=002, severity=med) Scope creep — strict change control',
+      '- risk(id=003, severity=low) Timezone bugs — store timestamps in UTC',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'risks',
+        items: [
+          { id: '001', severity: 'high', title: 'Data loss — back up the vault before migration' },
+          { id: '002', severity: 'med', title: 'Scope creep — strict change control' },
+          { id: '003', severity: 'low', title: 'Timezone bugs — store timestamps in UTC' }
         ]
       }
     ])

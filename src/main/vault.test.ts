@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'fs'
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { listPlans, readPlan, writePlan, assertInsideVault, uniquePlanPath } from './vault'
@@ -15,6 +15,28 @@ import {
 } from './vault'
 
 let dir: string
+
+function canCreateSymlinks(): boolean {
+  const a = mkdtempSync(join(tmpdir(), 'planfold-symtest-'))
+  const b = mkdtempSync(join(tmpdir(), 'planfold-symtest-'))
+  try {
+    symlinkSync(a, join(b, 'link'))
+    return true
+  } catch (err) {
+    console.warn(
+      `Skipping symlink-dependent vault tests: symlink creation failed with ${
+        (err as NodeJS.ErrnoException).code
+      }`
+    )
+    return false
+  } finally {
+    rmSync(a, { recursive: true, force: true })
+    rmSync(b, { recursive: true, force: true })
+  }
+}
+
+// Symlink creation can fail with EPERM on Windows when Developer Mode is off.
+const symlinkTest = canCreateSymlinks() ? it : it.skip
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'planfold-vault-'))
@@ -91,6 +113,32 @@ describe('assertInsideVault', () => {
     await expect(
       assertInsideVault(dir, join(dir, 'sub', '..', '..', 'outside.md'))
     ).rejects.toThrow()
+  })
+
+  symlinkTest('rejects a not-yet-existing target under a symlinked folder that escapes the vault', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'planfold-outside-'))
+    try {
+      symlinkSync(outside, join(dir, 'link'))
+      await expect(assertInsideVault(dir, join(dir, 'link', 'newfile.md'))).rejects.toThrow(
+        /outside vault/
+      )
+    } finally {
+      rmSync(outside, { recursive: true, force: true })
+    }
+  })
+
+  symlinkTest('allows a not-yet-existing target under a symlink that points back inside the vault', async () => {
+    mkdirSync(join(dir, 'sub'))
+    symlinkSync(join(dir, 'sub'), join(dir, 'link'))
+    await expect(
+      assertInsideVault(dir, join(dir, 'link', 'newfile.md'))
+    ).resolves.toBeUndefined()
+  })
+
+  it('allows a deeply nested non-existent tail under a real vault dir', async () => {
+    await expect(
+      assertInsideVault(dir, join(dir, 'a', 'b', 'c', 'new.md'))
+    ).resolves.toBeUndefined()
   })
 })
 

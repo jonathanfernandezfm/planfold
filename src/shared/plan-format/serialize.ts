@@ -69,6 +69,12 @@ export function serializeBlock(block: Block): string {
         ),
         ':::'
       ].join('\n')
+    case 'risks':
+      return [
+        ':::risks',
+        ...block.items.map((r) => `- risk(id=${r.id}, severity=${r.severity}) ${r.title}`),
+        ':::'
+      ].join('\n')
     case 'timeline':
       return [
         ':::timeline',
@@ -94,6 +100,10 @@ export function serializeBlock(block: Block): string {
           return `- [${box}] ${it.label}`
         })
         .join('\n')
+    default: {
+      const _exhaustive: never = block
+      throw new Error(`unknown block kind: ${JSON.stringify((block as { kind?: string }).kind)}`)
+    }
   }
 }
 

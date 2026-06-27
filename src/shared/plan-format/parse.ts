@@ -9,6 +9,8 @@ import type {
   PlanMeta,
   QuestionItem,
   RefItem,
+  RiskItem,
+  RiskSeverity,
   TaskItem,
   TaskStatus,
   TimelinePhase
@@ -39,6 +41,7 @@ const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
 const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
 const QUESTIONS_OPEN = /^:::questions(?:\{([^}]*)\})?\s*$/
 const DECISIONS_OPEN = /^:::decisions(?:\{([^}]*)\})?\s*$/
+const RISKS_OPEN = /^:::risks(?:\{([^}]*)\})?\s*$/
 const TIMELINE_OPEN = /^:::timeline(?:\{([^}]*)\})?\s*$/
 const MATRIX_OPEN = /^:::matrix(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
@@ -47,6 +50,7 @@ const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
 const QUESTION_LINE = /^- question\(([^)]*)\)\s*(.*)$/
 const DECISION_LINE = /^- decision\(([^)]*)\)\s*(.*)$/
+const RISK_LINE = /^- risk\(([^)]*)\)\s*(.*)$/
 const TIMELINE_LINE = /^- phase\(([^)]*)\)\s+(done\s+)?(.*?)(?:\s+@\s+(\S+))?$/
 const MATRIX_OPTION_LINE = /^- option\(([^)]*)\)\s+(.*?)\s*\|\s*(.+)$/
 const MATRIX_CRITERIA_LINE = /^criteria:\s*(.+)$/
@@ -98,6 +102,23 @@ function parseDecision(inner: string, text: string): DecisionItem {
   return { id, title: text.trim(), status }
 }
 
+const RISK_SEVERITIES: ReadonlySet<string> = new Set(['low', 'med', 'high'])
+
+function parseRisk(inner: string, text: string): RiskItem {
+  let id = ''
+  let severity: RiskSeverity = 'low'
+  for (const part of inner.split(',').map((x) => x.trim())) {
+    if (part.startsWith('id=')) id = part.slice(3).trim()
+    else if (part.startsWith('severity=')) {
+      const val = part.slice(9).trim()
+      if (RISK_SEVERITIES.has(val)) severity = val as RiskSeverity
+    } else if (RISK_SEVERITIES.has(part)) {
+      severity = part as RiskSeverity
+    }
+  }
+  return { id, severity, title: text.trim() }
+}
+
 function taskStatus(marker: string): TaskStatus {
   if (marker === 'x') return 'done'
   if (marker === '/') return 'doing'
@@ -125,6 +146,7 @@ export function parseBlocks(body: string): Block[] {
     const criteria = CRITERIA_OPEN.exec(line)
     const questions = QUESTIONS_OPEN.exec(line)
     const decisions = DECISIONS_OPEN.exec(line)
+    const risks = RISKS_OPEN.exec(line)
     const timeline = TIMELINE_OPEN.exec(line)
     const matrix = MATRIX_OPEN.exec(line)
 
@@ -218,6 +240,15 @@ export function parseBlocks(body: string): Block[] {
         if (d) items.push(parseDecision(d[1], d[2]))
       }
       blocks.push({ kind: 'decisions', items })
+    } else if (risks) {
+      flushProse()
+      const items: RiskItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const r = RISK_LINE.exec(lines[i])
+        if (r) items.push(parseRisk(r[1], r[2]))
+      }
+      blocks.push({ kind: 'risks', items })
     } else if (timeline) {
       flushProse()
       const items: TimelinePhase[] = []
@@ -285,10 +316,9 @@ export function parseBlocks(body: string): Block[] {
 }
 
 function normalizeMeta(data: Record<string, unknown>): PlanMeta {
-  if (typeof data.status !== 'string') {
-    return { status: 'todo', ...data }
-  }
-  return data as PlanMeta
+  if (typeof data.status === 'string') return data as PlanMeta
+  const { status: _ignored, ...rest } = data
+  return { ...rest, status: 'todo' }
 }
 
 export function parsePlan(raw: string): PlanDoc {

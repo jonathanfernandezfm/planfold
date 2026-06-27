@@ -33,11 +33,18 @@ import { createFileLogger } from './agent/log'
 import { listCommands } from './commands'
 import { discoverOpenCodeModels } from './agent/opencode-models'
 import { listLocalBranches } from './repos'
+import { loadRemoteConfig } from './remote-config'
 
 let mainWindow: BrowserWindow | null = null
 
 export const runs = new Map<string, AgentHandle>()
 export let runCounter = 0
+
+/** Cancel every in-flight agent run and clear the registry. */
+export function drainRuns(registry: Map<string, AgentHandle> = runs): void {
+  for (const handle of registry.values()) handle.cancel()
+  registry.clear()
+}
 
 function configPath(): string {
   return join(app.getPath('userData'), 'planfold.json')
@@ -235,6 +242,8 @@ export function registerIpc(): void {
     return listLocalBranches(path)
   })
 
+  ipcMain.handle(IPC.getRemoteConfig, () => loadRemoteConfig(app.getPath('userData')))
+
   ipcMain.handle(IPC.backendStatus, async () => {
     const entries = listBackends()
     return Promise.all(
@@ -255,8 +264,7 @@ app.whenReady().then(() => {
   registerIpc()
   createWindow()
   app.on('before-quit', () => {
-    for (const handle of runs.values()) handle.cancel()
-    runs.clear()
+    drainRuns()
   })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -264,5 +272,6 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  drainRuns()
   if (process.platform !== 'darwin') app.quit()
 })

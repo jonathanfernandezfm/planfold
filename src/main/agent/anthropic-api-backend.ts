@@ -49,8 +49,10 @@ export class AnthropicApiBackend implements AgentBackend {
     const controller = new AbortController()
     let cancelled = false
     let settled = false
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined
     const settle = (e: AgentEvent): void => {
       if (cancelled || settled) return
+      if (timeoutHandle) clearTimeout(timeoutHandle)
       settled = true
       onEvent(e)
     }
@@ -120,8 +122,19 @@ export class AnthropicApiBackend implements AgentBackend {
       settle({ type: 'error', message: err instanceof Error ? err.message : String(err) })
     })
 
+    if (req.timeoutMs != null && Number.isFinite(req.timeoutMs) && req.timeoutMs > 0) {
+      timeoutHandle = setTimeout(() => {
+        if (settled) return
+        settled = true
+        cancelled = true // suppress the abort error in the catch handler
+        controller.abort()
+        onEvent({ type: 'error', message: `Plan generation timed out after ${req.timeoutMs}ms` })
+      }, req.timeoutMs)
+    }
+
     return {
       cancel: () => {
+        if (timeoutHandle) clearTimeout(timeoutHandle)
         cancelled = true
         controller.abort()
       }
