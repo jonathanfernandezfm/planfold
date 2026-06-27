@@ -23,6 +23,18 @@ export interface ChangelogEntry {
   notes: string[]
 }
 
+export interface FeedbackInput {
+  category: 'bug' | 'idea' | 'other'
+  message: string
+  contact?: string
+}
+
+export interface FeedbackResult {
+  ok: boolean
+  id?: string
+  error?: string
+}
+
 export interface CommandInfo {
   name: string
   description: string
@@ -75,6 +87,7 @@ export interface PlanfoldApi {
   authLogout(): Promise<void>
   authStatus(): Promise<{ signedIn: boolean; email: string | null }>
   getChangelog(): Promise<ChangelogEntry[]>
+  submitFeedback(input: FeedbackInput): Promise<FeedbackResult>
 }
 
 export const IPC = {
@@ -113,7 +126,8 @@ export const IPC = {
   getAuthUser: 'auth:me',
   authLogout: 'auth:logout',
   authStatus: 'auth:status',
-  changelog: 'changelog:list'
+  changelog: 'changelog:list',
+  feedbackSubmit: 'feedback:submit'
 } as const
 
 declare global {

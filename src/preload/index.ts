@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/ipc'
-import type { PlanfoldApi } from '../shared/ipc'
+import type { PlanfoldApi, FeedbackInput } from '../shared/ipc'
 import type { AgentEventMessage } from '../shared/agent'
 
 const api: PlanfoldApi = {
@@ -43,7 +43,8 @@ const api: PlanfoldApi = {
   getAuthUser: () => ipcRenderer.invoke(IPC.getAuthUser),
   authLogout: () => ipcRenderer.invoke(IPC.authLogout),
   authStatus: () => ipcRenderer.invoke(IPC.authStatus),
-  getChangelog: () => ipcRenderer.invoke(IPC.changelog)
+  getChangelog: () => ipcRenderer.invoke(IPC.changelog),
+  submitFeedback: (input: FeedbackInput) => ipcRenderer.invoke(IPC.feedbackSubmit, input)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
