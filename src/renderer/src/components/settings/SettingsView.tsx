@@ -5,6 +5,7 @@ import {
   Settings,
   SunLight,
   HalfMoon,
+  Computer,
   Cpu,
   Folder,
   Code,
@@ -21,7 +22,7 @@ import {
   GitBranch
 } from 'iconoir-react'
 import { useSettings, PROFILE_COLORS, type BackendRunConfig } from '../../settings/useSettings'
-import { useTheme } from '../../theme/useTheme'
+import { useTheme, type ThemePreference } from '../../theme/useTheme'
 import { EFFORTS, PROVIDERS, providerReady, type ProviderId, type TransportKind } from '../../models'
 import type { Effort } from '@shared/agent'
 import type { BackendStatus } from '@shared/agent'
@@ -260,7 +261,7 @@ function GeneralSection({
 }
 
 function AppearanceSection(): JSX.Element {
-  const { theme, setTheme } = useTheme()
+  const { preference, setPreference } = useTheme()
   return (
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Appearance</h2>
@@ -269,14 +270,14 @@ function AppearanceSection(): JSX.Element {
         <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-medium text-ink">Theme</div>
           <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-            Choose light or dark. (System theme is coming later.)
+            Choose light, dark, or follow your OS setting.
           </div>
         </div>
         <div className="shrink-0">
           <SingleSelect
             ariaLabel="Theme"
-            value={theme}
-            onValueChange={(t) => setTheme(t as 'light' | 'dark')}
+            value={preference}
+            onValueChange={(t) => setPreference(t as ThemePreference)}
             options={[
               {
                 value: 'light',
@@ -287,6 +288,11 @@ function AppearanceSection(): JSX.Element {
                 value: 'dark',
                 label: 'Dark',
                 icon: <HalfMoon width={13} height={13} aria-hidden />
+              },
+              {
+                value: 'system',
+                label: 'System',
+                icon: <Computer width={13} height={13} aria-hidden />
               }
             ]}
           />
