@@ -48,7 +48,28 @@ export async function assertInsideVault(vaultDir: string, filePath: string): Pro
   try {
     fileReal = await fs.realpath(resolve(filePath))
   } catch {
-    fileReal = resolve(filePath)
+    // File (or some trailing segment) does not exist yet. Resolve symlinks on
+    // the longest existing ancestor so a symlinked folder can't escape the
+    // vault for new-file writes. Walk up until a parent exists.
+    let existing = resolve(filePath)
+    let tail: string[] = []
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      try {
+        existing = await fs.realpath(existing)
+        break
+      } catch {
+        tail.unshift(basename(existing))
+        const parent = dirname(existing)
+        if (parent === existing) {
+          // Reached the fs root without an existing dir; use the literal root.
+          existing = parent
+          break
+        }
+        existing = parent
+      }
+    }
+    fileReal = tail.length ? join(existing, ...tail) : existing
   }
   if (!fileReal.startsWith(baseReal + sep) && fileReal !== baseReal) {
     throw new Error(`Path "${filePath}" is outside vault "${vaultDir}"`)
