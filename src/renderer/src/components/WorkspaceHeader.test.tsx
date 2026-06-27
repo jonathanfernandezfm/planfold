@@ -37,3 +37,29 @@ describe('WorkspaceHeader', () => {
     )
   })
 })
+
+describe('WorkspaceHeader repository chips', () => {
+  it('renders multiple chips from a comma-separated repos string', () => {
+    const rawRepos = '---\nstatus: doing\nrepos: api@main, web@staging\n---\n\n# Auth\n\nbody'
+    const { container } = render(
+      <WorkspaceHeader entry={entry} raw={rawRepos} onSetStatus={vi.fn()} />
+    )
+    expect(screen.getByText(/api/)).toBeInTheDocument()
+    expect(screen.getByText(/web/)).toBeInTheDocument()
+    // each branched repo chip carries a GitBranch svg (≥2 svgs total)
+    expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('renders a plain alias chip when no branch is present', () => {
+    const rawRepos = '---\nstatus: doing\nrepos: docs\n---\n\n# Auth\n\nbody'
+    render(<WorkspaceHeader entry={entry} raw={rawRepos} onSetStatus={vi.fn()} />)
+    expect(screen.getByText(/docs/)).toBeInTheDocument()
+  })
+
+  it('renders no repo chips when repos is absent', () => {
+    const { container } = render(
+      <WorkspaceHeader entry={entry} raw={raw} onSetStatus={vi.fn()} />
+    )
+    expect(container.textContent).not.toContain('@')
+  })
+})

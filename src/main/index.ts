@@ -31,6 +31,7 @@ import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { createFileLogger } from './agent/log'
 import { listCommands } from './commands'
+import { listLocalBranches } from './repos'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -225,6 +226,12 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
   ipcMain.handle(IPC.listCommands, () => listCommands(homedir(), process.cwd()))
+
+  ipcMain.handle(IPC.listBranches, async (_event, path: string) => {
+    assertString(path)
+    if (!isAbsolute(path)) throw new Error('path must be absolute')
+    return listLocalBranches(path)
+  })
 
   ipcMain.handle(IPC.backendStatus, async () => {
     const entries = listBackends()
