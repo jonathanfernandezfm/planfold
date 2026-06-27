@@ -814,3 +814,20 @@ describe('IPC.authStatus', () => {
     expect(result).toEqual({ signedIn: true, email: 'user@example.com' })
   })
 })
+
+// ============================================================================
+// Plan 164: changelog:list IPC channel
+// ============================================================================
+
+describe('IPC.changelog (plan 164)', () => {
+  it('maps to the changelog:list channel', () => {
+    expect(IPC.changelog).toBe('changelog:list')
+  })
+
+  it('handler is registered and returns an array (no network → empty)', async () => {
+    // fetchChangelog will fail to reach the network in the test environment and
+    // return [] (no cache in fresh configDir). Verify handler is wired + returns [].
+    const result = await invoke('changelog:list')
+    expect(Array.isArray(result)).toBe(true)
+  })
+})

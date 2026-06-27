@@ -86,6 +86,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     getAuthUser: vi.fn().mockResolvedValue(null),
     authLogout: vi.fn().mockResolvedValue(undefined),
     authStatus: vi.fn().mockResolvedValue({ signedIn: false, email: null }),
+    getChangelog: vi.fn().mockResolvedValue([]),
     ...overrides
   }
   ;(window as unknown as { planfold: PlanfoldApi }).planfold = api
@@ -438,9 +439,10 @@ describe('App', () => {
     const shortcuts = screen.getByRole('menuitem', { name: 'Keyboard shortcuts' })
     expect(screen.getByRole('menuitem', { name: 'Feedback' })).toBeInTheDocument()
     expect(screen.getByText(/Planfold v/)).toBeInTheDocument()
-    // Documentation and Changelog each have a leading icon + a trailing webpage indicator (2 svgs).
+    // Documentation has a leading icon + a trailing webpage indicator (2 svgs).
     expect(docs.querySelectorAll('svg').length).toBe(2)
-    expect(changelog.querySelectorAll('svg').length).toBe(2)
+    // Changelog now opens an in-app dialog (plan 164) — no webpage indicator, just the leading icon.
+    expect(changelog.querySelectorAll('svg').length).toBe(1)
     // Keyboard shortcuts has only its leading icon (no webpage indicator).
     expect(shortcuts.querySelectorAll('svg').length).toBe(1)
   })

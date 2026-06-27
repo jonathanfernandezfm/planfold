@@ -35,6 +35,7 @@ import { listCommands } from './commands'
 import { discoverOpenCodeModels } from './agent/opencode-models'
 import { listLocalBranches } from './repos'
 import { loadRemoteConfig } from './remote-config'
+import { fetchChangelog } from './changelog'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -275,6 +276,8 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.getAuthUser, () => currentUser(configPath()))
   ipcMain.handle(IPC.authLogout, () => signOut(configPath()))
   ipcMain.handle(IPC.authStatus, () => authStatus(configPath()))
+
+  ipcMain.handle(IPC.changelog, () => fetchChangelog())
 }
 
 app.whenReady().then(() => {

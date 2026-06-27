@@ -28,13 +28,6 @@ import {
 
 const mockBackendFetch = vi.mocked(backendFetch)
 
-function makeResponse(body: unknown, ok = true): Response {
-  return {
-    ok,
-    json: async () => body
-  } as unknown as Response
-}
-
 // ---------------------------------------------------------------------------
 // Temp dirs
 // ---------------------------------------------------------------------------
@@ -74,14 +67,14 @@ describe('fetchRemoteConfig', () => {
       announcement: { id: 'a1', title: 'Hello', body: 'World', level: 'info' },
       minSupportedVersion: '1.2.0'
     }
-    mockBackendFetch.mockResolvedValue(makeResponse(payload))
+    mockBackendFetch.mockResolvedValue(payload)
 
     const result = await fetchRemoteConfig()
     expect(result).toEqual(payload)
   })
 
-  it('returns null when the HTTP response is not ok', async () => {
-    mockBackendFetch.mockResolvedValue(makeResponse({}, false))
+  it('returns null when the backend throws (non-2xx or network error)', async () => {
+    mockBackendFetch.mockRejectedValue(new Error('HTTP 500'))
     expect(await fetchRemoteConfig()).toBeNull()
   })
 
@@ -91,27 +84,23 @@ describe('fetchRemoteConfig', () => {
   })
 
   it('returns null when the payload is missing required fields', async () => {
-    mockBackendFetch.mockResolvedValue(makeResponse({ announcement: null }))
+    mockBackendFetch.mockResolvedValue({ announcement: null })
     expect(await fetchRemoteConfig()).toBeNull()
   })
 
   it('returns null for a malformed flags type', async () => {
-    mockBackendFetch.mockResolvedValue(
-      makeResponse({ flags: 'not-an-object', announcement: null, minSupportedVersion: null })
-    )
+    mockBackendFetch.mockResolvedValue({ flags: 'not-an-object', announcement: null, minSupportedVersion: null })
     expect(await fetchRemoteConfig()).toBeNull()
   })
 
   it('returns null when flags values are not booleans', async () => {
-    mockBackendFetch.mockResolvedValue(
-      makeResponse({ flags: { feat: 'yes' }, announcement: null, minSupportedVersion: null })
-    )
+    mockBackendFetch.mockResolvedValue({ flags: { feat: 'yes' }, announcement: null, minSupportedVersion: null })
     expect(await fetchRemoteConfig()).toBeNull()
   })
 
   it('handles a valid config with announcement=null', async () => {
     const payload = { flags: {}, announcement: null, minSupportedVersion: null }
-    mockBackendFetch.mockResolvedValue(makeResponse(payload))
+    mockBackendFetch.mockResolvedValue(payload)
     expect(await fetchRemoteConfig()).toEqual(payload)
   })
 
@@ -122,7 +111,7 @@ describe('fetchRemoteConfig', () => {
       announcement: { id: 'x', title: 'T', body: 'B' }, // no 'level'
       minSupportedVersion: null
     }
-    mockBackendFetch.mockResolvedValue(makeResponse(payload))
+    mockBackendFetch.mockResolvedValue(payload)
     const result = await fetchRemoteConfig()
     expect(result).toEqual({ flags: {}, announcement: null, minSupportedVersion: null })
   })
@@ -165,7 +154,7 @@ describe('setCachedRemoteConfig + getCachedRemoteConfig', () => {
 describe('loadRemoteConfig', () => {
   it('returns network result and writes cache on success', async () => {
     const payload = { flags: { x: true }, announcement: null, minSupportedVersion: null }
-    mockBackendFetch.mockResolvedValue(makeResponse(payload))
+    mockBackendFetch.mockResolvedValue(payload)
 
     const result = await loadRemoteConfig(cacheDir)
     expect(result).toEqual(payload)
@@ -187,7 +176,7 @@ describe('loadRemoteConfig', () => {
   })
 
   it('returns DEFAULT_REMOTE_CONFIG when response is malformed and cache is empty', async () => {
-    mockBackendFetch.mockResolvedValue(makeResponse({ bad: 'shape' }))
+    mockBackendFetch.mockResolvedValue({ bad: 'shape' })
     expect(await loadRemoteConfig(cacheDir)).toEqual(DEFAULT_REMOTE_CONFIG)
   })
 
@@ -195,7 +184,7 @@ describe('loadRemoteConfig', () => {
     const cached = { flags: { stale: true }, announcement: null, minSupportedVersion: null }
     await setCachedRemoteConfig(cacheDir, cached)
     const fresh = { flags: { fresh: true }, announcement: null, minSupportedVersion: null }
-    mockBackendFetch.mockResolvedValue(makeResponse(fresh))
+    mockBackendFetch.mockResolvedValue(fresh)
 
     expect(await loadRemoteConfig(cacheDir)).toEqual(fresh)
   })
