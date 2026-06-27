@@ -117,6 +117,7 @@ before trusting the "Current state" sections.
 | 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 | 135  | Extra agent config — per-CLI-backend extra args + run timeout (validated charset) | P2 | M | — | DONE |
+| 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
