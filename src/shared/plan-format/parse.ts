@@ -316,10 +316,9 @@ export function parseBlocks(body: string): Block[] {
 }
 
 function normalizeMeta(data: Record<string, unknown>): PlanMeta {
-  if (typeof data.status !== 'string') {
-    return { status: 'todo', ...data }
-  }
-  return data as PlanMeta
+  if (typeof data.status === 'string') return data as PlanMeta
+  const { status: _ignored, ...rest } = data
+  return { ...rest, status: 'todo' }
 }
 
 export function parsePlan(raw: string): PlanDoc {

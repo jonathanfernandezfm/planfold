@@ -192,6 +192,11 @@ describe('serializeBlock', () => {
       [':::matrix', 'criteria: cost', '- option(id=a) A | high', ':::'].join('\n')
     )
   })
+
+  it('throws on an unknown block kind', () => {
+    const bogus = { kind: 'nope', markdown: 'x' } as unknown as Parameters<typeof serializeBlock>[0]
+    expect(() => serializeBlock(bogus)).toThrow(/unknown block kind/)
+  })
 })
 
 describe('serializeBlock fork escaping', () => {
