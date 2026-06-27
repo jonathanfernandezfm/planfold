@@ -3,7 +3,7 @@ import type { AgentBackend, AgentHandle } from './backend'
 import type { AgentEvent, GenerateRequest, BackendStatus } from '../../shared/agent'
 import { createLineBuffer } from './line-buffer'
 import { mapCodexEvent } from './map-codex'
-import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
+import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt, validateExtraArgs } from './runner'
 import { noopLogger, type AgentLogger } from './log'
 import { isCliInstalled } from './cli-detect'
 
@@ -34,12 +34,13 @@ export function clampCodexEffort(effort?: string): 'low' | 'medium' | 'high' | u
  * and rejected by codex's parser (e.g. "unexpected argument 'are'"). The prompt
  * is delivered via stdin instead; see {@link buildCodexInput}.
  */
-export function buildCodexArgs(req: GenerateRequest): string[] {
+export function buildCodexArgs(req: GenerateRequest, log?: AgentLogger): string[] {
   const args = ['exec', '--json', '--sandbox', 'read-only', '--skip-git-repo-check']
   const model = codexModel(req.model)
   if (model) args.push('--model', model)
   const effort = clampCodexEffort(req.effort)
   if (effort) args.push('-c', `reasoning_effort=${effort}`)
+  args.push(...validateExtraArgs(req.extraArgs, log))
   return args
 }
 
@@ -61,7 +62,7 @@ export class CodexCliBackend implements AgentBackend {
       this.deps.contractContent ??
       (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
     const dirs = req.contextDirs ?? []
-    const child = spawn('codex', buildCodexArgs(req), {
+    const child = spawn('codex', buildCodexArgs(req, log), {
       cwd: dirs[0] ?? process.cwd(),
       shell: true
     })
@@ -83,8 +84,10 @@ export class CodexCliBackend implements AgentBackend {
     const buffer = createLineBuffer()
     let settled = false
     let stderrBuf = ''
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined
     const settle = (event: AgentEvent): void => {
       if (settled) return
+      if (timeoutHandle) clearTimeout(timeoutHandle)
       settled = true
       onEvent(event)
     }
@@ -125,8 +128,16 @@ export class CodexCliBackend implements AgentBackend {
       settle({ type: 'error', message: err.message })
     })
 
+    if (req.timeoutMs != null && Number.isFinite(req.timeoutMs) && req.timeoutMs > 0) {
+      timeoutHandle = setTimeout(() => {
+        child.kill()
+        settle({ type: 'error', message: `Plan generation timed out after ${req.timeoutMs}ms` })
+      }, req.timeoutMs)
+    }
+
     return {
       cancel: () => {
+        if (timeoutHandle) clearTimeout(timeoutHandle)
         settled = true
         child.kill()
       }

@@ -44,7 +44,8 @@ describe('useSettings', () => {
       createInstructions: '',
       reviseInstructions: '',
       editInstructions: '',
-      profile: { name: '', email: '', color: '#5b53e0' }
+      profile: { name: '', email: '', color: '#5b53e0' },
+      backendConfig: {}
     })
   })
 
@@ -225,6 +226,37 @@ describe('useSettings profile', () => {
       name: 'Grace Hopper',
       email: 'grace@example.com',
       color: '#4ca06a'
+    })
+  })
+})
+
+describe('useSettings backendConfig', () => {
+  it('defaults to an empty object', () => {
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.backendConfig).toEqual({})
+  })
+
+  it('merges to an empty object when a stored payload lacks backendConfig', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.backendConfig).toEqual({})
+  })
+
+  it('persists and reads back a per-backend config', () => {
+    const { result } = renderHook(() => useSettings())
+    act(() =>
+      result.current.update({
+        backendConfig: { 'claude-cli': { extraArgs: '--verbose --no-cache', timeoutSec: 30 } }
+      })
+    )
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
+      backendConfig: { 'claude-cli': { extraArgs: '--verbose --no-cache', timeoutSec: 30 } }
+    })
+    const { result: second } = renderHook(() => useSettings())
+    expect(second.current.settings.backendConfig['claude-cli']).toEqual({
+      extraArgs: '--verbose --no-cache',
+      timeoutSec: 30
     })
   })
 })

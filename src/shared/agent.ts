@@ -41,6 +41,15 @@ export interface GenerateRequest {
    * (create/revise/edit). House style, conventions, etc. Optional.
    */
   customInstructions?: string
+  /**
+   * Extra CLI arguments appended after the built-in args for CLI backends.
+   * Each arg is validated to a strict flag charset (`/^[\w./:=-]+$/`) and any
+   * that fail are DROPPED (logged, never passed to the shell) because the CLIs
+   * spawn with `shell: true`. Ignored by API backends. Optional.
+   */
+  extraArgs?: string[]
+  /** Kill the CLI run after this many milliseconds. Absent ⇒ no timeout. Optional. */
+  timeoutMs?: number
 }
 
 export interface AgentEventMessage {

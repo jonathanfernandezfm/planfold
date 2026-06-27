@@ -212,7 +212,8 @@ export default function App(): JSX.Element {
               effort: pe.effort,
               contextDirs: pe.contextDirs,
               backendId: pe.backendId,
-              customInstructions: settings.reviseInstructions
+              customInstructions: settings.reviseInstructions,
+              ...backendRunOpts(pe.backendId)
             })
             .catch(() => {
               setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
@@ -296,6 +297,20 @@ export default function App(): JSX.Element {
   const backendFor = (model: string): string =>
     pickBackendId(model, settings.providers, statuses)
 
+  const backendRunOpts = (
+    backendId: string | undefined
+  ): { extraArgs?: string[]; timeoutMs?: number } => {
+    if (!backendId) return {}
+    const cfg = settings.backendConfig[backendId]
+    if (!cfg) return {}
+    const parts = (cfg.extraArgs ?? '').split(/\s+/).filter(Boolean)
+    const sec = typeof cfg.timeoutSec === 'number' && cfg.timeoutSec > 0 ? cfg.timeoutSec : undefined
+    return {
+      ...(parts.length ? { extraArgs: parts } : {}),
+      ...(sec ? { timeoutMs: sec * 1000 } : {})
+    }
+  }
+
   const startEdit = async (
     path: string,
     instruction: string,
@@ -331,7 +346,8 @@ export default function App(): JSX.Element {
         effort,
         contextDirs,
         backendId: backendFor(model),
-        customInstructions: settings.editInstructions
+        customInstructions: settings.editInstructions,
+        ...backendRunOpts(backendFor(model))
       })
     } catch {
       pendingEditsRef.current.delete(path)
@@ -367,7 +383,8 @@ export default function App(): JSX.Element {
           contextDirs,
           commands: settings.defaultCommands,
           backendId: backendFor(config.model),
-          customInstructions: settings.createInstructions
+          customInstructions: settings.createInstructions,
+          ...backendRunOpts(backendFor(config.model))
         })
       } catch {
         generationStore.clearSlot(path)

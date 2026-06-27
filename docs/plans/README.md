@@ -108,7 +108,7 @@ before trusting the "Current state" sections.
 | 116 | Separate custom instructions per create/revise/edit mode | P2 | S–M | — | DONE — PR #56 |
 | 117  | Hover + pressed/click states on the prose floating toolbar | P3 | S | 115 | DONE — PR #55 |
 | 118  | Quick-open palette: input restyle + keyboard-nav hover-hijack fix | P2 | S | 114 | DONE — PR #57 |
-| 119  | Parallel planning — starting plan B no longer cancels plan A's generation | P2 | M–L | 108 | DONE — this PR |
+| 119  | Parallel planning — starting plan B no longer cancels plan A's generation | P2 | M–L | 108 | DONE — PR #61 |
 | 120  | Discover agents + project skills in command/skill scanner | P2 | S | 112 | DONE — PR #59 |
 | 121  | Skill selector restyle + global soft-border default + button variant borders | P2 | S–M | — | DONE — PR #60 |
 | 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — PR #58 |
@@ -116,6 +116,7 @@ before trusting the "Current state" sections.
 | 131  | Nav-tree plan-row file actions (Duplicate / Copy path / Reveal in file manager / Export…) | P2 | M | — | DONE |
 | 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
+| 135  | Extra agent config — per-CLI-backend extra args + run timeout (validated charset) | P2 | M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -660,6 +661,19 @@ condition about "two registries to merge" is therefore moot.
   them forward rather than reverting them). If 067 lands first, re-apply 053's
   divider+slimming as utilities during 067. Either way only one should "own" the
   final nav styling.
+
+### Extra agent config 135 (from the 2026-06-27 `/improve plan` run)
+
+- **135 is independent** (P2, M, LOW risk). Lets advanced users append
+  **extra CLI args** and set a **run timeout** per CLI backend (`claude-cli`,
+  `codex-cli`), persisted in `Settings.backendConfig` (Developer section) and
+  threaded into all three `gen.start` call sites in `App.tsx`. Two new optional
+  `GenerateRequest` fields (`extraArgs`, `timeoutMs`) ride the existing `agent:start`
+  IPC — no IPC/shared-transport change. **API backends are out of scope** (they
+  don't shell out). The load-bearing piece is the **shell-injection guard**: every
+  extra arg is validated against `/^[\w./:=-]+$/` (no spaces/quotes/`&`/`|`/`;`);
+  args that fail are **dropped + logged**, never passed to the shell. Tighten the
+  charset further if a bypass is ever found — never relax it.
 
 ## Tooling
 

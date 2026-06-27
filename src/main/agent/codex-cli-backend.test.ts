@@ -84,4 +84,55 @@ describe('CodexCliBackend', () => {
     expect(events).toContainEqual({ type: 'text', text: '# Plan' })
     expect(events[events.length - 1]).toEqual({ type: 'done', ok: true })
   })
+
+  it('appends validated extraArgs to the codex arg list', () => {
+    const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
+    const spawn = vi.fn().mockReturnValue(child)
+    new CodexCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
+      { task: 'T', extraArgs: ['--verbose', 'rm -rf /'], backendId: 'codex-cli' },
+      () => {}
+    )
+    const args = spawn.mock.calls[0][1] as string[]
+    const baseEnd = args.indexOf('--skip-git-repo-check')
+    expect(args.slice(baseEnd + 1)).toEqual(['--verbose'])
+  })
+
+  it('kills the child and emits an error when timeoutMs elapses', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    new CodexCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
+      { task: 'T', timeoutMs: 500, backendId: 'codex-cli' },
+      (e) => events.push(e)
+    )
+    expect(child.kill).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(500)
+    expect(child.kill).toHaveBeenCalledTimes(1)
+    expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 500ms' }])
+    child.emit('close', null)
+    expect(events).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
+  it('clears the timeout on cancel so it never fires', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const stdin = { setDefaultEncoding: vi.fn(), on: vi.fn(), end: vi.fn() }
+    ;(child as never as { stdin: unknown }).stdin = stdin
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    const handle = new CodexCliBackend({ spawn: spawn as never, contractContent: 'C' }).start(
+      { task: 'T', timeoutMs: 500, backendId: 'codex-cli' },
+      (e) => events.push(e)
+    )
+    handle.cancel()
+    vi.advanceTimersByTime(1000)
+    expect(events).toEqual([])
+    vi.useRealTimers()
+  })
 })
