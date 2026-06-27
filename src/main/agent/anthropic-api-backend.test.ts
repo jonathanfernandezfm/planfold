@@ -94,6 +94,7 @@ describe('AnthropicApiBackend', () => {
     const hangingTransport: AnthropicTransport = {
       stream(_params, signal) {
         return {
+          // eslint-disable-next-line require-yield
           async *[Symbol.asyncIterator]() {
             await new Promise<void>((_resolve, reject) => {
               signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))

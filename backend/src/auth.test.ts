@@ -40,7 +40,7 @@ describe("signToken / verifyToken round-trip", () => {
 
   it("returns null for a tampered payload", () => {
     const token = signToken(payload);
-    const [encodedPayload, sig] = token.split(".");
+    const [, sig] = token.split(".");
     // Tamper the payload
     const tamperedPayload = Buffer.from(
       JSON.stringify({ ...payload, email: "evil@example.com" }),
