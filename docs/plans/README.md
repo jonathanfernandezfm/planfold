@@ -117,6 +117,7 @@ before trusting the "Current state" sections.
 | 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 | 135  | Extra agent config — per-CLI-backend extra args + run timeout (validated charset) | P2 | M | — | DONE |
+| 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
