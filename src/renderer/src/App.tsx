@@ -84,6 +84,14 @@ export default function App(): JSX.Element {
   const [settingsSection, setSettingsSection] = useState<SectionId>('general')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
+
+  /** Open exactly one exclusive modal dialog, closing all others in the set. */
+  type ModalName = 'quick' | 'shortcuts'
+  const openModal = useCallback((name: ModalName) => {
+    setShortcutsOpen(name === 'shortcuts')
+    setQuickOpen(name === 'quick')
+  }, [])
+
   const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
   /** Paths currently being saved (prevents double-saves per path). */
@@ -577,8 +585,8 @@ export default function App(): JSX.Element {
     'new-plan': newPlan,
     'focus-composer': () => composerRef.current?.focus(),
     'open-settings': () => setView('settings'),
-    'quick-open': () => setQuickOpen(true),
-    'show-shortcuts': () => setShortcutsOpen(true),
+    'quick-open': () => openModal('quick'),
+    'show-shortcuts': () => openModal('shortcuts'),
     'toggle-theme': () => setTheme(theme === 'dark' ? 'light' : 'dark')
   })
 
@@ -714,7 +722,7 @@ export default function App(): JSX.Element {
             <DropdownMenuContent side="top" align="start" sideOffset={6}>
               <DropdownMenuItem
                 className="flex items-center gap-2"
-                onSelect={() => setShortcutsOpen(true)}
+                onSelect={() => openModal('shortcuts')}
               >
                 <ShortcutSquare width={14} height={14} aria-hidden />
                 Keyboard shortcuts
