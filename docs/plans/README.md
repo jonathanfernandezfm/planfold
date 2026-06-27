@@ -104,6 +104,7 @@ before trusting the "Current state" sections.
 | 113  | Custom standing instructions field in Settings → Models & generation; prepended to every generation (create + revise + edit) via `buildPrompt` chokepoint; all four backends inherit | P2 | S–M | — | DONE — PR #51 |
 | 114  | Quick-open palette (Cmd/Ctrl-K) — centered modal fuzzy-filter over vault plan titles; registry-driven shortcut; renderer-only, reuses `entries` + `openPlan` from `App.tsx` | P2 | M | — | DONE — PR #52 |
 | 115  | Prose selection formatting toolbar — Tiptap BubbleMenu on text selection in prose blocks (bold/italic/code/H1/H2/list/quote); no plan doc committed | P3 | S | 103 | DONE — PR #50 |
+| 130  | OpenCode CLI backend (`opencode-cli` AgentBackend) — spawns `opencode run --format json`, maps NDJSON → `AgentEvent` via `map-opencode.ts`, registers `OpenCodeCliBackend` alongside the other four backends; adds `opencode` provider to renderer | P2 | M | 080 (shipped) | IN PROGRESS |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

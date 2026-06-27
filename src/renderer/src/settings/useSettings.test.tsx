@@ -35,7 +35,11 @@ describe('useSettings', () => {
       defaultModel: 'claude-haiku-4-5-20251001',
       defaultEffort: 'high',
       defaultContextDirs: ['/r'],
-      providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } },
+      providers: {
+        claude: { cli: true, api: true },
+        codex: { cli: true, api: true },
+        opencode: { cli: true, api: false }
+      },
       defaultCommands: [],
       customInstructions: ''
     })
@@ -106,7 +110,11 @@ describe('useSettings transport toggles + upgrade', () => {
     const { result } = renderHook(() => useSettings())
     act(() =>
       result.current.update({
-        providers: { claude: { cli: false, api: true }, codex: { cli: true, api: true } }
+        providers: {
+          claude: { cli: false, api: true },
+          codex: { cli: true, api: true },
+          opencode: { cli: true, api: false }
+        }
       })
     )
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
@@ -123,7 +131,8 @@ describe('useSettings transport toggles + upgrade', () => {
     const { result } = renderHook(() => useSettings())
     expect(result.current.settings.providers).toEqual({
       claude: { cli: true, api: true },
-      codex: { cli: true, api: true }
+      codex: { cli: true, api: true },
+      opencode: { cli: true, api: false }
     })
     expect((result.current.settings as unknown as Record<string, unknown>).defaultBackendId).toBeUndefined()
   })
