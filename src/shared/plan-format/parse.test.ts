@@ -14,6 +14,21 @@ describe('parsePlan frontmatter', () => {
     const doc = parsePlan('# Title\n\nbody')
     expect(doc.meta.status).toBe('todo')
   })
+
+  it('normalizes a non-string numeric status to "todo"', () => {
+    const doc = parsePlan('---\nstatus: 42\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('todo')
+  })
+
+  it('normalizes a non-string boolean status to "todo"', () => {
+    const doc = parsePlan('---\nstatus: true\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('todo')
+  })
+
+  it('keeps a valid string status when present', () => {
+    const doc = parsePlan('---\nstatus: doing\n---\n\n# x\n')
+    expect(doc.meta.status).toBe('doing')
+  })
 })
 
 describe('parseBlocks', () => {
