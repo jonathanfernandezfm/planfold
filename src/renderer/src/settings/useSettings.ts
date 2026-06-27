@@ -2,21 +2,40 @@ import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
 import { DEFAULT_MODEL, DEFAULT_EFFORT, type TransportEnable } from '../models'
 
+export interface Profile {
+  name: string
+  email: string
+  color: string
+}
+
 export interface Settings {
   defaultModel: string
   defaultEffort: Effort
   defaultContextDirs: string[]
   providers: TransportEnable
   defaultCommands: string[]
-  customInstructions: string
+  createInstructions: string
+  reviseInstructions: string
+  editInstructions: string
+  profile: Profile
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
 const LEGACY_KEY = 'planfold.genDefaults'
 
+/** Preset avatar colors (theme-friendly: accent + brand-ish/neutral tones). */
+export const PROFILE_COLORS: readonly string[] = [
+  '#5b53e0', // accent indigo
+  '#4ca06a', // done green
+  '#e9a23b', // doing amber
+  '#2c2895', // accent-deep indigo
+  '#9a948a' // neutral gray
+]
+
 const DEFAULT_PROVIDERS: TransportEnable = {
   claude: { cli: true, api: true },
-  codex: { cli: true, api: true }
+  codex: { cli: true, api: true },
+  opencode: { cli: true, api: false }
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -25,7 +44,10 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultContextDirs: [],
   providers: DEFAULT_PROVIDERS,
   defaultCommands: [],
-  customInstructions: ''
+  createInstructions: '',
+  reviseInstructions: '',
+  editInstructions: '',
+  profile: { name: '', email: '', color: PROFILE_COLORS[0] }
 }
 
 function readLegacy(): Partial<Settings> {
@@ -45,19 +67,39 @@ function readLegacy(): Partial<Settings> {
   }
 }
 
-/** Deep-merge providers so a stored payload missing some transports upgrades. */
-function mergeSettings(stored: Partial<Settings>): Settings {
+/** Deep-merge providers so a stored payload missing some transports upgrades.
+ *  Migration: if the stored payload has the old `customInstructions` field but
+ *  not the new per-mode fields, seed all three new fields with the old value so
+ *  existing users keep their behavior.
+ */
+function mergeSettings(stored: Partial<Settings> & { customInstructions?: string }): Settings {
   const sp = stored.providers
+  // Backward-compatible migration from the single `customInstructions` field
+  // (plan 113) to the three per-mode fields introduced by plan 116.
+  const legacy = stored.customInstructions ?? ''
+  const hasNewFields =
+    'createInstructions' in stored ||
+    'reviseInstructions' in stored ||
+    'editInstructions' in stored
+  const fallback = hasNewFields ? '' : legacy
   return {
     defaultModel: stored.defaultModel ?? DEFAULT_MODEL,
     defaultEffort: stored.defaultEffort ?? DEFAULT_EFFORT,
     defaultContextDirs: stored.defaultContextDirs ?? [],
     providers: {
       claude: { cli: sp?.claude?.cli ?? true, api: sp?.claude?.api ?? true },
-      codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true }
+      codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true },
+      opencode: { cli: sp?.opencode?.cli ?? true, api: sp?.opencode?.api ?? false }
     },
     defaultCommands: stored.defaultCommands ?? [],
-    customInstructions: stored.customInstructions ?? ''
+    createInstructions: stored.createInstructions ?? fallback,
+    reviseInstructions: stored.reviseInstructions ?? fallback,
+    editInstructions: stored.editInstructions ?? fallback,
+    profile: {
+      name: stored.profile?.name ?? '',
+      email: stored.profile?.email ?? '',
+      color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color
+    }
   }
 }
 

@@ -29,12 +29,15 @@ const base = {
   entries,
   folders: ['Empty', 'Portal'],
   selectedPath: null,
-  generatingPath: null,
+  generatingPaths: new Set<string>(),
   onSelect: noop,
   onMove: noop,
   onRename: noop,
   onDelete: noop,
   onSetStatus: noop,
+  onDuplicate: noop,
+  onReveal: noop,
+  onExport: noop,
   onNewFolder: noop,
   onRenameFolder: noop,
   onDeleteFolder: noop
@@ -49,7 +52,16 @@ function dataTransfer(init: Record<string, string> = {}) {
   }
 }
 
-beforeEach(() => localStorage.clear())
+const clipboardWriteText = vi.fn().mockResolvedValue(undefined)
+
+beforeEach(() => {
+  localStorage.clear()
+  clipboardWriteText.mockClear()
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: clipboardWriteText },
+    configurable: true
+  })
+})
 
 describe('VaultTree', () => {
   it('renders empty folders too and no (root) label', () => {
@@ -100,6 +112,46 @@ describe('VaultTree', () => {
     await user.hover(await screen.findByRole('menuitem', { name: 'Status' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Done' }))
     expect(onSetStatus).toHaveBeenCalledWith('/v/loose.md', 'done')
+  })
+
+  it('renders the file-action menu items in a plan row context menu', () => {
+    render(<VaultTree {...base} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Copy path' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Reveal in file manager' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Export…' })).toBeInTheDocument()
+  })
+
+  it('duplicates a plan via the context menu', () => {
+    const onDuplicate = vi.fn()
+    render(<VaultTree {...base} onDuplicate={onDuplicate} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
+    expect(onDuplicate).toHaveBeenCalledWith('/v/loose.md')
+  })
+
+  it('reveals a plan in the file manager via the context menu', () => {
+    const onReveal = vi.fn()
+    render(<VaultTree {...base} onReveal={onReveal} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reveal in file manager' }))
+    expect(onReveal).toHaveBeenCalledWith('/v/loose.md')
+  })
+
+  it('exports a plan via the context menu', () => {
+    const onExport = vi.fn()
+    render(<VaultTree {...base} onExport={onExport} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export…' }))
+    expect(onExport).toHaveBeenCalledWith('/v/loose.md', 'Loose')
+  })
+
+  it('copies a plan path to the clipboard via the context menu', async () => {
+    render(<VaultTree {...base} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy path' }))
+    await waitFor(() => expect(clipboardWriteText).toHaveBeenCalledWith('/v/loose.md'))
   })
 
   it('moves a plan via drag-and-drop onto a folder', () => {
@@ -229,7 +281,7 @@ describe('VaultTree', () => {
   })
 
   it('shows the working star on the generating plan row and not on others', () => {
-    render(<VaultTree {...base} generatingPath="/v/loose.md" />)
+    render(<VaultTree {...base} generatingPaths={new Set(['/v/loose.md'])} />)
     const looseRow = screen.getByText('Loose').closest('[data-testid="plan-row"]')!
     const authRow = screen.getByText('Auth').closest('[data-testid="plan-row"]')!
     expect(looseRow.querySelector('[data-testid="generating-indicator"]')).toBeInTheDocument()
