@@ -194,7 +194,8 @@ export default function App(): JSX.Element {
             model: pe.model,
             effort: pe.effort,
             contextDirs: pe.contextDirs,
-            backendId: pe.backendId
+            backendId: pe.backendId,
+            customInstructions: settings.reviseInstructions
           })
           .catch(() => {
             setGeneratingPath(null)
@@ -309,7 +310,7 @@ export default function App(): JSX.Element {
         effort,
         contextDirs,
         backendId: backendFor(model),
-        customInstructions: settings.customInstructions
+        customInstructions: settings.editInstructions
       })
     } catch {
       pendingEditRef.current = null
@@ -339,7 +340,7 @@ export default function App(): JSX.Element {
           contextDirs,
           commands: settings.defaultCommands,
           backendId: backendFor(config.model),
-          customInstructions: settings.customInstructions
+          customInstructions: settings.createInstructions
         })
       } catch {
         setGeneratingPath(null)

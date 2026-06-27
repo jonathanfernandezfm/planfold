@@ -37,7 +37,9 @@ describe('useSettings', () => {
       defaultContextDirs: ['/r'],
       providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } },
       defaultCommands: [],
-      customInstructions: ''
+      createInstructions: '',
+      reviseInstructions: '',
+      editInstructions: ''
     })
   })
 
@@ -80,24 +82,63 @@ describe('useSettings cross-instance sync', () => {
   })
 })
 
-describe('useSettings customInstructions', () => {
-  it('default customInstructions is an empty string', () => {
+describe('useSettings per-mode instructions', () => {
+  it('default per-mode instructions are empty strings', () => {
     const { result } = renderHook(() => useSettings())
-    expect(result.current.settings.customInstructions).toBe('')
+    expect(result.current.settings.createInstructions).toBe('')
+    expect(result.current.settings.reviseInstructions).toBe('')
+    expect(result.current.settings.editInstructions).toBe('')
   })
 
-  it('a stored payload without customInstructions merges to empty string', () => {
+  it('a stored payload without any instruction fields merges to empty strings', () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
     _resetSettingsStore()
     const { result } = renderHook(() => useSettings())
-    expect(result.current.settings.customInstructions).toBe('')
+    expect(result.current.settings.createInstructions).toBe('')
+    expect(result.current.settings.reviseInstructions).toBe('')
+    expect(result.current.settings.editInstructions).toBe('')
   })
 
-  it('persists and reads back customInstructions', () => {
+  it('persists and reads back each per-mode instruction independently', () => {
     const { result } = renderHook(() => useSettings())
-    act(() => result.current.update({ customInstructions: 'Always include a rollback section.' }))
+    act(() => result.current.update({
+      createInstructions: 'Always include a rollback section.',
+      reviseInstructions: 'Use imperative tone.',
+      editInstructions: 'Make minimal changes.'
+    }))
     const { result: second } = renderHook(() => useSettings())
-    expect(second.current.settings.customInstructions).toBe('Always include a rollback section.')
+    expect(second.current.settings.createInstructions).toBe('Always include a rollback section.')
+    expect(second.current.settings.reviseInstructions).toBe('Use imperative tone.')
+    expect(second.current.settings.editInstructions).toBe('Make minimal changes.')
+  })
+
+  it('migrates legacy customInstructions to all three fields when none of the new fields exist', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ defaultModel: 'claude-sonnet-4-6', customInstructions: 'House style guide.' })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.createInstructions).toBe('House style guide.')
+    expect(result.current.settings.reviseInstructions).toBe('House style guide.')
+    expect(result.current.settings.editInstructions).toBe('House style guide.')
+  })
+
+  it('ignores legacy customInstructions when any new per-mode field is already present', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        customInstructions: 'Old value.',
+        createInstructions: 'New create.',
+        // reviseInstructions and editInstructions absent — should default to ''
+      })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    // createInstructions is set; revise/edit default to '' (NOT seeded from legacy)
+    expect(result.current.settings.createInstructions).toBe('New create.')
+    expect(result.current.settings.reviseInstructions).toBe('')
+    expect(result.current.settings.editInstructions).toBe('')
   })
 })
 

@@ -58,6 +58,17 @@ describe('ProseToolbar', () => {
       const boldBtn = screen.getByRole('button', { name: 'Bold' })
       expect(boldBtn).toHaveAttribute('aria-pressed', 'false')
       expect(boldBtn.className).toContain('text-ink-soft')
+      expect(boldBtn.className).toContain('hover:bg-hover')
+      expect(boldBtn.className).toContain('hover:text-ink')
+      expect(boldBtn.className).toContain('active:bg-accent-soft')
+      expect(boldBtn.className).toContain('active:text-accent')
+      expect(boldBtn.className).toContain('active:scale-95')
+    })
+
+    it('applies transition class for smooth state changes', () => {
+      render(<ProseToolbar editor={makeEditor()} />)
+      const boldBtn = screen.getByRole('button', { name: 'Bold' })
+      expect(boldBtn.className).toContain('transition')
     })
   })
 
