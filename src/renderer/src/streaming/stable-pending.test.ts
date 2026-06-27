@@ -14,6 +14,13 @@ describe('stableAndPending', () => {
     expect(pending).toBe(':::fork{q="Q?"}\n- option(id=a) A')
   })
 
+  it('keeps a newer unfinished callout fence pending', () => {
+    const raw = '# Title\n\nintro\n\n:::callout{kind=warning}\ntext'
+    const { stable, pending } = stableAndPending(raw)
+    expect(stable).toBe('# Title\n\nintro\n')
+    expect(pending).toBe(':::callout{kind=warning}\ntext')
+  })
+
   it('returns everything stable when there is no open block', () => {
     expect(stableAndPending('just prose')).toEqual({ stable: 'just prose', pending: '' })
   })
