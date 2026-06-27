@@ -42,7 +42,7 @@ export function serializeBlock(block: Block): string {
     case 'code': {
       const attrs: string[] = []
       if (block.lang) attrs.push(`lang=${block.lang}`)
-      if (block.title) attrs.push(`title="${block.title}"`)
+      if (block.title) attrs.push(`title="${escapeAttr(block.title)}"`)
       const head = attrs.length ? `:::code{${attrs.join(',')}}` : ':::code'
       return [head, block.diff.trim(), ':::'].join('\n')
     }
@@ -85,7 +85,7 @@ export function serializeBlock(block: Block): string {
         ':::'
       ].join('\n')
     case 'matrix': {
-      const head = block.question ? `:::matrix{q="${block.question}"}` : ':::matrix'
+      const head = block.question ? `:::matrix{q="${escapeAttr(block.question)}"}` : ':::matrix'
       const crit = block.criteria.length ? [`criteria: ${block.criteria.join(', ')}`] : []
       const opts = block.options.map(
         (o) => `- option(id=${o.id}) ${o.text} | ${o.cells.join(' | ')}`

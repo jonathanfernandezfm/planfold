@@ -82,6 +82,17 @@ describe('serializeBlock', () => {
     )
   })
 
+  it('escapes quotes and backslashes in code titles', () => {
+    const block: Block = {
+      kind: 'code',
+      title: 'Use "quoted" path \\ temp',
+      diff: '+line'
+    }
+    expect(serializeBlock(block)).toBe(
+      ':::code{title="Use \\"quoted\\" path \\\\ temp"}\n+line\n:::'
+    )
+  })
+
   it('serializes a bare code block (no attributes)', () => {
     const block: Block = { kind: 'code', diff: '+x' }
     expect(serializeBlock(block)).toBe(':::code\n+x\n:::')
@@ -196,6 +207,18 @@ describe('serializeBlock', () => {
   it('throws on an unknown block kind', () => {
     const bogus = { kind: 'nope', markdown: 'x' } as unknown as Parameters<typeof serializeBlock>[0]
     expect(() => serializeBlock(bogus)).toThrow(/unknown block kind/)
+  })
+
+  it('escapes quotes and backslashes in matrix questions', () => {
+    const block: Block = {
+      kind: 'matrix',
+      question: 'Use "quoted" path \\ temp?',
+      criteria: ['fit'],
+      options: [{ id: 'a', text: 'A', cells: ['high'] }]
+    }
+    expect(serializeBlock(block)).toBe(
+      ':::matrix{q="Use \\"quoted\\" path \\\\ temp?"}\ncriteria: fit\n- option(id=a) A | high\n:::'
+    )
   })
 })
 

@@ -47,6 +47,27 @@ it('round-trips a fork question containing quotes and backslashes', () => {
   expect(reparsed.blocks).toEqual(doc.blocks)
 })
 
+it('round-trips code titles and matrix questions containing quotes and backslashes', () => {
+  const doc: PlanDoc = {
+    meta: { status: 'todo' },
+    blocks: [
+      {
+        kind: 'code',
+        title: 'Use "quoted" path \\ temp',
+        diff: '+line'
+      },
+      {
+        kind: 'matrix',
+        question: 'Use "quoted" path \\ temp?',
+        criteria: ['fit'],
+        options: [{ id: 'a', text: 'A', cells: ['high'] }]
+      }
+    ]
+  }
+  const reparsed = parsePlan(serializePlan(doc))
+  expect(reparsed.blocks).toEqual(doc.blocks)
+})
+
 it('round-trips a decisions block (proposed/accepted/rejected)', () => {
   const doc: PlanDoc = {
     meta: { status: 'doing' },
