@@ -4,7 +4,7 @@ import type { AgentEvent, GenerateRequest } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { mapClaudeEvent, activityKind, describeTool } from './map'
 import { ANTHROPIC_TOOLS, executeTool } from './anthropic-tools'
-import { getSecret, hasSecret, ANTHROPIC_KEY_ID } from '../secrets'
+import { getSecret, getSecretStatus, ANTHROPIC_KEY_ID, type SecretStatus } from '../secrets'
 import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
@@ -30,6 +30,8 @@ export interface AnthropicBackendDeps {
   getKey?: () => Promise<string | null>
   /** Override key presence check for status() (tests). Default: hasSecret(ANTHROPIC_KEY_ID). */
   hasKey?: () => Promise<boolean>
+  /** Override status lookup (tests). Default: getSecretStatus(ANTHROPIC_KEY_ID). */
+  statusKind?: () => Promise<SecretStatus>
 }
 
 function realTransport(apiKey: string): AnthropicTransport {
@@ -114,7 +116,7 @@ export class AnthropicApiBackend implements AgentBackend {
         messages.push({ role: 'user', content: results })
       }
       // Hit the iteration cap without a natural end_turn.
-      settle({ type: 'done', ok: true })
+      settle({ type: 'error', message: 'Agent exceeded the maximum tool iterations without finishing.' })
     }
 
     run().catch((err) => {
@@ -142,11 +144,9 @@ export class AnthropicApiBackend implements AgentBackend {
   }
 
   async status(): Promise<BackendStatus> {
-    const has = this.deps.hasKey ? await this.deps.hasKey() : await hasSecret(ANTHROPIC_KEY_ID)
-    return {
-      id: this.id,
-      ready: has,
-      detail: has ? 'API key set' : 'No API key — add one in Settings → Developer'
-    }
+    const kind = this.deps.statusKind ? await this.deps.statusKind() : await getSecretStatus(ANTHROPIC_KEY_ID)
+    if (kind === 'ready') return { id: this.id, ready: true, detail: 'API key set' }
+    if (kind === 'corrupt') return { id: this.id, ready: false, detail: 'Stored API key is unreadable — re-enter it in Settings → Developer' }
+    return { id: this.id, ready: false, detail: 'No API key — add one in Settings → Developer' }
   }
 }
