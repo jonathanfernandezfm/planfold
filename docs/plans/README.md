@@ -156,6 +156,7 @@ before trusting the "Current state" sections.
 | 188  | Pluggable auth provider abstraction (built-in + Clerk email-code) | P2 | M | 187 | DONE — PR (this branch) |
 | 189  | Upload a custom avatar image | P3 | M | — | DONE — PR (this branch) |
 | 190 | Playwright E2E foundation — seeded-vault launch harness + Playwright fixtures + env-gated fake agent backend + shared selectors + proof spec | P2 | M | 141 (shipped) | DONE — PR #107 |
+| 193 | E2E tests — composer & generation via fake backend (create/revise, run-status, cancel, model select, generating indicator) | P2 | M | 190 | DONE — PR #<n> |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
