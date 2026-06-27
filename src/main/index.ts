@@ -36,6 +36,8 @@ import { discoverOpenCodeModels } from './agent/opencode-models'
 import { listLocalBranches } from './repos'
 import { loadRemoteConfig } from './remote-config'
 import { fetchChangelog } from './changelog'
+import { submitFeedback } from './feedback'
+import type { FeedbackInput } from '../shared/ipc'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -278,6 +280,12 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.authStatus, () => authStatus(configPath()))
 
   ipcMain.handle(IPC.changelog, () => fetchChangelog())
+
+  ipcMain.handle(IPC.feedbackSubmit, async (_event, input: FeedbackInput) => {
+    if (typeof input?.category !== 'string') throw new Error('Invalid argument')
+    if (typeof input?.message !== 'string') throw new Error('Invalid argument')
+    return submitFeedback(input)
+  })
 }
 
 app.whenReady().then(() => {

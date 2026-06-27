@@ -56,7 +56,8 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'getAuthUser',
   'authLogout',
   'authStatus',
-  'getChangelog'
+  'getChangelog',
+  'submitFeedback'
 ]
 
 // ---------------------------------------------------------------------------
@@ -107,6 +108,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('authLogout')
     expect(keys).toContain('authStatus')
     expect(keys).toContain('changelog')
+    expect(keys).toContain('feedbackSubmit')
   })
 
   it('every IPC channel string is non-empty and includes a colon namespace', () => {
@@ -128,7 +130,8 @@ describe('IPC channel contract', () => {
     // Some API methods have a different IPC key (e.g. revealInFolder → IPC.reveal).
     const IPC_KEY_OVERRIDE: Partial<Record<keyof PlanfoldApi, keyof typeof IPC>> = {
       revealInFolder: 'reveal',
-      getChangelog: 'changelog' // plan 164: PlanfoldApi.getChangelog → IPC.changelog
+      getChangelog: 'changelog',
+      submitFeedback: 'feedbackSubmit'
     }
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     for (const method of invokeableMethods) {
@@ -143,14 +146,14 @@ describe('IPC channel contract', () => {
   })
 
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 36 methods; 35 are invoke-based, 1 (onAgentEvent) is on-based.
+    // PlanfoldApi has 37 methods; 36 are invoke-based, 1 (onAgentEvent) is on-based.
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })
 
   it('IPC channel namespaces follow the established naming patterns', () => {
     const channels = Object.values(IPC)
-    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:']
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:', 'feedback:']
     for (const channel of channels) {
       const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
       expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)

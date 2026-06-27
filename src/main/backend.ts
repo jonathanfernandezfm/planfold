@@ -1,6 +1,8 @@
 /**
  * Minimal typed HTTP helper for the planfold backend service.
  * Main-process only — never import from renderer or preload.
+ *
+ * Base URL: process.env.PLANFOLD_BACKEND_URL ?? 'http://localhost:8787'
  */
 
 export function backendBaseUrl(): string {

@@ -116,6 +116,12 @@ vi.mock('./auth', () => ({
   authStatus: vi.fn().mockResolvedValue({ signedIn: true, email: 'user@example.com' })
 }))
 
+// Mock feedback module so the IPC handler test doesn't need a real network
+const mockSubmitFeedback = vi.fn()
+vi.mock('./feedback', () => ({
+  submitFeedback: (...args: unknown[]) => mockSubmitFeedback(...args)
+}))
+
 // ---------------------------------------------------------------------------
 // Helper: invoke a registered handler as if from ipcRenderer
 // ---------------------------------------------------------------------------
@@ -829,5 +835,62 @@ describe('IPC.changelog (plan 164)', () => {
     // return [] (no cache in fresh configDir). Verify handler is wired + returns [].
     const result = await invoke('changelog:list')
     expect(Array.isArray(result)).toBe(true)
+  })
+})
+
+// ============================================================================
+// Plan 163: feedback:submit IPC handler characterization
+// ============================================================================
+
+describe('IPC.feedbackSubmit', () => {
+  beforeEach(() => {
+    mockSubmitFeedback.mockReset()
+    mockSubmitFeedback.mockResolvedValue({ ok: true, id: 'test-id' })
+  })
+
+  it('is registered on the feedback:submit channel', () => {
+    expect(handlers.has('feedback:submit')).toBe(true)
+  })
+
+  it('delegates to submitFeedback and returns the result', async () => {
+    mockSubmitFeedback.mockResolvedValue({ ok: true, id: 'abc' })
+    const result = await invoke('feedback:submit', { category: 'bug', message: 'Hello' })
+    expect(result).toEqual({ ok: true, id: 'abc' })
+    expect(mockSubmitFeedback).toHaveBeenCalledWith({ category: 'bug', message: 'Hello' })
+  })
+
+  it('throws Invalid argument when category is not a string', async () => {
+    await expect(invoke('feedback:submit', { category: 123, message: 'Hello' })).rejects.toThrow(
+      'Invalid argument'
+    )
+    expect(mockSubmitFeedback).not.toHaveBeenCalled()
+  })
+
+  it('throws Invalid argument when message is not a string', async () => {
+    await expect(invoke('feedback:submit', { category: 'bug', message: null })).rejects.toThrow(
+      'Invalid argument'
+    )
+    expect(mockSubmitFeedback).not.toHaveBeenCalled()
+  })
+
+  it('throws Invalid argument when input is missing entirely', async () => {
+    await expect(invoke('feedback:submit', null)).rejects.toThrow('Invalid argument')
+    expect(mockSubmitFeedback).not.toHaveBeenCalled()
+  })
+
+  it('passes contact through to submitFeedback when provided', async () => {
+    mockSubmitFeedback.mockResolvedValue({ ok: true, id: 'xyz' })
+    await invoke('feedback:submit', { category: 'idea', message: 'Feature request', contact: 'me@test.com' })
+    expect(mockSubmitFeedback).toHaveBeenCalledWith({
+      category: 'idea',
+      message: 'Feature request',
+      contact: 'me@test.com'
+    })
+  })
+
+  it('propagates a failed result from submitFeedback without throwing', async () => {
+    mockSubmitFeedback.mockResolvedValue({ ok: false, error: 'offline' })
+    const result = await invoke('feedback:submit', { category: 'bug', message: 'Test' })
+    expect(result).toEqual({ ok: false, error: 'offline' })
   })
 })
