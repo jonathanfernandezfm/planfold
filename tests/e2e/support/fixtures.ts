@@ -151,7 +151,7 @@ export async function waitForWorkspace(page: Page): Promise<void> {
 
 export const test = base.extend<PlanfoldFixtures>({
   // 1. Prepare a fresh temp vault copy for this test.
-  vault: async ({}, use) => {
+  vault: async (_fixtures, use) => {
     const prepared = await prepareVault()
     await use(prepared)
     await prepared.cleanup()

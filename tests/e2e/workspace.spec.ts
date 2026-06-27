@@ -19,7 +19,6 @@
 import path from 'path'
 import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
-import os from 'os'
 import { _electron as electron } from 'playwright'
 import type { ElectronApplication, Page } from 'playwright'
 import { test, expect } from '@playwright/test'
