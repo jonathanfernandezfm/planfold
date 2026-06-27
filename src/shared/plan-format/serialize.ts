@@ -69,6 +69,12 @@ export function serializeBlock(block: Block): string {
         ),
         ':::'
       ].join('\n')
+    case 'risks':
+      return [
+        ':::risks',
+        ...block.items.map((r) => `- risk(id=${r.id}, severity=${r.severity}) ${r.title}`),
+        ':::'
+      ].join('\n')
     case 'timeline':
       return [
         ':::timeline',

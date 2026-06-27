@@ -44,6 +44,14 @@ export interface DecisionItem {
   status: DecisionStatus
 }
 
+export type RiskSeverity = 'low' | 'med' | 'high'
+
+export interface RiskItem {
+  id: string
+  severity: RiskSeverity
+  title: string
+}
+
 export interface TimelinePhase {
   label: string
   date?: string
@@ -67,6 +75,7 @@ export type Block =
   | { kind: 'criteria'; items: CriteriaItem[] }
   | { kind: 'questions'; items: QuestionItem[] }
   | { kind: 'decisions'; items: DecisionItem[] }
+  | { kind: 'risks'; items: RiskItem[] }
   | { kind: 'timeline'; items: TimelinePhase[] }
   | {
       kind: 'matrix'
