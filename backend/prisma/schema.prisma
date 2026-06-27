@@ -1,0 +1,36 @@
+// Prisma schema for planfold-backend.
+// datasource: SQLite — set DATABASE_URL to "file:./dev.db" for local dev.
+// Run `pnpm prisma:generate` before `pnpm typecheck` to generate the client types.
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+// LoginCode stores short-lived OTP codes keyed by email.
+// expiresAt is stored as BigInt (ms since epoch) to match the Store interface.
+model LoginCode {
+  email     String @id
+  code      String
+  expiresAt BigInt
+}
+
+// Feedback entries submitted via POST /feedback.
+model Feedback {
+  id         String   @id
+  category   String
+  message    String
+  contact    String?
+  appVersion String?
+  createdAt  DateTime @default(now())
+}
