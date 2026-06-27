@@ -11,8 +11,8 @@ communicates with the Electron main process over a typed IPC bridge.
 ## Prerequisites
 
 - **Node.js 20+** (matches `@types/node ^20.14.0`).
-- **npm** — the repo uses `package-lock.json`. **Do not use pnpm** (see the
-  tooling note in `docs/plans/README.md`).
+- **pnpm** — the repo is pinned to `pnpm@10.15.0` in `package.json` and uses
+  `pnpm-lock.yaml`. **Do not use npm/package-lock.json**.
 - **The `claude` CLI must be installed and on `PATH`.** Planfold spawns it to
   generate and revise plan documents; if it is missing, plan generation will
   fail silently. See the [Claude CLI documentation](https://docs.anthropic.com/en/docs/claude-code) for installation instructions.
@@ -20,20 +20,22 @@ communicates with the Electron main process over a typed IPC bridge.
 ## Getting started
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ## Scripts
 
-| Command              | Purpose                                         |
-| -------------------- | ----------------------------------------------- |
-| `npm run dev`        | Start Electron + Vite dev session               |
-| `npm run build`      | Build main / preload / renderer (electron-vite) |
-| `npm start`          | Preview a production build                      |
-| `npm test`           | Run the Vitest suite                            |
-| `npm run test:watch` | Run Vitest in watch mode                        |
-| `npm run typecheck`  | Typecheck web + node projects (`tsc --noEmit`)  |
+Run the package scripts with pnpm:
+
+| Command           | Purpose                                         |
+| ----------------- | ----------------------------------------------- |
+| `pnpm dev`        | Start Electron + Vite dev session               |
+| `pnpm build`      | Build main / preload / renderer (electron-vite) |
+| `pnpm start`      | Preview a production build                      |
+| `pnpm test`       | Run the Vitest suite                            |
+| `pnpm test:watch` | Run Vitest in watch mode                        |
+| `pnpm typecheck`  | Typecheck web + node projects (`tsc --noEmit`)  |
 
 ## Architecture overview
 

@@ -19,8 +19,10 @@ import {
   Terminal,
   Key,
   StatsReport,
-  GitBranch
+  GitBranch,
+  InfoCircle
 } from 'iconoir-react'
+import { APP_VERSION } from '../../version'
 import { useSettings, PROFILE_COLORS, type BackendRunConfig } from '../../settings/useSettings'
 import { useTheme, type ThemePreference } from '../../theme/useTheme'
 import { EFFORTS, PROVIDERS, providerReady, type ProviderId, type TransportKind } from '../../models'
@@ -47,6 +49,7 @@ export type SectionId =
   | 'integrations'
   | 'account'
   | 'experimentals'
+  | 'about'
 
 interface NavItem {
   id: SectionId
@@ -60,7 +63,8 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: 'General',
     items: [
       { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> },
-      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> }
+      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> },
+      { id: 'about', label: 'About', icon: <InfoCircle width={16} height={16} aria-hidden /> }
     ]
   },
   {
@@ -205,6 +209,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack, initialSection }
             {section === 'statistics' && <StatisticsSection />}
             {section === 'developer' && <DeveloperSection />}
             {section === 'account' && <AccountSection />}
+            {section === 'about' && <AboutSection />}
             {isStub(section) && <StubSection id={section} />}
           </div>
         </main>
@@ -1134,6 +1139,28 @@ function AccountSection(): JSX.Element {
               />
             )
           })}
+        </div>
+      </div>
+    </>
+  )
+}
+
+function AboutSection(): JSX.Element {
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">About</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
+        App details and version information.
+      </p>
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Planfold</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            A planner for developers — beautiful, shapeable AI plans.
+          </div>
+        </div>
+        <div className="shrink-0 text-[13px] font-medium text-ink-soft">
+          v{APP_VERSION}
         </div>
       </div>
     </>

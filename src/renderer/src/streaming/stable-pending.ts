@@ -3,6 +3,22 @@ export interface SplitResult {
   pending: string
 }
 
+const FENCED_DIRECTIVES = [
+  'fork',
+  'diagram',
+  'callout',
+  'ref',
+  'code',
+  'criteria',
+  'questions',
+  'decisions',
+  'timeline',
+  'matrix'
+] as const
+
+const FENCE_OPEN = new RegExp(`^:::(?:${FENCED_DIRECTIVES.join('|')})\\b`)
+const FENCE_CLOSE = /^:::\s*$/
+
 export function stableAndPending(raw: string): SplitResult {
   const lines = raw.split('\n')
   let inFence = false
@@ -10,10 +26,10 @@ export function stableAndPending(raw: string): SplitResult {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    if (!inFence && /^:::(fork|diagram)\b/.test(line)) {
+    if (!inFence && FENCE_OPEN.test(line)) {
       inFence = true
       openIndex = i
-    } else if (inFence && /^:::\s*$/.test(line)) {
+    } else if (inFence && FENCE_CLOSE.test(line)) {
       inFence = false
       openIndex = -1
     }

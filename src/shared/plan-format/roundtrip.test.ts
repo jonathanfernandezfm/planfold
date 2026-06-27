@@ -65,6 +65,24 @@ it('round-trips a decisions block (proposed/accepted/rejected)', () => {
   expect(reparsed.blocks).toEqual(doc.blocks)
 })
 
+it('round-trips a risks block (high/med/low severities)', () => {
+  const doc: PlanDoc = {
+    meta: { status: 'doing' },
+    blocks: [
+      {
+        kind: 'risks',
+        items: [
+          { id: '001', severity: 'high', title: 'Data loss — back up the vault before migration' },
+          { id: '002', severity: 'med', title: 'Scope creep — strict change control' },
+          { id: '003', severity: 'low', title: 'Timezone bugs — store timestamps in UTC' }
+        ]
+      }
+    ]
+  }
+  const reparsed = parsePlan(serializePlan(doc))
+  expect(reparsed.blocks).toEqual(doc.blocks)
+})
+
 it('round-trips a timeline block (done/not-done, with/without date)', () => {
   const doc: PlanDoc = {
     meta: { status: 'doing' },
