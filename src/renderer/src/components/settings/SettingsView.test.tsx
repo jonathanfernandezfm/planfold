@@ -164,4 +164,36 @@ describe('SettingsView', () => {
     expect(wrapper.className).toContain('w-[700px]')
     expect(wrapper.className).toContain('max-w-[700px]')
   })
+
+  describe('Account section', () => {
+    it('is no longer a stub (no Coming soon panel)', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Profile name' })).toBeInTheDocument()
+      expect(screen.getByRole('textbox', { name: 'Profile email' })).toBeInTheDocument()
+    })
+
+    it('typing a name updates the store and the avatar initials', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      await user.type(screen.getByRole('textbox', { name: 'Profile name' }), 'Ada Lovelace')
+      expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+        profile: { name: 'Ada Lovelace' }
+      })
+      expect(screen.getByText('AL')).toBeInTheDocument()
+    })
+
+    it('clicking a color swatch changes profile.color', async () => {
+      const user = userEvent.setup()
+      render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+      await user.click(screen.getByRole('button', { name: /^Account/ }))
+      await user.click(screen.getByRole('radio', { name: 'Avatar color #4ca06a' }))
+      expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+        profile: { color: '#4ca06a' }
+      })
+    })
+  })
 })

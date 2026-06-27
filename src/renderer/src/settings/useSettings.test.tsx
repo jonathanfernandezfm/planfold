@@ -39,7 +39,8 @@ describe('useSettings', () => {
       defaultCommands: [],
       createInstructions: '',
       reviseInstructions: '',
-      editInstructions: ''
+      editInstructions: '',
+      profile: { name: '', email: '', color: '#5b53e0' }
     })
   })
 
@@ -167,5 +168,54 @@ describe('useSettings transport toggles + upgrade', () => {
       codex: { cli: true, api: true }
     })
     expect((result.current.settings as unknown as Record<string, unknown>).defaultBackendId).toBeUndefined()
+  })
+})
+
+describe('useSettings profile', () => {
+  it('default profile is empty with the first preset color', () => {
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.profile).toEqual({ name: '', email: '', color: '#5b53e0' })
+  })
+
+  it('merges an old payload without profile to the default profile', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ defaultModel: 'claude-sonnet-4-6' })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.profile).toEqual({ name: '', email: '', color: '#5b53e0' })
+  })
+
+  it('preserves a stored profile and fills missing sub-fields defensively', () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ profile: { name: 'Ada Lovelace' } })
+    )
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.profile).toEqual({
+      name: 'Ada Lovelace',
+      email: '',
+      color: '#5b53e0'
+    })
+  })
+
+  it('persists and reads back a profile update', () => {
+    const { result } = renderHook(() => useSettings())
+    act(() =>
+      result.current.update({
+        profile: { name: 'Grace Hopper', email: 'grace@example.com', color: '#4ca06a' }
+      })
+    )
+    expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
+      profile: { name: 'Grace Hopper', email: 'grace@example.com', color: '#4ca06a' }
+    })
+    const { result: second } = renderHook(() => useSettings())
+    expect(second.current.settings.profile).toEqual({
+      name: 'Grace Hopper',
+      email: 'grace@example.com',
+      color: '#4ca06a'
+    })
   })
 })

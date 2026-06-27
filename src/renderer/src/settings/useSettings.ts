@@ -2,6 +2,12 @@ import { useCallback, useSyncExternalStore } from 'react'
 import type { Effort } from '@shared/agent'
 import { DEFAULT_MODEL, DEFAULT_EFFORT, type TransportEnable } from '../models'
 
+export interface Profile {
+  name: string
+  email: string
+  color: string
+}
+
 export interface Settings {
   defaultModel: string
   defaultEffort: Effort
@@ -11,10 +17,20 @@ export interface Settings {
   createInstructions: string
   reviseInstructions: string
   editInstructions: string
+  profile: Profile
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
 const LEGACY_KEY = 'planfold.genDefaults'
+
+/** Preset avatar colors (theme-friendly: accent + brand-ish/neutral tones). */
+export const PROFILE_COLORS: readonly string[] = [
+  '#5b53e0', // accent indigo
+  '#4ca06a', // done green
+  '#e9a23b', // doing amber
+  '#2c2895', // accent-deep indigo
+  '#9a948a' // neutral gray
+]
 
 const DEFAULT_PROVIDERS: TransportEnable = {
   claude: { cli: true, api: true },
@@ -29,7 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCommands: [],
   createInstructions: '',
   reviseInstructions: '',
-  editInstructions: ''
+  editInstructions: '',
+  profile: { name: '', email: '', color: PROFILE_COLORS[0] }
 }
 
 function readLegacy(): Partial<Settings> {
@@ -75,7 +92,12 @@ function mergeSettings(stored: Partial<Settings> & { customInstructions?: string
     defaultCommands: stored.defaultCommands ?? [],
     createInstructions: stored.createInstructions ?? fallback,
     reviseInstructions: stored.reviseInstructions ?? fallback,
-    editInstructions: stored.editInstructions ?? fallback
+    editInstructions: stored.editInstructions ?? fallback,
+    profile: {
+      name: stored.profile?.name ?? '',
+      email: stored.profile?.email ?? '',
+      color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color
+    }
   }
 }
 

@@ -19,13 +19,14 @@ import {
   Key,
   StatsReport
 } from 'iconoir-react'
-import { useSettings } from '../../settings/useSettings'
+import { useSettings, PROFILE_COLORS } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { EFFORTS, PROVIDERS, providerReady, type ProviderId, type TransportKind } from '../../models'
 import type { Effort } from '@shared/agent'
 import type { BackendStatus } from '@shared/agent'
 import { Button, SingleSelect, cn } from '@ui'
 import { ModelSelect } from '../ModelSelect'
+import { Avatar } from '../Avatar'
 import { ProviderIcon } from '../icons/ProviderIcon'
 import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
@@ -104,8 +105,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       {
         id: 'account',
         label: 'Account',
-        icon: <User width={16} height={16} aria-hidden />,
-        stub: true
+        icon: <User width={16} height={16} aria-hidden />
       },
       {
         id: 'experimentals',
@@ -197,6 +197,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             {section === 'context' && <ContextSection />}
             {section === 'statistics' && <StatisticsSection />}
             {section === 'developer' && <DeveloperSection />}
+            {section === 'account' && <AccountSection />}
             {isStub(section) && <StubSection id={section} />}
           </div>
         </main>
@@ -206,7 +207,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
 }
 
 function isStub(id: SectionId): boolean {
-  return id === 'integrations' || id === 'account' || id === 'experimentals'
+  return id === 'integrations' || id === 'experimentals'
 }
 
 function GeneralSection({
@@ -786,14 +787,103 @@ function DeveloperSection(): JSX.Element {
   )
 }
 
+function AccountSection(): JSX.Element {
+  const { settings, update } = useSettings()
+  const profile = settings.profile
+  const setField = (field: 'name' | 'email' | 'color', value: string): void =>
+    update({ profile: { ...profile, [field]: value } })
+
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Account</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
+        Local profile. Stored on this device and used to personalize your plans. Sync is coming later.
+      </p>
+
+      <div className="flex items-center gap-5 border-b border-line py-6 last:border-b-0">
+        <Avatar name={profile.name} color={profile.color} sizeClass="h-12 w-12 text-[15px]" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Avatar</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Initials are derived from your name. Pick a color below.
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="profile-name" className="text-[14.5px] font-medium text-ink">
+            Name
+          </label>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Shown as your avatar initials and in future shared plans.
+          </div>
+        </div>
+        <input
+          id="profile-name"
+          type="text"
+          aria-label="Profile name"
+          value={profile.name}
+          onChange={(e) => setField('name', e.target.value)}
+          className="w-[240px] shrink-0 rounded-[9px] border border-line bg-code px-[11px] py-2 font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+      </div>
+
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <label htmlFor="profile-email" className="text-[14.5px] font-medium text-ink">
+            Email
+          </label>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Optional. Used for attribution when sync ships; nothing is sent today.
+          </div>
+        </div>
+        <input
+          id="profile-email"
+          type="email"
+          aria-label="Profile email"
+          value={profile.email}
+          onChange={(e) => setField('email', e.target.value)}
+          className="w-[240px] shrink-0 rounded-[9px] border border-line bg-code px-[11px] py-2 font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        />
+      </div>
+
+      <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-medium text-ink">Avatar color</div>
+          <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+            Tints the avatar circle in Settings and the rail footer.
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2" role="radiogroup" aria-label="Avatar color">
+          {PROFILE_COLORS.map((c) => {
+            const selected = profile.color === c
+            return (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={`Avatar color ${c}`}
+                onClick={() => setField('color', c)}
+                className={cn(
+                  'h-7 w-7 rounded-full border border-line transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                  selected && 'ring-2 ring-accent ring-offset-2 ring-offset-paper'
+                )}
+                style={{ backgroundColor: c }}
+              />
+            )
+          })}
+        </div>
+      </div>
+    </>
+  )
+}
+
 const STUB_COPY: Record<string, { title: string; planned: string[] }> = {
   integrations: {
     title: 'Integrations',
     planned: ['ADO / Confluence / Jira', 'Knowledge bases', 'External source attach']
-  },
-  account: {
-    title: 'Account',
-    planned: ['Sign-in & profile', 'Sync preferences', 'Entitlements']
   },
   experimentals: {
     title: 'Experimentals',

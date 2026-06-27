@@ -34,6 +34,7 @@ import {
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
 import { SettingsView } from './components/settings/SettingsView'
+import { Avatar } from './components/Avatar'
 import { useSettings } from './settings/useSettings'
 import { DEFAULT_MODEL, pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
@@ -543,6 +544,21 @@ export default function App(): JSX.Element {
           />
         </div>
         <div className="mt-1.5 flex shrink-0 items-center gap-1 border-t border-line px-1 pb-0.5 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-[30px] w-[30px] rounded-full p-0 ring-0 hover:bg-hover"
+            aria-label="Account"
+            title="Account"
+            onClick={() => setView('settings')}
+          >
+            <Avatar
+              name={settings.profile.name}
+              color={settings.profile.color}
+              sizeClass="h-[30px] w-[30px] text-[11px]"
+            />
+          </Button>
           <Button
             type="button"
             variant="ghost"
