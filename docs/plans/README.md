@@ -125,9 +125,22 @@ before trusting the "Current state" sections.
 | 143  | External agent recognition — scan OpenCode/Codex skills+commands; discover OpenCode-configured models dynamically | P2 | M | — | DONE |
 | 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
 | 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |
+| 146  | README pnpm bootstrap cleanup | P3 | S | — | DONE |
+| 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
+| 153 | Nav-tree: delete confirmation dialog + folder Copy-path/Reveal parity | P2 | S–M | — | DONE |
+| 154 | System/Auto theme option with live matchMedia listener | P2 | S | — | DONE |
+| 155 | New plan-format block: Risk register (:::risks, read-only v1) | P3 | M | — | DONE |
+| 156 | Honor run timeout in all backends (API + OpenCode CLI) | P2 | M | — | DONE |
+| 157 | About settings section (version, description, links) | P3 | S | — | DONE |
+| 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
+| 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
+| 172  | assertInsideVault hardening — resolve the longest existing ancestor so symlinked parents can't escape the vault for new-file writes | P1 | M | — | DONE |
+| 174  | Remove the dead useGeneration hook (re-point the two type-only GenStatus imports to generationStore) | P3 | S | — | DONE |
 | 175  | Electron lifecycle — drain in-flight runs on window-all-closed so macOS window-close no longer orphans a generation | P2 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
+
+> Plan 146 is docs-only and follows the pnpm toolchain already declared in `package.json`; no source code changes are expected.
 
 **Recommended starting point (audit batch)**: P1 bugs/security first —
 041 (test baseline) → 042 (security, depends on 041), and 043, 044, 045 in
@@ -833,3 +846,16 @@ re-audited):
   block lint rule, mutations API doc**: all forward-looking artifacts tied to the
   unbuilt 071 block work. Address them inside 071's phases; nothing to plan on
   `main` today.
+
+### Backend service 160 — client plans 161–164 consume this contract
+
+Plan 160 delivers the standalone Hono backend (`backend/`) with a stable HTTP API
+contract covering auth (`/auth/*`), feature flags (`/config`), feedback
+(`/feedback`), and changelog (`/changelog`). **Plans 161–164 are the Electron-side
+client implementations** that call these endpoints: 161 wires the magic-link auth
+flow (request/verify code, store token in `safeStorage`); 162 polls `/config` for
+flags and renders the announcement banner; 163 replaces the local `feedback.ts`
+JSON backend with an HTTP POST to `/feedback`; 164 pulls the changelog from
+`/changelog` instead of static data. All four depend on the exact JSON shapes
+documented in `docs/plans/160-backend-service.md` — do not change endpoint
+response shapes without coordinating with 161–164 executors.

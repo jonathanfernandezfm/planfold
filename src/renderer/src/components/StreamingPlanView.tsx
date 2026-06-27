@@ -1,5 +1,5 @@
 import type { Activity } from '@shared/agent'
-import type { GenStatus } from '../streaming/useGeneration'
+import type { GenStatus } from '../streaming/generationStore'
 import { stableAndPending } from '../streaming/stable-pending'
 import { PlanDocument } from './PlanDocument'
 import { InlineActivity } from './InlineActivity'

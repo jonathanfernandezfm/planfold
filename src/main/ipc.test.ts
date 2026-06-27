@@ -101,6 +101,12 @@ vi.mock('./agent/log', () => ({
   noopLogger: () => {}
 }))
 
+// Mock backend so remote-config tests never hit the network.
+// The mock is declared here so it is hoisted before the index import below.
+vi.mock('./backend', () => ({
+  backendFetch: vi.fn().mockRejectedValue(new Error('offline'))
+}))
+
 // ---------------------------------------------------------------------------
 // Helper: invoke a registered handler as if from ipcRenderer
 // ---------------------------------------------------------------------------
@@ -723,5 +729,31 @@ describe('Lifecycle: done/error events still delete run from runs (regression gu
     }
     simulatedOnEvent({ type: 'error' })
     expect(runs.has(testRunId)).toBe(false)
+  })
+})
+
+// ============================================================================
+// Plan 162: IPC.getRemoteConfig characterization
+// ============================================================================
+
+describe('IPC.getRemoteConfig — channel constant', () => {
+  it('maps getRemoteConfig to config:remote', () => {
+    expect(IPC.getRemoteConfig).toBe('config:remote')
+  })
+})
+
+describe('IPC.getRemoteConfig — handler', () => {
+  it('returns DEFAULT_REMOTE_CONFIG when network is unavailable (no cache)', async () => {
+    // backendFetch is mocked to reject (declared above). configDir is empty.
+    const result = await invoke('config:remote')
+    expect(result).toEqual({
+      flags: {},
+      announcement: null,
+      minSupportedVersion: null
+    })
+  })
+
+  it('resolves (never rejects) even with network failure', async () => {
+    await expect(invoke('config:remote')).resolves.toBeDefined()
   })
 })
