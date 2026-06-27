@@ -2,6 +2,19 @@ import type { GenerateRequest, AgentEventMessage, BackendStatus } from './agent'
 export type { AgentEventMessage } from './agent'
 export type { BackendStatus } from './agent'
 
+export interface RemoteAnnouncement {
+  id: string
+  title: string
+  body: string
+  level: 'info' | 'warn'
+}
+
+export interface RemoteConfig {
+  flags: Record<string, boolean>
+  announcement: RemoteAnnouncement | null
+  minSupportedVersion: string | null
+}
+
 export interface CommandInfo {
   name: string
   description: string
@@ -46,6 +59,7 @@ export interface PlanfoldApi {
   listCommands(): Promise<CommandInfo[]>
   listOpenCodeModels(): Promise<string[]>
   listBranches(path: string): Promise<string[]>
+  getRemoteConfig(): Promise<RemoteConfig>
 }
 
 export const IPC = {
@@ -76,7 +90,8 @@ export const IPC = {
   backendStatus: 'backends:status',
   listCommands: 'commands:list',
   listOpenCodeModels: 'commands:listOpenCodeModels',
-  listBranches: 'repos:listBranches'
+  listBranches: 'repos:listBranches',
+  getRemoteConfig: 'config:remote'
 } as const
 
 declare global {
