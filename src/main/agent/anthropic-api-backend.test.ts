@@ -88,4 +88,32 @@ describe('AnthropicApiBackend', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(events.some((e) => e.type === 'done' || e.type === 'error')).toBe(false)
   })
+
+  it('emits exactly one timeout error and no second terminal event when timeoutMs elapses', async () => {
+    // A transport that hangs forever (never yields from the async iterator).
+    const hangingTransport: AnthropicTransport = {
+      stream(_params, signal) {
+        return {
+          async *[Symbol.asyncIterator]() {
+            await new Promise<void>((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+            })
+          },
+          async finalMessage() {
+            return { content: [], stop_reason: null }
+          }
+        }
+      }
+    }
+    vi.useFakeTimers()
+    const events: AgentEvent[] = []
+    const backend = new AnthropicApiBackend({ transport: hangingTransport, getKey: async () => 'x' })
+    backend.start({ task: 'x', contextDirs: [process.cwd()], timeoutMs: 500 }, (e) => events.push(e))
+    vi.advanceTimersByTime(500)
+    // Allow microtasks to settle (the abort propagates through async machinery).
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 500ms' }])
+    vi.useRealTimers()
+  })
 })

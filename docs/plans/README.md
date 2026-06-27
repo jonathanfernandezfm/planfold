@@ -128,6 +128,7 @@ before trusting the "Current state" sections.
 | 146  | README pnpm bootstrap cleanup | P3 | S | — | DONE |
 | 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
 | 153 | Nav-tree: delete confirmation dialog + folder Copy-path/Reveal parity | P2 | S–M | — | DONE |
+| 156 | Honor run timeout in all backends (API + OpenCode CLI) | P2 | M | — | DONE |
 | 157 | About settings section (version, description, links) | P3 | S | — | DONE |
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
 | 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |

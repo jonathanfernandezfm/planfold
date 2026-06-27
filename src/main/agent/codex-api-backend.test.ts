@@ -105,4 +105,34 @@ describe('CodexApiBackend', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(events.some((e) => e.type === 'done' || e.type === 'error')).toBe(false)
   })
+
+  it('emits exactly one timeout error and no second terminal event when timeoutMs elapses', async () => {
+    // A transport that hangs forever (never yields from the async iterator).
+    const hangingTransport: CodexTransport = {
+      stream(_params, signal) {
+        return {
+          async *[Symbol.asyncIterator]() {
+            await new Promise<void>((_resolve, reject) => {
+              signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+            })
+          },
+          async finalResponse() {
+            return { output: [] }
+          }
+        }
+      }
+    }
+    vi.useFakeTimers()
+    const events: AgentEvent[] = []
+    const backend = new CodexApiBackend({ transport: hangingTransport, getKey: async () => 'x' })
+    backend.start({ task: 'x', contextDirs: [process.cwd()], timeoutMs: 500, backendId: 'codex-api' }, (e) =>
+      events.push(e)
+    )
+    vi.advanceTimersByTime(500)
+    // Allow microtasks to settle (the abort propagates through async machinery).
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 500ms' }])
+    vi.useRealTimers()
+  })
 })
