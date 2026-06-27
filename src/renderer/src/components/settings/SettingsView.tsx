@@ -58,6 +58,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'General',
     items: [
+      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> },
       { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }
     ]
   },
@@ -109,11 +110,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
         label: 'Integrations',
         icon: <Puzzle width={16} height={16} aria-hidden />,
         stub: true
-      },
-      {
-        id: 'account',
-        label: 'Account',
-        icon: <User width={16} height={16} aria-hidden />
       },
       {
         id: 'experimentals',
@@ -719,31 +715,29 @@ function RepositoriesSection(): JSX.Element {
         Git repositories attached to new plans as context. Selecting a branch is recorded with
         generated plans.
       </p>
-      <div className="flex items-stretch gap-7 border-b border-line py-6 last:border-b-0">
-        <div className="min-w-0 flex-1">
-          {repos.length === 0 ? (
-            <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-              No repositories yet. Planfold reads each repository&apos;s working tree as-is; the
-              selected branch is recorded for reference and is not checked out.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {repos.map((r) => (
-                <RepoCard
-                  key={r.id}
-                  repo={r}
-                  onRemove={() => removeRepo(r.id)}
-                  onBranch={(b) => setBranch(r.id, b)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="shrink-0">
+      <div className="flex flex-col gap-3 border-b border-line py-6 last:border-b-0">
+        <div>
           <Button variant="ghost" size="sm" onClick={addRepo}>
             Add repository…
           </Button>
         </div>
+        {repos.length === 0 ? (
+          <div className="text-[12.5px] leading-[1.55] text-ink-soft">
+            No repositories yet. Planfold reads each repository&apos;s working tree as-is; the
+            selected branch is recorded for reference and is not checked out.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {repos.map((r) => (
+              <RepoCard
+                key={r.id}
+                repo={r}
+                onRemove={() => removeRepo(r.id)}
+                onBranch={(b) => setBranch(r.id, b)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </>
   )
@@ -805,6 +799,7 @@ function RepoCard({
             value={value}
             onValueChange={onBranch}
             options={branches.map((b) => ({ value: b, label: b }))}
+            contentClassName="max-h-[280px] overflow-y-auto"
           />
         )}
       </div>

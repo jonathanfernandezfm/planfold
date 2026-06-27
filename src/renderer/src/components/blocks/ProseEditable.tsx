@@ -56,7 +56,13 @@ export const ProseEditable = memo(function ProseEditable({
   return (
     <Primitive.div className="prose">
       {editor && (
-        <BubbleMenu editor={editor}>
+        <BubbleMenu
+          editor={editor}
+          // Pass an empty className so the Floating UI wrapper div carries no
+          // background of its own — the ProseToolbar's own bg-card/border-line/
+          // shadow-composer styling fully controls the visible surface in all themes.
+          className=""
+        >
           <ProseToolbar editor={editor} />
         </BubbleMenu>
       )}

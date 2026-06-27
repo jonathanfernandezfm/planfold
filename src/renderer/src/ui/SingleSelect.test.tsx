@@ -21,4 +21,21 @@ describe('SingleSelect', () => {
     await user.click(screen.getByRole('menuitem', { name: /banana/i }))
     expect(onValueChange).toHaveBeenCalledWith('b')
   })
+
+  it('applies contentClassName to the dropdown content element', async () => {
+    const user = userEvent.setup()
+    render(
+      <SingleSelect
+        options={OPTIONS}
+        value="a"
+        onValueChange={vi.fn()}
+        ariaLabel="fruit"
+        contentClassName="max-h-[280px] overflow-y-auto"
+      />
+    )
+    await user.click(screen.getByRole('button', { name: /apple/i }))
+    const menu = await screen.findByRole('menu')
+    expect(menu.className).toContain('max-h-[280px]')
+    expect(menu.className).toContain('overflow-y-auto')
+  })
 })

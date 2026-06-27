@@ -89,6 +89,7 @@ before trusting the "Current state" sections.
 | 091  | Read vault plan files in parallel in `listPlans` | P3 | S | — | DONE — PR #32 |
 | 092  | Make `setH1` recognize CRLF frontmatter when inserting a title | P3 | S | — | DONE — PR #32 |
 | 093  | Redesign draft/activity UI: docked run-status bar, correct "Revising" verb, no edit-mode layout shift, persistent activity log | P2 | M | — | DONE (PR #33) |
+| 094  | Settings Repositories UI — move "Add repository…" button above the list; scrollable branch dropdown with max-height cap | P3 | S | — | DONE — PR #73 |
 | 100  | Surgical, targeted plan edits — composer/section/selection asks emit SEARCH/REPLACE diffs instead of regenerating the whole plan (auto-fallback on anchor miss) | P2 | L | — | DONE — PR #40; also patched the 4th backend `codex-api-backend.ts` (plan 085, shipped after 100 was written) per Step 5's note |
 | 101  | Show an animated "working" star on the nav-tree row of the plan being drafted/edited (wires `App.generatingPath` into `VaultTree`) | P3 | S | — | DONE — PR #42 |
 | 102  | Reserve scrollbar gutters (`scrollbar-gutter: stable`) so scrollable areas don't shift centered/left-aligned content when the scrollbar appears | P3 | S | — | DONE — PR #41 |
@@ -117,7 +118,12 @@ before trusting the "Current state" sections.
 | 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 | 135  | Extra agent config — per-CLI-backend extra args + run timeout (validated charset) | P2 | M | — | DONE |
+| 140  | Folder "New plan in this folder" context-menu item + icons on all bare dropdown items | P3 | S | — | DONE |
+| 141  | Playwright Electron E2E / UI testing setup — launch built app, screenshot + DOM inspection, smoke test | P2 | S | — | DONE |
+| 142  | Move Account section to top of Settings nav | P3 | S | — | DONE |
 | 143  | External agent recognition — scan OpenCode/Codex skills+commands; discover OpenCode-configured models dynamically | P2 | M | — | DONE |
+| 144  | Dark-mode popover input, z-index, and text-styling toolbar (AskAiPopover `bg-white` → tokens; Popover z-30 → z-50 + collisionPadding; BubbleMenu tippy theme neutralised) | P2 | S | — | DONE |
+| 145  | Exclusive-open dialog coordination — opening any modal dialog/palette closes all others (QuickOpen + KeyboardShortcutsDialog mutual exclusion via `openModal` helper in App.tsx) | P3 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

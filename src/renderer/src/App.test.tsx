@@ -412,6 +412,45 @@ describe('App', () => {
     expect(api.cancelGeneration).not.toHaveBeenCalledWith('run-1')
   })
 
+  // ---- Dialog mutual-exclusion tests ----
+
+  it('opening Quick Open closes the Keyboard Shortcuts dialog', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Plan A todo' })
+
+    // Open the Keyboard Shortcuts dialog via its keyboard shortcut (Ctrl+/)
+    fireEvent.keyDown(window, { key: '/', ctrlKey: true })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText('Toggle light / dark theme')).toBeInTheDocument()
+
+    // Now trigger Quick Open (Ctrl+K) — should close shortcuts dialog
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+
+    // Keyboard Shortcuts dialog text should be gone; Quick Open search input visible
+    await waitFor(() =>
+      expect(screen.queryByText('Toggle light / dark theme')).not.toBeInTheDocument()
+    )
+    expect(await screen.findByPlaceholderText('Search plans…')).toBeInTheDocument()
+  })
+
+  it('opening Keyboard Shortcuts dialog closes Quick Open', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Plan A todo' })
+
+    // Open Quick Open via its keyboard shortcut (Ctrl+K)
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    expect(await screen.findByPlaceholderText('Search plans…')).toBeInTheDocument()
+
+    // Now trigger Keyboard Shortcuts (Ctrl+/) — should close Quick Open
+    fireEvent.keyDown(window, { key: '/', ctrlKey: true })
+
+    // Quick Open search input should be gone; shortcuts dialog text visible
+    await waitFor(() =>
+      expect(screen.queryByPlaceholderText('Search plans…')).not.toBeInTheDocument()
+    )
+    expect(await screen.findByText('Toggle light / dark theme')).toBeInTheDocument()
+  })
+
   it('plan A completes and saves to plan A path even after plan B generation starts', async () => {
     const api = installApi({
       startGeneration: vi.fn().mockResolvedValueOnce('run-1').mockResolvedValueOnce('run-2')
