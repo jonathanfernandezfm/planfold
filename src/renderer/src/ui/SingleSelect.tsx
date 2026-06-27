@@ -24,6 +24,8 @@ export interface SingleSelectProps {
   align?: 'start' | 'center' | 'end'
   /** Render a trailing check on the selected option (matches context-menu pickers). */
   showCheck?: boolean
+  /** Extra class names applied to the dropdown content element (e.g. max-h-[280px] overflow-y-auto). */
+  contentClassName?: string
 }
 
 export function SingleSelect({
@@ -33,7 +35,8 @@ export function SingleSelect({
   ariaLabel,
   trigger,
   align = 'start',
-  showCheck = false
+  showCheck = false,
+  contentClassName
 }: SingleSelectProps): JSX.Element {
   const selected = options.find((o) => o.value === value)
   const selectedLabel = selected?.label ?? value
@@ -48,7 +51,7 @@ export function SingleSelect({
           </Button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align}>
+      <DropdownMenuContent align={align} className={contentClassName}>
         {options.map((o) => (
           <DropdownMenuItem
             key={o.value}

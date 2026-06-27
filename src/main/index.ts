@@ -31,6 +31,7 @@ import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { createFileLogger } from './agent/log'
 import { listCommands } from './commands'
+import { discoverOpenCodeModels } from './agent/opencode-models'
 import { listLocalBranches } from './repos'
 
 let mainWindow: BrowserWindow | null = null
@@ -167,8 +168,8 @@ export function registerIpc(): void {
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   })
 
-  ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
-    createPlan(await requireVault(), title)
+  ipcMain.handle(IPC.createPlan, async (_event, title: string, folder?: string) =>
+    createPlan(await requireVault(), title, folder)
   )
   ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
     movePlan(await requireVault(), path, folder)
@@ -226,6 +227,7 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
   ipcMain.handle(IPC.listCommands, () => listCommands(homedir(), process.cwd()))
+  ipcMain.handle(IPC.listOpenCodeModels, () => discoverOpenCodeModels(homedir(), process.cwd()))
 
   ipcMain.handle(IPC.listBranches, async (_event, path: string) => {
     assertString(path)

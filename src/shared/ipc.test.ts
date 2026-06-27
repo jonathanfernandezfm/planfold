@@ -47,6 +47,7 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'deleteApiKey',
   'backendStatus',
   'listCommands',
+  'listOpenCodeModels',
   'listBranches'
 ]
 
@@ -88,6 +89,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('deleteApiKey')
     expect(keys).toContain('backendStatus')
     expect(keys).toContain('listCommands')
+    expect(keys).toContain('listOpenCodeModels')
     expect(keys).toContain('listBranches')
   })
 
@@ -124,7 +126,7 @@ describe('IPC channel contract', () => {
   })
 
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 26 methods; 25 are invoke-based, 1 (onAgentEvent) is on-based.
+    // PlanfoldApi has 27 methods; 26 are invoke-based, 1 (onAgentEvent) is on-based.
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })

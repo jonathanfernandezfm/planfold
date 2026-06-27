@@ -32,7 +32,7 @@ import { ProviderIcon } from '../icons/ProviderIcon'
 import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
 import type { RepoRef } from '../../repos'
-import type { VaultEntry } from '@shared/ipc'
+import type { CommandInfo, VaultEntry } from '@shared/ipc'
 
 export type SectionId =
   | 'general'
@@ -58,6 +58,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'General',
     items: [
+      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> },
       { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }
     ]
   },
@@ -109,11 +110,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
         label: 'Integrations',
         icon: <Puzzle width={16} height={16} aria-hidden />,
         stub: true
-      },
-      {
-        id: 'account',
-        label: 'Account',
-        icon: <User width={16} height={16} aria-hidden />
       },
       {
         id: 'experimentals',
@@ -409,6 +405,14 @@ function ProvidersSection(): JSX.Element {
 
 function ModelsSection(): JSX.Element {
   const { settings, update } = useSettings()
+  const [openCodeModels, setOpenCodeModels] = useState<string[]>([])
+
+  useEffect(() => {
+    window.planfold.listOpenCodeModels().then(setOpenCodeModels).catch(() => {
+      setOpenCodeModels([])
+    })
+  }, [])
+
   return (
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Models &amp; generation</h2>
@@ -427,6 +431,7 @@ function ModelsSection(): JSX.Element {
             ariaLabel="Default model"
             value={settings.defaultModel}
             onValueChange={(v) => update({ defaultModel: v })}
+            openCodeModels={openCodeModels}
           />
         </div>
       </div>
@@ -506,10 +511,33 @@ function CustomInstructionsRow(): JSX.Element {
   )
 }
 
+/** Label for each agent origin. */
+const AGENT_LABELS: Record<CommandInfo['agent'], string> = {
+  claude: 'Claude',
+  opencode: 'OpenCode',
+  codex: 'Codex'
+}
+
+/** Token colors per agent — uses existing accent/rail tokens only. */
+function AgentBadge({ agent }: { agent: CommandInfo['agent'] }): JSX.Element {
+  return (
+    <span className="shrink-0 rounded-md bg-rail px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-ink-soft">
+      {AGENT_LABELS[agent]}
+    </span>
+  )
+}
+
 function CommandsRow(): JSX.Element {
   const { settings, update } = useSettings()
   const commands = settings.defaultCommands
   const [draft, setDraft] = useState('')
+  const [discovered, setDiscovered] = useState<CommandInfo[] | null>(null)
+
+  useEffect(() => {
+    window.planfold.listCommands().then(setDiscovered).catch(() => {
+      setDiscovered([])
+    })
+  }, [])
 
   const add = (): void => {
     const v = draft.trim()
@@ -571,6 +599,34 @@ function CommandsRow(): JSX.Element {
           Add
         </Button>
       </div>
+
+      {/* Discovered commands — read-only list showing what was found on disk */}
+      {discovered !== null && discovered.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 text-[12px] font-medium text-ink-soft">Discovered on disk</div>
+          <div className="flex flex-col gap-1">
+            {discovered.map((cmd) => (
+              <div
+                key={`${cmd.agent}:${cmd.source}:${cmd.name}`}
+                className="flex items-center gap-2 rounded-lg bg-rail px-3 py-1.5"
+              >
+                <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink">
+                  {cmd.name}
+                </span>
+                {cmd.description && (
+                  <span className="hidden flex-1 truncate font-ui text-[11.5px] text-ink-soft sm:block">
+                    {cmd.description}
+                  </span>
+                )}
+                <span className="shrink-0 rounded-md bg-paper px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-ink-soft">
+                  {cmd.source}
+                </span>
+                <AgentBadge agent={cmd.agent} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -659,31 +715,29 @@ function RepositoriesSection(): JSX.Element {
         Git repositories attached to new plans as context. Selecting a branch is recorded with
         generated plans.
       </p>
-      <div className="flex items-stretch gap-7 border-b border-line py-6 last:border-b-0">
-        <div className="min-w-0 flex-1">
-          {repos.length === 0 ? (
-            <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-              No repositories yet. Planfold reads each repository&apos;s working tree as-is; the
-              selected branch is recorded for reference and is not checked out.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3">
-              {repos.map((r) => (
-                <RepoCard
-                  key={r.id}
-                  repo={r}
-                  onRemove={() => removeRepo(r.id)}
-                  onBranch={(b) => setBranch(r.id, b)}
-                />
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="shrink-0">
+      <div className="flex flex-col gap-3 border-b border-line py-6 last:border-b-0">
+        <div>
           <Button variant="ghost" size="sm" onClick={addRepo}>
             Add repository…
           </Button>
         </div>
+        {repos.length === 0 ? (
+          <div className="text-[12.5px] leading-[1.55] text-ink-soft">
+            No repositories yet. Planfold reads each repository&apos;s working tree as-is; the
+            selected branch is recorded for reference and is not checked out.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {repos.map((r) => (
+              <RepoCard
+                key={r.id}
+                repo={r}
+                onRemove={() => removeRepo(r.id)}
+                onBranch={(b) => setBranch(r.id, b)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </>
   )
@@ -745,6 +799,7 @@ function RepoCard({
             value={value}
             onValueChange={onBranch}
             options={branches.map((b) => ({ value: b, label: b }))}
+            contentClassName="max-h-[280px] overflow-y-auto"
           />
         )}
       </div>
