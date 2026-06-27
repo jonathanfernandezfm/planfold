@@ -111,6 +111,12 @@ describe('uniquePlanPath', () => {
     const p = await uniquePlanPath(dir, '   ')
     expect(p).toBe(join(dir, 'plan.md'))
   })
+
+  it('resolves the path inside a folder when folder is provided', async () => {
+    mkdirSync(join(dir, 'Sub'))
+    const p = await uniquePlanPath(dir, 'My Task', 'Sub')
+    expect(p).toBe(join(dir, 'Sub', 'my-task.md'))
+  })
 })
 
 describe('createPlan', () => {
@@ -118,6 +124,24 @@ describe('createPlan', () => {
     const p = await createPlan(dir, 'My Draft')
     expect(p).toBe(join(dir, 'my-draft.md'))
     expect(readFileSync(p, 'utf8')).toBe('---\nstatus: doing\n---\n\n# My Draft\n')
+  })
+
+  it('creates a plan inside a subfolder, creating the dir if needed', async () => {
+    const p = await createPlan(dir, 'Feature Plan', 'Ideas')
+    expect(p).toBe(join(dir, 'Ideas', 'feature-plan.md'))
+    expect(existsSync(join(dir, 'Ideas'))).toBe(true)
+    expect(readFileSync(p, 'utf8')).toBe('---\nstatus: doing\n---\n\n# Feature Plan\n')
+  })
+
+  it('avoids collisions inside a subfolder', async () => {
+    mkdirSync(join(dir, 'Work'))
+    writeFileSync(join(dir, 'Work', 'plan.md'), 'x')
+    const p = await createPlan(dir, 'Plan', 'Work')
+    expect(p).toBe(join(dir, 'Work', 'plan-2.md'))
+  })
+
+  it('throws when the folder escapes the vault', async () => {
+    await expect(createPlan(dir, 'Evil', '../outside')).rejects.toThrow()
   })
 })
 

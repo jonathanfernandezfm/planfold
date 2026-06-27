@@ -16,7 +16,7 @@ import {
   cn,
   type TextFieldProps
 } from '@ui'
-import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check, Spark, Copy, PasteClipboard, Download } from 'iconoir-react'
+import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check, Spark, Copy, PasteClipboard, Download, EditPencil, Trash, FolderPlus, PagePlus, ArrowRight, Label } from 'iconoir-react'
 
 interface Props {
   entries: VaultEntry[]
@@ -33,6 +33,7 @@ interface Props {
   onReveal: (path: string) => void
   onExport: (path: string, title: string) => void
   onNewFolder: (name: string) => void
+  onNewPlanInFolder: (folder: string) => void
   onRenameFolder: (folder: string, newName: string) => void
   onDeleteFolder: (folder: string) => void
 }
@@ -125,6 +126,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     onReveal,
     onExport,
     onNewFolder,
+    onNewPlanInFolder,
     onRenameFolder,
     onDeleteFolder
   } = props
@@ -319,9 +321,19 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent onCloseAutoFocus={(ev) => ev.preventDefault()}>
-          <ContextMenuItem onSelect={() => startRename(target)}>Rename</ContextMenuItem>
+          <ContextMenuItem onSelect={() => startRename(target)}>
+            <span className="flex items-center gap-2">
+              <EditPencil width={14} height={14} aria-hidden />
+              Rename
+            </span>
+          </ContextMenuItem>
           <ContextMenuSub>
-            <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
+            <ContextMenuSubTrigger>
+              <span className="flex items-center gap-2">
+                <ArrowRight width={14} height={14} aria-hidden />
+                Move to
+              </span>
+            </ContextMenuSubTrigger>
             <ContextMenuSubPanel>
               <ContextMenuItem onClick={() => movePlan('')} onSelect={() => movePlan('')}>
                 Root
@@ -336,7 +348,12 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             </ContextMenuSubPanel>
           </ContextMenuSub>
           <ContextMenuSub>
-            <ContextMenuSubTrigger>Status</ContextMenuSubTrigger>
+            <ContextMenuSubTrigger>
+              <span className="flex items-center gap-2">
+                <Label width={14} height={14} aria-hidden />
+                Status
+              </span>
+            </ContextMenuSubTrigger>
             <ContextMenuSubPanel>
               {STATUS_OPTIONS.map((s) => (
                 <ContextMenuItem
@@ -382,7 +399,10 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
-            Delete
+            <span className="flex items-center gap-2">
+              <Trash width={14} height={14} aria-hidden />
+              Delete
+            </span>
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -513,16 +533,31 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
         </ContextMenuTrigger>
         <ContextMenuContent onCloseAutoFocus={(ev) => ev.preventDefault()}>
           <ContextMenuItem
+            onClick={() => runFolderAction(() => onNewPlanInFolder(node.path))}
+            onSelect={() => runFolderAction(() => onNewPlanInFolder(node.path))}
+          >
+            <span className="flex items-center gap-2">
+              <PagePlus width={14} height={14} aria-hidden />
+              New plan in this folder
+            </span>
+          </ContextMenuItem>
+          <ContextMenuItem
             onClick={() => runFolderAction(() => startRename(folderMenuTarget))}
             onSelect={() => runFolderAction(() => startRename(folderMenuTarget))}
           >
-            Rename folder
+            <span className="flex items-center gap-2">
+              <EditPencil width={14} height={14} aria-hidden />
+              Rename folder
+            </span>
           </ContextMenuItem>
           <ContextMenuItem
             onClick={() => runFolderAction(startNewSubfolder)}
             onSelect={() => runFolderAction(startNewSubfolder)}
           >
-            New subfolder
+            <span className="flex items-center gap-2">
+              <FolderPlus width={14} height={14} aria-hidden />
+              New subfolder
+            </span>
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
@@ -530,7 +565,10 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             onClick={() => runFolderAction(() => onDeleteFolder(node.path))}
             onSelect={() => runFolderAction(() => onDeleteFolder(node.path))}
           >
-            Delete folder
+            <span className="flex items-center gap-2">
+              <Trash width={14} height={14} aria-hidden />
+              Delete folder
+            </span>
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

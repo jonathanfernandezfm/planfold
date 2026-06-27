@@ -167,8 +167,8 @@ export function registerIpc(): void {
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
   })
 
-  ipcMain.handle(IPC.createPlan, async (_event, title: string) =>
-    createPlan(await requireVault(), title)
+  ipcMain.handle(IPC.createPlan, async (_event, title: string, folder?: string) =>
+    createPlan(await requireVault(), title, folder)
   )
   ipcMain.handle(IPC.movePlan, async (_event, path: string, folder: string) =>
     movePlan(await requireVault(), path, folder)

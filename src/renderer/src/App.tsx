@@ -518,6 +518,14 @@ export default function App(): JSX.Element {
     },
     [refresh]
   )
+  const onNewPlanInFolder = useCallback(
+    async (folder: string): Promise<void> => {
+      const path = await window.planfold.createPlan('Untitled plan', folder)
+      await refresh()
+      await openPlan(path)
+    },
+    [refresh, openPlan]
+  )
   const onRenameFolder = useCallback(
     async (folder: string, newName: string): Promise<void> => {
       await window.planfold.renameFolder(folder, newName)
@@ -681,6 +689,7 @@ export default function App(): JSX.Element {
             onReveal={onReveal}
             onExport={onExport}
             onNewFolder={onNewFolder}
+            onNewPlanInFolder={onNewPlanInFolder}
             onRenameFolder={onRenameFolder}
             onDeleteFolder={onDeleteFolder}
           />

@@ -39,6 +39,7 @@ const base = {
   onReveal: noop,
   onExport: noop,
   onNewFolder: noop,
+  onNewPlanInFolder: noop,
   onRenameFolder: noop,
   onDeleteFolder: noop
 }
@@ -197,6 +198,14 @@ describe('VaultTree', () => {
     fireEvent.change(input, { target: { value: 'Ideas' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(onNewFolder).toHaveBeenCalledWith('Ideas')
+  })
+
+  it('calls onNewPlanInFolder with the folder path from the folder context menu', () => {
+    const onNewPlanInFolder = vi.fn()
+    render(<VaultTree {...base} onNewPlanInFolder={onNewPlanInFolder} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New plan in this folder' }))
+    expect(onNewPlanInFolder).toHaveBeenCalledWith('Empty')
   })
 
   it('renames a plan inline without dropping row chrome', () => {
