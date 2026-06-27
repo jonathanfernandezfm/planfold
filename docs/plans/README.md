@@ -134,6 +134,7 @@ before trusting the "Current state" sections.
 | 157 | About settings section (version, description, links) | P3 | S | — | DONE |
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
 | 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
+| 172  | assertInsideVault hardening — resolve the longest existing ancestor so symlinked parents can't escape the vault for new-file writes | P1 | M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
