@@ -195,7 +195,7 @@ pnpm test:e2e
 - [x] `smoke.spec.ts` gracefully skips on Windows launch failure
 - [x] Fake backend only active when `PLANFOLD_E2E_FAKE_AGENT=1`
 - [x] Seed vault has 6 plans (4 root + 2 in Backend/) across all statuses
-- [x] PR opened against `main`
+- [x] PR opened against `main` — PR #107
 
 ## Maintenance notes
 
