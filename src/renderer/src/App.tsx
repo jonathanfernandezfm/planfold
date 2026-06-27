@@ -641,7 +641,7 @@ export default function App(): JSX.Element {
             onCancel={stopGeneration}
           />
         )}
-        <Composer ref={composerRef} mode={composerMode} busy={generatingPath !== null} onSubmit={submitComposer} />
+        <Composer ref={composerRef} mode={composerMode} busy={isStreaming} onSubmit={submitComposer} />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       </div>
