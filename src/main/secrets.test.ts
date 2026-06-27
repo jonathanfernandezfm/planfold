@@ -16,7 +16,7 @@ vi.mock('electron', () => {
   }
 })
 
-import { setSecret, hasSecret, getSecret, deleteSecret } from './secrets'
+import { setSecret, hasSecret, getSecret, getSecretStatus, deleteSecret } from './secrets'
 
 const dir = join(tmpdir(), `planfold-secrets-test-${process.pid}`)
 
@@ -52,5 +52,23 @@ describe('secrets store', () => {
 
   it('getSecret returns null for an unknown id', async () => {
     expect(await getSecret('nope')).toBeNull()
+  })
+
+  it('getSecretStatus reports absent when no blob is stored', async () => {
+    expect(await getSecretStatus('anthropic')).toBe('absent')
+  })
+
+  it('getSecretStatus reports ready after a secret is set', async () => {
+    await setSecret('anthropic', 'sk-test-VALUE')
+    expect(await getSecretStatus('anthropic')).toBe('ready')
+  })
+
+  // The electron stub at the top of this file never throws from decryptString
+  // (it only strips an "enc:" prefix), so the 'corrupt' branch cannot be
+  // exercised here without a new harness. Plan 170 says to .skip rather than
+  // invent one.
+  it.skip('getSecretStatus reports corrupt when the stored blob is undecryptable', async () => {
+    await fs.writeFile(join(dir, 'secrets.json'), JSON.stringify({ anthropic: 'not-real-ciphertext' }))
+    expect(await getSecretStatus('anthropic')).toBe('corrupt')
   })
 })
