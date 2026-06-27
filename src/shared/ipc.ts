@@ -35,6 +35,8 @@ export interface PlanfoldApi {
   listFolders(): Promise<string[]>
   renameFolder(folder: string, newName: string): Promise<void>
   deleteFolder(folder: string): Promise<void>
+  revealInFolder(path: string): Promise<void>
+  exportPlan(title: string, raw: string): Promise<boolean>
   setWindowControlsTheme(theme: 'light' | 'dark'): Promise<void>
   setApiKey(id: string, value: string): Promise<void>
   hasApiKey(id: string): Promise<boolean>
@@ -62,6 +64,8 @@ export const IPC = {
   listFolders: 'vault:listFolders',
   renameFolder: 'vault:renameFolder',
   deleteFolder: 'vault:deleteFolder',
+  reveal: 'vault:reveal',
+  exportPlan: 'vault:exportPlan',
   setWindowControlsTheme: 'window:setControlsTheme',
   setApiKey: 'secrets:setApiKey',
   hasApiKey: 'secrets:hasApiKey',

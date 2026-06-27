@@ -485,6 +485,30 @@ export default function App(): JSX.Element {
     },
     [refresh]
   )
+  const onDuplicate = useCallback(
+    async (path: string): Promise<void> => {
+      const source = entries.find((e) => e.path === path)
+      const title = source?.title ?? 'Plan'
+      const rawContent = await window.planfold.readPlan(path)
+      const np = await window.planfold.savePlan(`${title} copy`, rawContent)
+      await refresh()
+      await openPlan(np)
+    },
+    [entries, refresh, openPlan]
+  )
+  const onReveal = useCallback(
+    async (path: string): Promise<void> => {
+      await window.planfold.revealInFolder(path)
+    },
+    []
+  )
+  const onExport = useCallback(
+    async (path: string, title: string): Promise<void> => {
+      const rawContent = await window.planfold.readPlan(path)
+      await window.planfold.exportPlan(title, rawContent)
+    },
+    []
+  )
 
   const startResize = (e: React.MouseEvent): void => {
     e.preventDefault()
@@ -605,6 +629,9 @@ export default function App(): JSX.Element {
             onRename={onRename}
             onDelete={onDelete}
             onSetStatus={onSetStatus}
+            onDuplicate={onDuplicate}
+            onReveal={onReveal}
+            onExport={onExport}
             onNewFolder={onNewFolder}
             onRenameFolder={onRenameFolder}
             onDeleteFolder={onDeleteFolder}

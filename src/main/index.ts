@@ -1,6 +1,7 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron'
 import { join, isAbsolute } from 'path'
 import { homedir } from 'os'
+import { promises as fs } from 'fs'
 import { IPC } from '../shared/ipc'
 import {
   listPlans,
@@ -201,6 +202,25 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.deleteFolder, async (_event, folder: string) =>
     deleteFolder(await requireVault(), folder)
   )
+  ipcMain.handle(IPC.reveal, async (_event, path: string) => {
+    assertString(path)
+    const dir = await requireVault()
+    await assertInsideVault(dir, path)
+    shell.showItemInFolder(path)
+  })
+  ipcMain.handle(IPC.exportPlan, async (_event, title: string, raw: string) => {
+    assertString(title)
+    assertString(raw)
+    await requireVault()
+    if (!mainWindow) return false
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: `${title}.md`,
+      filters: [{ name: 'Markdown', extensions: ['md'] }]
+    })
+    if (result.canceled || !result.filePath) return false
+    await fs.writeFile(result.filePath, raw, 'utf8')
+    return true
+  })
   ipcMain.handle(IPC.setApiKey, (_event, id: string, value: string) => setSecret(id, value))
   ipcMain.handle(IPC.hasApiKey, (_event, id: string) => hasSecret(id))
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))

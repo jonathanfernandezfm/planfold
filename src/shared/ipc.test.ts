@@ -39,6 +39,8 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'listFolders',
   'renameFolder',
   'deleteFolder',
+  'revealInFolder',
+  'exportPlan',
   'setWindowControlsTheme',
   'setApiKey',
   'hasApiKey',
@@ -77,6 +79,8 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('listFolders')
     expect(keys).toContain('renameFolder')
     expect(keys).toContain('deleteFolder')
+    expect(keys).toContain('reveal')
+    expect(keys).toContain('exportPlan')
     expect(keys).toContain('setWindowControlsTheme')
     expect(keys).toContain('setApiKey')
     expect(keys).toContain('hasApiKey')
@@ -100,12 +104,15 @@ describe('IPC channel contract', () => {
   })
 
   it('every PlanfoldApi invoke-method has a corresponding IPC channel key', () => {
-    // onAgentEvent uses ipcRenderer.on (push, not invoke) — it maps to agentEvent channel
+    // onAgentEvent uses ipcRenderer.on (push, not invoke) — it maps to agentEvent channel.
+    // Some API methods have a different IPC key (e.g. revealInFolder → IPC.reveal).
+    const IPC_KEY_OVERRIDE: Partial<Record<keyof PlanfoldApi, keyof typeof IPC>> = {
+      revealInFolder: 'reveal'
+    }
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     for (const method of invokeableMethods) {
-      expect(IPC, `IPC should have a key matching PlanfoldApi method "${method}"`).toHaveProperty(
-        method
-      )
+      const ipcKey = (IPC_KEY_OVERRIDE[method] ?? method) as keyof typeof IPC
+      expect(IPC, `IPC should have a key for PlanfoldApi method "${method}"`).toHaveProperty(ipcKey)
     }
   })
 
@@ -115,7 +122,7 @@ describe('IPC channel contract', () => {
   })
 
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 24 methods; 23 are invoke-based, 1 (onAgentEvent) is on-based.
+    // PlanfoldApi has 26 methods; 25 are invoke-based, 1 (onAgentEvent) is on-based.
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })
