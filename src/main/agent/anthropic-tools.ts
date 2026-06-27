@@ -36,6 +36,12 @@ export const ANTHROPIC_TOOLS = [
 const MAX_FILE_CHARS = 100_000
 const MAX_RESULTS = 200
 const IGNORE = ['**/node_modules/**', '**/.git/**']
+/** Reject files larger than this before allocating (toolRead/toolGrep). */
+const MAX_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
+/** Reject regex patterns longer than this (cheap DoS / complexity guard). */
+const MAX_PATTERN_LEN = 500
+/** Truncate each line before regex matching to bound worst-case backtracking. */
+const MAX_LINE_CHARS = 10_000
 
 /** Resolve `filePath` and confirm it is inside one of `dirs`; throw otherwise. */
 export function assertInsideDirs(dirs: string[], filePath: string): string {
@@ -49,6 +55,10 @@ export function assertInsideDirs(dirs: string[], filePath: string): string {
 
 async function toolRead(dirs: string[], input: Record<string, unknown>): Promise<string> {
   const p = assertInsideDirs(dirs, String(input.file_path ?? ''))
+  const stat = await fs.stat(p)
+  if (stat.size > MAX_FILE_BYTES) {
+    return `(file too large: ${stat.size} bytes; limit ${MAX_FILE_BYTES} bytes)`
+  }
   const text = await fs.readFile(p, 'utf8')
   return text.length > MAX_FILE_CHARS ? text.slice(0, MAX_FILE_CHARS) + '\n…[truncated]' : text
 }
@@ -63,19 +73,25 @@ async function toolGlob(dirs: string[], input: Record<string, unknown>): Promise
 }
 
 async function toolGrep(dirs: string[], input: Record<string, unknown>): Promise<string> {
+  const patternStr = String(input.pattern ?? '')
+  if (patternStr.length > MAX_PATTERN_LEN) return '(pattern too complex)'
   let re: RegExp
-  try { re = new RegExp(String(input.pattern ?? '')) } catch { return '(invalid regex)' }
+  try { re = new RegExp(patternStr) } catch { return '(invalid regex)' }
   const root = input.path ? assertInsideDirs(dirs, String(input.path)) : dirs[0]
   const files = await fg('**/*', { cwd: root, absolute: true, onlyFiles: true, ignore: IGNORE })
   const out: string[] = []
   for (const f of files) {
     try { assertInsideDirs(dirs, f) } catch { continue }
+    let stat
+    try { stat = await fs.stat(f) } catch { continue }
+    if (stat.size > MAX_FILE_BYTES) continue
     let text: string
     try { text = await fs.readFile(f, 'utf8') } catch { continue }
     const lines = text.split('\n')
     for (let i = 0; i < lines.length; i++) {
-      if (re.test(lines[i])) {
-        out.push(`${f}:${i + 1}:${lines[i]}`)
+      const line = lines[i].length > MAX_LINE_CHARS ? lines[i].slice(0, MAX_LINE_CHARS) : lines[i]
+      if (re.test(line)) {
+        out.push(`${f}:${i + 1}:${line}`)
         if (out.length >= MAX_RESULTS) return out.join('\n')
       }
     }
