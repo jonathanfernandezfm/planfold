@@ -447,16 +447,50 @@ function CustomInstructionsRow(): JSX.Element {
     <div className="border-b border-line py-6 last:border-b-0">
       <div className="text-[14.5px] font-medium text-ink">Custom instructions</div>
       <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-        Standing guidance added to every generation (create, revise, and edit). E.g. coding
-        conventions or sections to always include.
+        Standing guidance prepended to the prompt for each generation mode. E.g. house style,
+        sections to always include, or tone preferences.
       </div>
-      <textarea
-        aria-label="Custom instructions"
-        rows={4}
-        value={settings.customInstructions}
-        onChange={(e) => update({ customInstructions: e.target.value })}
-        className="mt-3 w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      />
+      <div className="mt-4 flex flex-col gap-5">
+        <div>
+          <div className="mb-1 text-[12.5px] font-medium text-ink">Create instructions</div>
+          <div className="mb-1.5 text-[11.5px] leading-[1.5] text-ink-soft">
+            Added when drafting a new plan from scratch.
+          </div>
+          <textarea
+            aria-label="Create instructions"
+            rows={3}
+            value={settings.createInstructions}
+            onChange={(e) => update({ createInstructions: e.target.value })}
+            className="w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          />
+        </div>
+        <div>
+          <div className="mb-1 text-[12.5px] font-medium text-ink">Revise instructions</div>
+          <div className="mb-1.5 text-[11.5px] leading-[1.5] text-ink-soft">
+            Added when regenerating an existing plan in full.
+          </div>
+          <textarea
+            aria-label="Revise instructions"
+            rows={3}
+            value={settings.reviseInstructions}
+            onChange={(e) => update({ reviseInstructions: e.target.value })}
+            className="w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          />
+        </div>
+        <div>
+          <div className="mb-1 text-[12.5px] font-medium text-ink">Edit instructions</div>
+          <div className="mb-1.5 text-[11.5px] leading-[1.5] text-ink-soft">
+            Added when making a targeted edit to a section or selection.
+          </div>
+          <textarea
+            aria-label="Edit instructions"
+            rows={3}
+            value={settings.editInstructions}
+            onChange={(e) => update({ editInstructions: e.target.value })}
+            className="w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          />
+        </div>
+      </div>
     </div>
   )
 }
