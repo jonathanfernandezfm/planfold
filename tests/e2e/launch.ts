@@ -3,6 +3,7 @@ import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
 import { _electron as electron } from 'playwright'
 import type { ElectronApplication, Page } from 'playwright'
+import { launchEnv } from './support/launch-env'
 
 // ESM-compatible __dirname equivalent.
 const __filename = fileURLToPath(import.meta.url)
@@ -38,7 +39,10 @@ export async function launchApp(): Promise<LaunchedApp> {
     // Point Playwright at the local Electron binary so it uses the exact
     // version the project depends on (Electron 31).
     executablePath: electronPath,
-    args: [MAIN_ENTRY]
+    args: [MAIN_ENTRY],
+    // Strip ELECTRON_RUN_AS_NODE so Electron boots as a GUI app (see
+    // support/launch-env.ts).
+    env: launchEnv()
   })
 
   const window = await app.firstWindow()

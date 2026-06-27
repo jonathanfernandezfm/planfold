@@ -17,12 +17,6 @@
  *  9. New folder affordance ("New folder" button at tree bottom) → creates folder.
  * 10. Folder context-menu "New plan in this folder" → new plan inside folder.
  * 11. Rail "New plan" button → new-plan screen ("Describe a task below…").
- *
- * Windows launch note: Playwright 1.61 + Electron 31 on Windows does not support
- * --remote-debugging-port=0. All tests in this file are statically skipped when
- * this combination is detected, so `pnpm test:e2e` exits cleanly (exit 0).
- * Tests will pass on CI runners with a compatible Playwright/Electron pair.
- * See tests/e2e/README.md for the full compatibility note.
  */
 
 import path from 'path'
@@ -34,6 +28,7 @@ import { test, expect } from '@playwright/test'
 import { prepareVault } from './support/vault'
 import type { PreparedVault } from './support/vault'
 import { waitForWorkspace } from './support/fixtures'
+import { launchEnv } from './support/launch-env'
 import {
   newPlanButton,
   allPlanRows,
@@ -50,31 +45,6 @@ const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
 
 // ---------------------------------------------------------------------------
-// Static launch-compatibility detection — same pattern as workspace.spec.ts
-// ---------------------------------------------------------------------------
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // If we can't read the version, assume incompatible on Windows
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-// Skip the entire file when the incompatibility is detected.
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
-
-// ---------------------------------------------------------------------------
 // Per-file state — one app/window shared across all tests for speed.
 // ---------------------------------------------------------------------------
 
@@ -83,13 +53,11 @@ let electronApp: ElectronApplication | null = null
 let win: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   prepared = await prepareVault()
   electronApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${prepared.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   win = await electronApp.firstWindow()
   await win.waitForLoadState('domcontentloaded')
@@ -104,7 +72,7 @@ test.afterAll(async () => {
   prepared = null
 })
 
-/** Returns the live page (always set when tests run; file-level skip guards null). */
+/** Returns the live page (always set once beforeAll has run). */
 function page(): Page {
   return win!
 }
@@ -244,10 +212,12 @@ test('Status submenu contains To do, Doing, Done options', async () => {
   await statusTrigger.hover()
   await page().waitForTimeout(300)
 
-  // The submenu should show the three status options
-  await expect(page().getByText('To do')).toBeVisible({ timeout: 3_000 })
-  await expect(page().getByText('Doing')).toBeVisible()
-  await expect(page().getByText('Done')).toBeVisible()
+  // The submenu should show the three status options. Scope to menuitem roles so
+  // we don't also match the document-pane status pill (a button labelled
+  // "Status: To do. Change status").
+  await expect(page().getByRole('menuitem', { name: 'To do' })).toBeVisible({ timeout: 3_000 })
+  await expect(page().getByRole('menuitem', { name: 'Doing' })).toBeVisible()
+  await expect(page().getByRole('menuitem', { name: 'Done' })).toBeVisible()
 
   await page().keyboard.press('Escape')
   await page().waitForTimeout(200)
@@ -296,28 +266,28 @@ test('setting status via context-menu updates the plan status indicator', async 
 // Scenario 6: Duplicate a plan
 // ---------------------------------------------------------------------------
 
-test('Duplicate creates a new "<title> copy" plan-row in the tree', async () => {
+test('Duplicate creates a new copy plan-row in the tree', async () => {
   const sourceTitle = 'Design new dashboard layout'
-  const copyTitle = `${sourceTitle} copy`
 
-  // Verify no copy exists yet
-  await expect(planRowByTitle(page(), copyTitle)).not.toBeVisible()
+  // The duplicate copies the file but keeps the source content (and therefore the
+  // same H1 title), so the new row shows the SAME visible title as the source.
+  // Only one such row exists before duplicating.
+  await expect(planRowByTitle(page(), sourceTitle)).toHaveCount(1)
 
-  // Right-click → Duplicate
+  // Right-click → Duplicate. Right-click the (single) existing row.
   const row = planRowByTitle(page(), sourceTitle)
   await expect(row).toBeVisible()
   await row.click({ button: 'right' })
 
-  const duplicateItem = page().getByText('Duplicate')
+  const duplicateItem = page().getByRole('menuitem', { name: 'Duplicate' })
   await expect(duplicateItem).toBeVisible({ timeout: 3_000 })
   await duplicateItem.click()
-  await page().waitForTimeout(600)
 
-  // The copy row should now appear
-  await expect(planRowByTitle(page(), copyTitle)).toBeVisible({ timeout: 5_000 })
+  // A second row with the same title should now appear (the duplicate).
+  await expect(planRowByTitle(page(), sourceTitle)).toHaveCount(2, { timeout: 5_000 })
 
   // Total plan count is now 7 (6 seed + 1 copy)
-  expect(await allPlanRows(page()).count()).toBe(7)
+  await expect(allPlanRows(page())).toHaveCount(7)
 })
 
 // ---------------------------------------------------------------------------
@@ -325,15 +295,20 @@ test('Duplicate creates a new "<title> copy" plan-row in the tree', async () => 
 // ---------------------------------------------------------------------------
 
 test('Rename via context-menu shows inline input; committing updates the row title', async () => {
-  // Use the copy created in scenario 6 so we don't clobber seed plans
-  const originalTitle = 'Design new dashboard layout copy'
+  // Two rows titled "Design new dashboard layout" exist after the duplicate in
+  // scenario 6 (the duplicate keeps the source's title). Rename one of them to a
+  // distinct title so it no longer clashes with the seed plan.
+  const originalTitle = 'Design new dashboard layout'
   const newTitle = 'Renamed dashboard plan'
 
-  const row = planRowByTitle(page(), originalTitle)
+  // Both rows share the title; target the last one (the duplicate) to leave the
+  // original seed plan untouched.
+  await expect(planRowByTitle(page(), originalTitle)).toHaveCount(2)
+  const row = planRowByTitle(page(), originalTitle).last()
   await expect(row).toBeVisible()
   await row.click({ button: 'right' })
 
-  const renameItem = page().getByText('Rename')
+  const renameItem = page().getByRole('menuitem', { name: 'Rename' })
   await expect(renameItem).toBeVisible({ timeout: 3_000 })
   await renameItem.click()
   await page().waitForTimeout(300)
@@ -348,9 +323,10 @@ test('Rename via context-menu shows inline input; committing updates the row tit
   await inlineInput.press('Enter')
   await page().waitForTimeout(500)
 
-  // The row should now show the new title; the old title should be gone
+  // The renamed row should now show the new title; the duplicate's old title is
+  // gone, leaving only the original seed plan with that title.
   await expect(planRowByTitle(page(), newTitle)).toBeVisible({ timeout: 5_000 })
-  await expect(planRowByTitle(page(), originalTitle)).not.toBeVisible()
+  await expect(planRowByTitle(page(), originalTitle)).toHaveCount(1)
 })
 
 // ---------------------------------------------------------------------------
@@ -365,7 +341,7 @@ test('Delete → cancel keeps the plan row', async () => {
   await expect(row).toBeVisible()
   await row.click({ button: 'right' })
 
-  const deleteItem = page().getByText('Delete')
+  const deleteItem = page().getByRole('menuitem', { name: 'Delete' })
   await expect(deleteItem).toBeVisible({ timeout: 3_000 })
   await deleteItem.click()
   await page().waitForTimeout(300)
@@ -391,7 +367,7 @@ test('Delete → confirm removes the plan row', async () => {
   await expect(row).toBeVisible()
   await row.click({ button: 'right' })
 
-  const deleteItem = page().getByText('Delete')
+  const deleteItem = page().getByRole('menuitem', { name: 'Delete' })
   await expect(deleteItem).toBeVisible({ timeout: 3_000 })
   await deleteItem.click()
   await page().waitForTimeout(300)

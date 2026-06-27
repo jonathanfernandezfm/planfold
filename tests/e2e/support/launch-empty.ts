@@ -2,9 +2,7 @@
  * launch-empty.ts — helpers for launching Planfold with no vault or an empty vault.
  *
  * Two exported factory functions mirror the foundation's fixtures.ts launch
- * mechanics (same executablePath / MAIN_ENTRY / --user-data-dir / env setup)
- * and apply the same static Windows-skip check so they behave identically on
- * all runners.
+ * mechanics (same executablePath / MAIN_ENTRY / --user-data-dir / env setup).
  *
  * ## Functions
  *
@@ -13,17 +11,9 @@
  * | `launchNoVault()`         | fresh, no planfold.json | N/A                     |
  * | `launchEmptyVault()`      | fresh, planfold.json    | empty temp dir (no .md) |
  *
- * Both return `{ app, window, cleanup }` on success, or `null` on the known
- * Windows/Playwright --remote-debugging-port=0 incompatibility (callers must
- * `test.skip()` when null is returned).
- *
- * ## Windows skip
- *
- * Same detection as workspace.spec.ts: Playwright ≤1.61 + Electron 31 on
- * Windows 32 rejects --remote-debugging-port=0.  Call
- * `isWindowsRemoteDebuggingIncompat()` at module load in your spec and call
- * `test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)` at the file level — exactly
- * as workspace.spec.ts does.
+ * Both return `{ app, window, cleanup }` on success, or `null` on a genuine
+ * launch failure (e.g. headless runner with no display); callers should
+ * `test.skip()` when null is returned.
  */
 
 import path from 'path'
@@ -33,6 +23,7 @@ import { promises as fs } from 'fs'
 import os from 'os'
 import { _electron as electron } from 'playwright'
 import type { ElectronApplication, Page } from 'playwright'
+import { launchEnv } from './launch-env'
 
 // ESM-compatible __dirname
 const __filename = fileURLToPath(import.meta.url)
@@ -43,32 +34,6 @@ const electronPath = require('electron') as string
 
 /** Absolute path to the built main-process entry point — mirrors fixtures.ts. */
 const MAIN_ENTRY = path.resolve(__dirname, '../../../out/main/index.js')
-
-// ---------------------------------------------------------------------------
-// Static Windows skip detection (identical to workspace.spec.ts)
-// ---------------------------------------------------------------------------
-
-/**
- * Returns true when Playwright ≤1.61 is running on Windows 32 — the combination
- * that rejects --remote-debugging-port=0 from Electron 31.
- * Call once at module load, then use the result to `test.skip()` at file level.
- */
-export function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // Can't read the version → assume incompatible on Windows
-  }
-  return true
-}
-
-export const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
 
 // ---------------------------------------------------------------------------
 // Cleanup helpers
@@ -103,15 +68,13 @@ async function tryLaunch(userDataDir: string): Promise<ElectronApplication | nul
     return await electron.launch({
       executablePath: electronPath,
       args: [MAIN_ENTRY, `--user-data-dir=${userDataDir}`],
-      env: {
-        ...process.env,
-        // Disable real Claude CLI agent so generation flows work offline.
-        PLANFOLD_E2E_FAKE_AGENT: '1'
-      }
+      // Strip ELECTRON_RUN_AS_NODE (see launch-env.ts) and disable the real
+      // Claude CLI agent so generation flows work offline.
+      env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
     })
   } catch {
-    // Any launch failure on Windows/PW ≤1.61 lands here — return null so
-    // callers can test.skip() gracefully.
+    // Genuine launch failure (e.g. headless runner with no display) — return
+    // null so callers can test.skip() gracefully.
     return null
   }
 }

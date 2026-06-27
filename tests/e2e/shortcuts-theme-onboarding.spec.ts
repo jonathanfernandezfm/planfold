@@ -19,12 +19,6 @@
  * dark, or `''` (empty string) when light.  Tests assert
  * `html[data-theme="dark"]` / `html:not([data-theme="dark"])` accordingly.
  *
- * ## Windows skip
- * Playwright ≤1.61 + Electron 31 on Windows rejects --remote-debugging-port=0.
- * The entire file is statically skipped via `test.skip(SKIP_WINDOWS_INCOMPAT)`
- * so `pnpm test:e2e` exits with code 0 on this platform.  Tests pass on CI
- * runners with Playwright ≥1.62 or non-Windows runners.
- *
  * ## localStorage persistence caveat
  * The `app` fixture (from the foundation) creates a fresh userData dir per test,
  * so theme localStorage changes made during a test are NOT visible after a cold
@@ -51,25 +45,14 @@ import {
   allPlanRows,
   reactRoot
 } from './support/selectors'
-import {
-  isWindowsRemoteDebuggingIncompat,
-  SKIP_REASON,
-  launchNoVault,
-  launchEmptyVault
-} from './support/launch-empty'
+import { launchNoVault, launchEmptyVault } from './support/launch-empty'
+import { launchEnv } from './support/launch-env'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const require = createRequire(import.meta.url)
 const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
-
-// ---------------------------------------------------------------------------
-// Static skip — identical detection to workspace.spec.ts
-// ---------------------------------------------------------------------------
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
 
 // ---------------------------------------------------------------------------
 // Per-suite helpers
@@ -90,13 +73,11 @@ let shortcutsApp: ElectronApplication | null = null
 let shortcutsWin: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   shortcutsVault = await prepareVault()
   shortcutsApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${shortcutsVault.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   shortcutsWin = await shortcutsApp.firstWindow()
   await shortcutsWin.waitForLoadState('domcontentloaded')
@@ -324,8 +305,8 @@ test('system/auto theme option can be selected without crashing', async () => {
 test('vault picker is shown when no vault is configured', async () => {
   const result = await launchNoVault()
   if (!result) {
-    // Static skip already fired at file level, but if tryLaunch returned null
-    // in a rare race, skip this test gracefully.
+    // Genuine launch failure (e.g. headless runner with no display) — skip
+    // this test gracefully.
     test.skip()
     return
   }

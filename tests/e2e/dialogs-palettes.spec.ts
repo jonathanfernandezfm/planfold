@@ -12,11 +12,6 @@
  * 6. Exclusive modal coordination (plan 145) — opening Quick Open then Shortcuts
  *    closes Quick Open (only one modal open at a time).
  * 7. Announcement banner — absent in offline/default state (announcement = null).
- *
- * Windows note: Playwright 1.61 + Electron 31 on Windows does not support
- * --remote-debugging-port=0. All tests are statically skipped on this combination;
- * `pnpm test:e2e` exits cleanly. Tests pass on CI runners with Playwright ≥1.62 or
- * on non-Windows runners. See tests/e2e/README.md for the full compatibility note.
  */
 
 import path from 'path'
@@ -29,37 +24,13 @@ import { prepareVault } from './support/vault'
 import type { PreparedVault } from './support/vault'
 import { waitForWorkspace } from './support/fixtures'
 import { helpButton } from './support/selectors'
+import { launchEnv } from './support/launch-env'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const require = createRequire(import.meta.url)
 const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
-
-// ---------------------------------------------------------------------------
-// Static launch-compatibility detection (same logic as workspace.spec.ts)
-// ---------------------------------------------------------------------------
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // If we can't read the version, assume incompatible on Windows
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-// Skip the entire file when the incompatibility is detected.
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
 
 // ---------------------------------------------------------------------------
 // Per-file state — one app/window shared across all tests for speed.
@@ -70,13 +41,11 @@ let electronApp: ElectronApplication | null = null
 let win: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   prepared = await prepareVault()
   electronApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${prepared.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   win = await electronApp.firstWindow()
   await win.waitForLoadState('domcontentloaded')
@@ -91,7 +60,7 @@ test.afterAll(async () => {
   prepared = null
 })
 
-/** Returns the live page; always set when tests execute (file is already skipped otherwise). */
+/** Returns the live page; always set once beforeAll has launched the app. */
 function page(): Page {
   return win!
 }

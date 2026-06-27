@@ -17,12 +17,6 @@
  *    are present.
  * 6. About section — version string "v0.0.1" is visible.
  * 7. General section — vault path is displayed and "Change…" button exists.
- *
- * Windows note: Playwright 1.61 + Electron 31 on Windows does not support
- * --remote-debugging-port=0. All tests in this file are statically skipped
- * when this combination is detected, so `pnpm test:e2e` exits cleanly.
- * Tests will pass on CI runners with a compatible Playwright/Electron pair.
- * See tests/e2e/README.md for the full compatibility note.
  */
 
 import path from 'path'
@@ -35,41 +29,13 @@ import { prepareVault } from './support/vault'
 import type { PreparedVault } from './support/vault'
 import { waitForWorkspace } from './support/fixtures'
 import { settingsButton, newPlanButton, openSettings } from './support/selectors'
+import { launchEnv } from './support/launch-env'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const require = createRequire(import.meta.url)
 const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
-
-// ---------------------------------------------------------------------------
-// Static launch-compatibility detection.
-//
-// Playwright 1.61 on Windows injects --remote-debugging-port=0 which Electron
-// 31 rejects. We detect this combination at module load time and skip all
-// tests without ever attempting a launch — keeping the suite green.
-// ---------------------------------------------------------------------------
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // If we can't read the version, assume incompatible on Windows
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-// Skip the entire file when the incompatibility is detected.
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
 
 // ---------------------------------------------------------------------------
 // Per-file state — one app/window shared across all tests for speed.
@@ -80,13 +46,11 @@ let electronApp: ElectronApplication | null = null
 let win: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   prepared = await prepareVault()
   electronApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${prepared.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   win = await electronApp.firstWindow()
   await win.waitForLoadState('domcontentloaded')
@@ -102,8 +66,7 @@ test.afterAll(async () => {
 })
 
 function page(): Page {
-  // win is always set here because SKIP_WINDOWS_INCOMPAT caused file-level skip
-  // and we never reach this code when win is null.
+  // win is always set after beforeAll succeeds.
   return win!
 }
 
@@ -161,9 +124,10 @@ for (const { label, heading } of NAV_SECTIONS) {
   test(`settings nav: clicking "${label}" shows its section heading`, async () => {
     await openSettings(page())
 
-    // Click the nav item by its visible label text (inside the nav landmark)
+    // Click the nav item by its button role (inside the nav landmark).
+    // Using getByText would also match the non-interactive section-label div.
     const nav = page().getByRole('navigation', { name: 'Settings sections' })
-    await nav.getByText(label, { exact: true }).click()
+    await nav.getByRole('button', { name: label }).click()
 
     // Section heading (h2) must appear
     await expect(page().getByRole('heading', { name: heading, level: 2 })).toBeVisible({
@@ -182,7 +146,7 @@ for (const label of STUB_SECTIONS) {
     await openSettings(page())
 
     const nav = page().getByRole('navigation', { name: 'Settings sections' })
-    await nav.getByText(label, { exact: true }).click()
+    await nav.getByRole('button', { name: label }).click()
 
     // StubSection renders an h3 with text "Coming soon"
     await expect(page().getByRole('heading', { name: 'Coming soon' })).toBeVisible({
@@ -204,7 +168,7 @@ test('appearance section: switching to dark sets data-theme="dark" on documentEl
 
   // Navigate to Appearance
   const nav = page().getByRole('navigation', { name: 'Settings sections' })
-  await nav.getByText('Appearance', { exact: true }).click()
+  await nav.getByRole('button', { name: 'Appearance' }).click()
   await expect(page().getByRole('heading', { name: 'Appearance', level: 2 })).toBeVisible()
 
   // The theme control is a SingleSelect with ariaLabel="Theme".
@@ -246,7 +210,7 @@ test('statistics section shows correct plan counts from the seed vault', async (
   await openSettings(page())
 
   const nav = page().getByRole('navigation', { name: 'Settings sections' })
-  await nav.getByText('Statistics', { exact: true }).click()
+  await nav.getByRole('button', { name: 'Statistics' }).click()
   await expect(page().getByRole('heading', { name: 'Statistics', level: 2 })).toBeVisible()
 
   // Wait for the entries to load (the section shows "Loading…" until listPlans resolves)
@@ -284,7 +248,7 @@ test('account section: profile name, email inputs and avatar color selector are 
   await openSettings(page())
 
   const nav = page().getByRole('navigation', { name: 'Settings sections' })
-  await nav.getByText('Account', { exact: true }).click()
+  await nav.getByRole('button', { name: 'Account' }).click()
   await expect(page().getByRole('heading', { name: 'Account', level: 2 })).toBeVisible()
 
   // Profile name input (aria-label="Profile name" in AccountSection)
@@ -311,7 +275,7 @@ test('about section: app version string is visible', async () => {
   await openSettings(page())
 
   const nav = page().getByRole('navigation', { name: 'Settings sections' })
-  await nav.getByText('About', { exact: true }).click()
+  await nav.getByRole('button', { name: 'About' }).click()
   await expect(page().getByRole('heading', { name: 'About', level: 2 })).toBeVisible()
 
   // AboutSection renders: <div>v{APP_VERSION}</div>
@@ -328,9 +292,10 @@ test('about section: app version string is visible', async () => {
 test('general section: vault path is shown and Change button is present', async () => {
   await openSettings(page())
 
-  // General is the default section, but click it explicitly for safety
+  // General is the default section, but click it explicitly for safety.
+  // Scope to the button role so we don't match the section-label div.
   const nav = page().getByRole('navigation', { name: 'Settings sections' })
-  await nav.getByText('General', { exact: true }).click()
+  await nav.getByRole('button', { name: 'General' }).click()
   await expect(page().getByRole('heading', { name: 'General', level: 2 })).toBeVisible()
 
   // The "Change…" button for the vault folder exists

@@ -65,24 +65,33 @@ and test files are the deliverable.
 | GitHub Actions (Windows/macOS) | No extra setup — headed runners have a display |
 | Local macOS/Windows | No extra setup |
 
-## Known compatibility note — `--remote-debugging-port=0` on Windows
+## Known gotcha — `ELECTRON_RUN_AS_NODE` and `bad option` launch failures
 
-Playwright's `_electron.launch` injects `--remote-debugging-port=0` into the
-Electron process arguments to establish its CDP connection. On some Windows
-environments (observed with Electron 31.7.7 / Playwright 1.61.1), the Electron
-binary rejects this flag with:
+If a launch fails with an error like:
 
 ```
 bad option: --remote-debugging-port=0
+electron.launch: Process failed to launch!
 ```
 
-This is a Playwright/Electron version compatibility issue on Windows.
-Both `smoke.spec.ts` and `workspace.spec.ts` detect this error and call
-`test.skip()` so the suite does not hard-fail. `pnpm exec playwright test
---list` succeeds (proves all specs compile). The harness is correct and will
-run green on CI runners where the Playwright/Electron version pair is
-compatible. Upgrading `@playwright/test` to a version that uses
-`--remote-debugging-pipe` instead will resolve it.
+the cause is the `ELECTRON_RUN_AS_NODE=1` environment variable leaking into the
+launch. Electron-based terminals (VS Code, Cursor, the Claude Code desktop app,
+etc.) export this var so that running the bundled `electron` binary behaves like
+plain Node.js. When it reaches `_electron.launch`, `electron.exe` parses its
+launch arguments through Node's CLI parser and rejects **every** Chromium switch
+— including Playwright's `--remote-debugging-port=0` — as a "bad option", so no
+window ever opens.
+
+> Note: this is NOT a Windows-only or Playwright-version issue. Earlier versions
+> of these tests misdiagnosed it as a `--remote-debugging-port=0` /
+> Playwright ≤1.61 incompatibility and statically skipped the whole suite on
+> Windows. That was wrong.
+
+**The fix** (already in place): every launch routes its environment through
+`launchEnv()` in `support/launch-env.ts`, which strips `ELECTRON_RUN_AS_NODE`
+before handing the env to `electron.launch`. The suite therefore runs correctly
+regardless of which terminal it is started from. If you add a new launch site,
+use `launchEnv(...)` for its `env` rather than spreading `process.env` directly.
 
 ---
 

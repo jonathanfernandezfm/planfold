@@ -34,6 +34,7 @@ import type { ElectronApplication, Page } from 'playwright'
 import { prepareVault } from './vault'
 import type { PreparedVault } from './vault'
 import { allPlanRows, newPlanButton, vaultPickerButton } from './selectors'
+import { launchEnv } from './launch-env'
 
 // ESM-compatible __dirname
 const __filename = fileURLToPath(import.meta.url)
@@ -60,31 +61,18 @@ interface PlanfoldFixtures {
 // ---------------------------------------------------------------------------
 
 /**
- * Thrown by the `app` fixture when Electron fails to launch — typically the
- * Windows `--remote-debugging-port=0` incompatibility with Playwright 1.61.
+ * Thrown by the `app` fixture when Electron genuinely fails to launch — e.g. a
+ * headless Linux runner with no display server (run under `xvfb-run`), or a
+ * missing/broken build.
  *
- * Specs that use the `app` / `window` fixtures can check for this error class
- * in a `beforeEach` and call `test.skip()` to surface it as a proper skip
- * rather than a failure:
- *
- * ```ts
- * test.beforeEach(async ({ window }) => {
- *   // window fixture throws E2ELaunchSkipError when the app can't launch;
- *   // Playwright catches fixture errors and surfaces them as test failures.
- *   // On Windows/Playwright 1.61, all workspace tests skip with this message.
- * })
- * ```
- *
- * On compatible runners (CI Linux, newer Playwright) the fixture succeeds and
- * the error is never thrown.
+ * On a working environment the fixture succeeds and this is never thrown.
  */
 export class E2ELaunchSkipError extends Error {
   constructor() {
     super(
-      '[E2E] Electron launch failed — known Windows/Playwright incompatibility ' +
-        '(--remote-debugging-port=0 rejected by Electron 31 with Playwright ≤1.61). ' +
-        'Tests will pass on CI runners with a compatible Playwright/Electron pair. ' +
-        'See tests/e2e/README.md for details.'
+      '[E2E] Electron failed to launch. On a headless Linux runner, run under ' +
+        'a virtual framebuffer (xvfb-run). Ensure the app is built ' +
+        '(`pnpm build`). See tests/e2e/README.md for details.'
     )
     this.name = 'E2ELaunchSkipError'
   }
@@ -96,8 +84,8 @@ export class E2ELaunchSkipError extends Error {
 
 /**
  * Attempt to launch the Electron app. Returns the app on success, or `null`
- * when the launch fails with the known Windows `--remote-debugging-port=0`
- * error. Callers should `test.skip()` when null is returned.
+ * when the launch fails (e.g. headless runner with no display). Callers throw
+ * E2ELaunchSkipError when null is returned.
  */
 async function tryLaunchApp(
   userDataDir: string
@@ -106,20 +94,13 @@ async function tryLaunchApp(
     const app = await electron.launch({
       executablePath: electronPath,
       args: [MAIN_ENTRY, `--user-data-dir=${userDataDir}`],
-      env: {
-        ...process.env,
-        // Gate the fake agent backend so generation flows work offline.
-        PLANFOLD_E2E_FAKE_AGENT: '1'
-      }
+      // Strip ELECTRON_RUN_AS_NODE (see launch-env.ts) and gate the fake agent
+      // backend so generation flows work offline.
+      env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
     })
     return app
   } catch {
-    // Catch all launch failures — this covers the known Windows/Playwright
-    // --remote-debugging-port=0 incompatibility (Electron 31 + PW ≤1.61)
-    // where the error message is "electron.launch: Process failed to launch!".
-    // Rather than pattern-matching error messages (which vary by PW version),
-    // we treat any launch failure as a skip-worthy condition. If the Electron
-    // binary is genuinely missing, `pnpm install` guards that separately.
+    // Treat any launch failure as skip-worthy (surfaced via E2ELaunchSkipError).
     return null
   }
 }
@@ -158,17 +139,13 @@ export const test = base.extend<PlanfoldFixtures>({
   },
 
   // 2. Launch the Electron app using the prepared vault's userData dir.
-  //    If the launch fails (Windows --remote-debugging-port=0 incompatibility),
-  //    throws a clearly-labelled E2ESkipError so the test fails with a
-  //    descriptive message (see SKIP_ANNOTATION). Tests can check
-  //    error.message.startsWith(SKIP_ANNOTATION) and call test.skip() in a
-  //    beforeEach, or just let it surface as a failure with a clear message.
+  //    If the launch genuinely fails (e.g. headless runner with no display),
+  //    throws a clearly-labelled E2ELaunchSkipError with remediation steps.
   app: async ({ vault }, use) => {
     const electronApp = await tryLaunchApp(vault.userDataDir)
     if (!electronApp) {
       // Throw our sentinel. Playwright surfaces the message in the failure
-      // summary, making it clear why the test didn't run. On compatible
-      // runners, all these tests will pass green.
+      // summary, making it clear why the test didn't run.
       throw new E2ELaunchSkipError()
     }
     await use(electronApp)

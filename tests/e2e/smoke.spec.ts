@@ -12,39 +12,7 @@ import { launchApp } from './launch'
  *
  * Headless note: if the test fails with a GPU / display error, see
  * tests/e2e/README.md for instructions on running with a virtual framebuffer.
- *
- * Windows note: Playwright 1.61 + Electron 31 on Windows rejects
- * --remote-debugging-port=0. All tests in this file are statically skipped
- * when this combination is detected. See tests/e2e/README.md.
  */
-
-// ---------------------------------------------------------------------------
-// Static launch-compatibility detection (same logic as workspace.spec.ts)
-// ---------------------------------------------------------------------------
-
-const require2 = (await import('module')).createRequire(import.meta.url)
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require2('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // assume incompatible on Windows if we can't read version
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
-
-// ---------------------------------------------------------------------------
 
 let electronApp: ElectronApplication | undefined
 

@@ -9,14 +9,10 @@
  *   5. Tasks block — checkbox states from seed data
  *   6. Ask AI (section scope) — hover a block, open popover, submit, run resolves
  *   7. Ask AI (selection scope) — select text, floating button, submit, run resolves
- *
- * Windows note: Playwright 1.61 + Electron 31 on Windows does not support
- * --remote-debugging-port=0. All tests in this file are statically skipped
- * when this combination is detected, so `pnpm test:e2e` exits cleanly.
- * Tests will pass on CI runners with a compatible Playwright/Electron pair.
  */
 
 import path from 'path'
+import { promises as fs } from 'fs'
 import { createRequire } from 'module'
 import { fileURLToPath } from 'url'
 import { _electron as electron } from 'playwright'
@@ -29,36 +25,13 @@ import {
   planRowByTitle,
   vaultPickerButton
 } from './support/selectors'
+import { launchEnv } from './support/launch-env'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const require = createRequire(import.meta.url)
 const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
-
-// ---------------------------------------------------------------------------
-// Static launch-compatibility detection (mirrors workspace.spec.ts pattern).
-// ---------------------------------------------------------------------------
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // Assume incompatible on Windows if version unreadable
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
 
 // ---------------------------------------------------------------------------
 // Per-file state — one app/window shared across all tests for speed.
@@ -69,13 +42,11 @@ let electronApp: ElectronApplication | null = null
 let win: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   prepared = await prepareVault()
   electronApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${prepared.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   win = await electronApp.firstWindow()
   await win.waitForLoadState('domcontentloaded')
@@ -98,6 +69,30 @@ function page(): Page {
 async function openPlan(title: string): Promise<void> {
   await planRowByTitle(page(), title).click()
   await page().waitForTimeout(400)
+}
+
+// Seed source for the richest plan; used to restore vault state after Ask AI
+// submission tests. A section/selection edit run that produces no SEARCH/REPLACE
+// markers (as the fake backend does) falls back to a full revise, which writes
+// the canned "Fake E2E Plan" over the file. Restoring the seed content keeps the
+// plan's title stable so later tests can re-open it by its original title.
+const MIGRATE_AUTH_SEED = path.resolve(
+  __dirname,
+  'fixtures/seed-vault/migrate-auth-to-context.md'
+)
+const MIGRATE_AUTH_TITLE = 'Migrate auth state to React Context'
+
+/**
+ * Rewrite the migrate-auth plan file in the live vault back to its seed content
+ * and wait for the app's vault watcher to surface the restored title in the
+ * sidebar. Tolerates the file living under either its original or fake name.
+ */
+async function restoreMigrateAuthPlan(): Promise<void> {
+  const seed = await fs.readFile(MIGRATE_AUTH_SEED, 'utf8')
+  const target = path.join(prepared!.vaultDir, 'migrate-auth-to-context.md')
+  await fs.writeFile(target, seed, 'utf8')
+  // The vault watcher refreshes the tree; wait for the original title to return.
+  await expect(planRowByTitle(page(), MIGRATE_AUTH_TITLE)).toBeVisible({ timeout: 5_000 })
 }
 
 // ---------------------------------------------------------------------------
@@ -183,8 +178,8 @@ test('WorkspaceHeader status pill changes when a new status is selected', async 
 
   // Click to open the dropdown and pick "Done"
   await statusButton.click()
-  // The dropdown is a Radix portal rendered outside the topbar
-  const doneOption = page().getByRole('option', { name: 'Done' })
+  // The dropdown is a Radix DropdownMenu portal — items have role "menuitem"
+  const doneOption = page().getByRole('menuitem', { name: 'Done' })
   await expect(doneOption).toBeVisible({ timeout: 3_000 })
   await doneOption.click()
 
@@ -193,7 +188,7 @@ test('WorkspaceHeader status pill changes when a new status is selected', async 
 
   // Restore to Doing so subsequent tests see consistent state
   await statusButton.click()
-  const doingOption = page().getByRole('option', { name: 'Doing' })
+  const doingOption = page().getByRole('menuitem', { name: 'Doing' })
   await expect(doingOption).toBeVisible({ timeout: 3_000 })
   await doingOption.click()
   await expect(statusButton).toContainText('Doing', { timeout: 3_000 })
@@ -250,13 +245,14 @@ test('typing "# " at the start of a prose block line creates a heading', async (
   const proseMirror = page().locator('.prose .editable-inline').first()
   await expect(proseMirror).toBeVisible({ timeout: 5_000 })
 
-  // Click to focus at the start of the editor
+  // Click to focus, then move to the very end of the editor. We append the
+  // heading at the END rather than the top: the first heading in a plan body is
+  // its title, so prepending an h1 would rename the plan and break the re-open
+  // by title below. Appending creates a genuine body heading via the input rule.
   await proseMirror.click()
-  // Move to the very start
-  await page().keyboard.press('Control+Home')
-  // Insert a new line at the top and move up to it
+  await page().keyboard.press('Control+End')
+  // Start a fresh empty line, then type the heading shortcut at its start.
   await page().keyboard.press('Enter')
-  await page().keyboard.press('ArrowUp')
 
   // Type the heading shortcut: "# " triggers an h1 input rule in Tiptap
   await page().keyboard.type('# ')
@@ -358,33 +354,31 @@ test('clicking the section Ask AI button opens the popover and allows submission
   await expect(askBtn).toBeVisible({ timeout: 3_000 })
   await askBtn.click()
 
-  // The AskAiPopover opens — look for the textarea (placeholder text)
-  const textarea = page().getByPlaceholder('Ask AI to change this…')
+  // The AskAiPopover opens — scope to the popover dialog
+  const popover = page().getByRole('dialog')
+  const textarea = popover.getByPlaceholder('Ask AI to change this…')
   await expect(textarea).toBeVisible({ timeout: 3_000 })
 
   // Type an instruction
   await textarea.fill('Make this section more concise')
 
-  // Submit via the Send button
-  const sendBtn = page().getByRole('button', { name: 'Send' })
+  // Submit via the Send button (scoped to the popover dialog)
+  const sendBtn = popover.getByRole('button', { name: 'Send' })
   await expect(sendBtn).toBeEnabled({ timeout: 1_000 })
   await sendBtn.click()
 
-  // Popover closes after submit
+  // Popover closes after submit — the section edit run is now in flight.
   await expect(textarea).not.toBeVisible({ timeout: 3_000 })
 
-  // The fake backend completes in ~50 ms; wait for the run to resolve
-  // (document updates to the fake plan body from FakeAgentBackend)
-  await expect(page().locator('article.doc, .streaming-plan-view')).toBeVisible({
-    timeout: 3_000
-  })
+  // The fake backend streams a canned plan; for a section EDIT it carries no
+  // SEARCH/REPLACE markers, so the edit can't apply and the app falls back to a
+  // full revise that writes the canned "Fake E2E Plan" over the file. Wait for
+  // the run to resolve by observing the plan title flip in the sidebar.
+  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 5_000 })
 
-  // After the run resolves the plan document should still be present (either
-  // updated to fake content or returned to original — both are valid outcomes
-  // since the fake backend writes a canned plan)
-  await page().waitForTimeout(500)
-  // Re-open to restore the original seed plan for subsequent tests
-  await openPlan('Migrate auth state to React Context')
+  // Restore the seed plan content so subsequent tests can re-open it by title.
+  await restoreMigrateAuthPlan()
+  await openPlan(MIGRATE_AUTH_TITLE)
 })
 
 // ---------------------------------------------------------------------------
@@ -423,23 +417,24 @@ test('submitting a selection Ask AI instruction triggers a generation run', asyn
   await expect(selectionAskBtn).toBeVisible({ timeout: 3_000 })
   await selectionAskBtn.click()
 
-  // The popover opens — fill in and submit
-  const textarea = page().getByPlaceholder('Ask AI to change this…')
+  // The popover opens — scope to the popover dialog, fill in and submit
+  const popover = page().getByRole('dialog')
+  const textarea = popover.getByPlaceholder('Ask AI to change this…')
   await expect(textarea).toBeVisible({ timeout: 3_000 })
   await textarea.fill('Rewrite this paragraph to be more concise')
 
-  const sendBtn = page().getByRole('button', { name: 'Send' })
+  const sendBtn = popover.getByRole('button', { name: 'Send' })
   await expect(sendBtn).toBeEnabled({ timeout: 1_000 })
   await sendBtn.click()
 
-  // Popover closes after submit
+  // Popover closes after submit — the selection edit run is now in flight.
   await expect(textarea).not.toBeVisible({ timeout: 3_000 })
 
-  // Fake backend completes in ~50ms; wait for resolution
-  await page().waitForTimeout(500)
+  // As with the section scope, the fake selection edit produces no SEARCH/REPLACE
+  // markers, so the app falls back to a full revise that writes "Fake E2E Plan".
+  // Observe the title flip in the sidebar to confirm the run resolved.
+  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 5_000 })
 
-  // The document (or streaming view) should still be present — the run resolved
-  await expect(page().locator('article.doc, .streaming-plan-view')).toBeVisible({
-    timeout: 3_000
-  })
+  // Restore the seed plan content so the vault is left clean.
+  await restoreMigrateAuthPlan()
 })

@@ -15,12 +15,6 @@
  *    selecting a model updates the trigger label.
  * 6. Generating indicator — during in-flight generation the active plan row
  *    shows [data-testid="generating-indicator"].
- *
- * Windows note: Playwright 1.61 + Electron 31 on Windows does not support
- * --remote-debugging-port=0. All tests in this file are statically skipped
- * when this combination is detected, so `pnpm test:e2e` exits cleanly.
- * Tests will pass on CI runners with a compatible Playwright/Electron pair.
- * See tests/e2e/README.md for the full compatibility note.
  */
 
 import path from 'path'
@@ -32,6 +26,7 @@ import { test, expect } from '@playwright/test'
 import { prepareVault } from './support/vault'
 import type { PreparedVault } from './support/vault'
 import { waitForWorkspace } from './support/fixtures'
+import { launchEnv } from './support/launch-env'
 import {
   newPlanButton,
   allPlanRows,
@@ -46,30 +41,6 @@ const electronPath = require('electron') as string
 const MAIN_ENTRY = path.resolve(__dirname, '../../out/main/index.js')
 
 // ---------------------------------------------------------------------------
-// Static launch-compatibility detection — mirrors workspace.spec.ts approach.
-// ---------------------------------------------------------------------------
-
-function isWindowsRemoteDebuggingIncompat(): boolean {
-  if (process.platform !== 'win32') return false
-  try {
-    const pwPkg = require('@playwright/test/package.json') as { version: string }
-    const [major, minor] = pwPkg.version.split('.').map(Number)
-    if (major > 1 || (major === 1 && minor > 61)) return false
-  } catch {
-    // assume incompatible on Windows when version unreadable
-  }
-  return true
-}
-
-const SKIP_WINDOWS_INCOMPAT = isWindowsRemoteDebuggingIncompat()
-const SKIP_REASON =
-  'Known incompatibility: Playwright ≤1.61 + Electron 31 on Windows rejects ' +
-  '--remote-debugging-port=0. Tests will pass on CI runners with Playwright ≥1.62 ' +
-  'or on non-Windows runners. See tests/e2e/README.md.'
-
-test.skip(SKIP_WINDOWS_INCOMPAT, SKIP_REASON)
-
-// ---------------------------------------------------------------------------
 // Per-file state — one app/window shared across all tests for speed.
 // ---------------------------------------------------------------------------
 
@@ -78,13 +49,11 @@ let electronApp: ElectronApplication | null = null
 let win: Page | null = null
 
 test.beforeAll(async () => {
-  if (SKIP_WINDOWS_INCOMPAT) return
-
   prepared = await prepareVault()
   electronApp = await electron.launch({
     executablePath: electronPath,
     args: [MAIN_ENTRY, `--user-data-dir=${prepared.userDataDir}`],
-    env: { ...process.env, PLANFOLD_E2E_FAKE_AGENT: '1' }
+    env: launchEnv({ PLANFOLD_E2E_FAKE_AGENT: '1' })
   })
   win = await electronApp.firstWindow()
   await win.waitForLoadState('domcontentloaded')
@@ -99,7 +68,7 @@ test.afterAll(async () => {
   prepared = null
 })
 
-/** Convenience: always-set after boot because the file is skipped otherwise. */
+/** Convenience: always-set after the beforeAll boot hook runs. */
 function page(): Page {
   return win!
 }
@@ -196,8 +165,10 @@ test('create mode: submitting creates a new plan row and shows RunStatusBar', as
 
 test('create mode: generated plan document shows fake plan content', async () => {
   // After the previous test the document pane should contain the fake plan.
-  // "Fake E2E Plan" is the h1 produced by the fake backend.
-  const content = page().locator('text=Fake E2E Plan')
+  // "Fake E2E Plan" is the h1 produced by the fake backend. Scope to the
+  // document heading — the bare text also matches the nav-tree row button and
+  // an inline <b>, which would trip Playwright's strict mode.
+  const content = page().getByRole('heading', { level: 1, name: 'Fake E2E Plan' })
   await expect(content).toBeVisible({ timeout: 8_000 })
 })
 
@@ -210,21 +181,29 @@ test('composer is disabled (busy) while streaming and re-enabled after', async (
   await newPlanButton(page()).click()
   await page().waitForTimeout(200)
 
-  const ta = composerTextarea(page(), 'create')
-  await ta.fill('Implement end-to-end encryption for file uploads')
+  await composerTextarea(page(), 'create').fill('Implement end-to-end encryption for file uploads')
 
   const btn = submitButton(page())
   await btn.click()
 
+  // The composer is a single textarea whose `disabled` attribute reflects the
+  // busy flag and whose placeholder flips from the create to the revise prompt
+  // once the new plan is selected. Target it mode-agnostically by either
+  // placeholder so the reference survives the create→revise transition.
+  const composerTa = page().getByPlaceholder(
+    /Describe the task to plan…|Ask AI to change this plan…/
+  )
+
   // The fake backend fires in 50ms. We poll for the textarea to become
-  // disabled (busy=true) OR for it to already be re-enabled (done).
-  // Either outcome is valid given the fast fake backend.
+  // disabled (busy=true) OR for it to already be re-enabled (done). The done
+  // signal is the document heading produced by the fake backend — scoped to
+  // the <h1> to avoid the nav-tree row / inline <b> strict-mode ambiguity.
   const wasDisabled = await expect
     .poll(
       async () => {
-        const isDisabled = await ta.isDisabled()
+        const isDisabled = await composerTa.isDisabled().catch(() => false)
         const isDone = await page()
-          .locator('text=Fake E2E Plan')
+          .getByRole('heading', { level: 1, name: 'Fake E2E Plan' })
           .isVisible()
           .catch(() => false)
         return isDisabled || isDone
@@ -236,7 +215,7 @@ test('composer is disabled (busy) while streaming and re-enabled after', async (
     .catch(() => false)
 
   // After generation: textarea must be enabled again.
-  await expect.poll(async () => ta.isEnabled(), { timeout: 10_000 }).toBe(true)
+  await expect.poll(async () => composerTa.isEnabled(), { timeout: 10_000 }).toBe(true)
 
   // The submit button must be re-enabled (or become Submit/Generate again).
   // Note: canSubmit requires non-empty text, so we just verify !busy by checking opacity.
@@ -264,8 +243,7 @@ test('cancel: Stop button is clickable during streaming', async () => {
   await newPlanButton(page()).click()
   await page().waitForTimeout(200)
 
-  const ta = composerTextarea(page(), 'create')
-  await ta.fill('Design a feature flags system with remote config')
+  await composerTextarea(page(), 'create').fill('Design a feature flags system with remote config')
 
   const btn = submitButton(page())
   await btn.click()
@@ -292,19 +270,13 @@ test('cancel: Stop button is clickable during streaming', async () => {
   // verify that the UI has returned to a stable (non-streaming) state.
 
   // Wait for the workspace to stabilise (no RunStatusBar, composer enabled).
-  const reviseTA = composerTextarea(page(), 'revise')
-  const createTA = composerTextarea(page(), 'create')
-
-  await expect
-    .poll(
-      async () => {
-        const revEnabled = await reviseTA.isEnabled().catch(() => false)
-        const createEnabled = await createTA.isEnabled().catch(() => false)
-        return revEnabled || createEnabled
-      },
-      { timeout: 8_000 }
-    )
-    .toBe(true)
+  // The composer textarea is a single element whose placeholder is either the
+  // create or revise prompt depending on whether a plan ended up selected, so
+  // match it mode-agnostically and assert it is re-enabled once streaming ends.
+  const composerTa = page().getByPlaceholder(
+    /Describe the task to plan…|Ask AI to change this plan…/
+  )
+  await expect(composerTa).toBeEnabled({ timeout: 8_000 })
 })
 
 // ---------------------------------------------------------------------------
@@ -395,8 +367,14 @@ test('model select: dropdown shows grouped providers', async () => {
 })
 
 test('model select: selecting a model updates the trigger label', async () => {
-  // Ensure dropdown is open from the previous test, or re-open it.
-  // Re-open is safer since tests may run independently.
+  // The previous test left the model dropdown open. Radix's menu is modal, so
+  // its portal overlay intercepts pointer events — dismiss it before clicking
+  // anything else, otherwise the "New plan" button is unreachable.
+  await page().keyboard.press('Escape')
+  await expect(page().getByRole('menuitem', { name: /Opus/i })).toHaveCount(0, {
+    timeout: 3_000
+  })
+
   await newPlanButton(page()).click()
   await page().waitForTimeout(200)
 
