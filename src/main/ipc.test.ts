@@ -107,6 +107,15 @@ vi.mock('./backend', () => ({
   backendFetch: vi.fn().mockRejectedValue(new Error('offline'))
 }))
 
+// Mock auth module so IPC characterization tests don't need real fetch/secrets
+vi.mock('./auth', () => ({
+  requestCode: vi.fn().mockResolvedValue({ devCode: 'TEST' }),
+  verifyCode: vi.fn().mockResolvedValue({ ok: true, email: 'user@example.com' }),
+  currentUser: vi.fn().mockResolvedValue({ email: 'user@example.com' }),
+  signOut: vi.fn().mockResolvedValue(undefined),
+  authStatus: vi.fn().mockResolvedValue({ signedIn: true, email: 'user@example.com' })
+}))
+
 // ---------------------------------------------------------------------------
 // Helper: invoke a registered handler as if from ipcRenderer
 // ---------------------------------------------------------------------------
@@ -755,5 +764,53 @@ describe('IPC.getRemoteConfig — handler', () => {
 
   it('resolves (never rejects) even with network failure', async () => {
     await expect(invoke('config:remote')).resolves.toBeDefined()
+  })
+})
+
+// ============================================================================
+// Plan 161: auth IPC channel characterization
+// ============================================================================
+
+describe('IPC channel constants (plan 161)', () => {
+  it('maps auth channels to their expected strings', () => {
+    expect(IPC.requestAuthCode).toBe('auth:request')
+    expect(IPC.verifyAuthCode).toBe('auth:verify')
+    expect(IPC.getAuthUser).toBe('auth:me')
+    expect(IPC.authLogout).toBe('auth:logout')
+    expect(IPC.authStatus).toBe('auth:status')
+  })
+})
+
+describe('IPC.requestAuthCode', () => {
+  it('is registered and returns devCode from the auth module', async () => {
+    const result = await invoke('auth:request', 'user@example.com')
+    expect(result).toEqual({ devCode: 'TEST' })
+  })
+})
+
+describe('IPC.verifyAuthCode', () => {
+  it('is registered and returns ok + email from the auth module', async () => {
+    const result = await invoke('auth:verify', 'user@example.com', '123456')
+    expect(result).toEqual({ ok: true, email: 'user@example.com' })
+  })
+})
+
+describe('IPC.getAuthUser', () => {
+  it('is registered and returns the current user from the auth module', async () => {
+    const result = await invoke('auth:me')
+    expect(result).toEqual({ email: 'user@example.com' })
+  })
+})
+
+describe('IPC.authLogout', () => {
+  it('is registered and resolves without error', async () => {
+    await expect(invoke('auth:logout')).resolves.toBeUndefined()
+  })
+})
+
+describe('IPC.authStatus', () => {
+  it('is registered and returns signedIn + email from the auth module', async () => {
+    const result = await invoke('auth:status')
+    expect(result).toEqual({ signedIn: true, email: 'user@example.com' })
   })
 })

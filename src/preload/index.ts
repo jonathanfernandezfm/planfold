@@ -37,7 +37,12 @@ const api: PlanfoldApi = {
   listOpenCodeModels: () => ipcRenderer.invoke(IPC.listOpenCodeModels),
   discoverModels: () => ipcRenderer.invoke(IPC.discoverModels),
   listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path),
-  getRemoteConfig: () => ipcRenderer.invoke(IPC.getRemoteConfig)
+  getRemoteConfig: () => ipcRenderer.invoke(IPC.getRemoteConfig),
+  requestAuthCode: (email) => ipcRenderer.invoke(IPC.requestAuthCode, email),
+  verifyAuthCode: (email, code) => ipcRenderer.invoke(IPC.verifyAuthCode, email, code),
+  getAuthUser: () => ipcRenderer.invoke(IPC.getAuthUser),
+  authLogout: () => ipcRenderer.invoke(IPC.authLogout),
+  authStatus: () => ipcRenderer.invoke(IPC.authStatus)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)

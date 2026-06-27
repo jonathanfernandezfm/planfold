@@ -70,6 +70,11 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     discoverModels: vi.fn().mockResolvedValue({ claude: [], codex: [] }),
     listBranches: vi.fn().mockResolvedValue([]),
     getRemoteConfig: vi.fn().mockResolvedValue({ flags: {}, announcement: null, minSupportedVersion: null }),
+    requestAuthCode: vi.fn().mockResolvedValue({ ok: true }),
+    verifyAuthCode: vi.fn().mockResolvedValue({ ok: false }),
+    getAuthUser: vi.fn().mockResolvedValue(null),
+    authLogout: vi.fn().mockResolvedValue(undefined),
+    authStatus: vi.fn().mockResolvedValue({ signedIn: false, email: null }),
     ...overrides
   }
   ;(window as unknown as { planfold: PlanfoldApi }).planfold = api

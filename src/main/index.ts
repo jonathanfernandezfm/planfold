@@ -29,6 +29,7 @@ import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
+import { requestCode, verifyCode, currentUser, signOut, authStatus } from './auth'
 import { createFileLogger } from './agent/log'
 import { listCommands } from './commands'
 import { discoverOpenCodeModels } from './agent/opencode-models'
@@ -265,6 +266,15 @@ export function registerIpc(): void {
       })
     )
   })
+  ipcMain.handle(IPC.requestAuthCode, (_event, email: string) =>
+    requestCode(email, configPath())
+  )
+  ipcMain.handle(IPC.verifyAuthCode, (_event, email: string, code: string) =>
+    verifyCode(email, code, configPath())
+  )
+  ipcMain.handle(IPC.getAuthUser, () => currentUser(configPath()))
+  ipcMain.handle(IPC.authLogout, () => signOut(configPath()))
+  ipcMain.handle(IPC.authStatus, () => authStatus(configPath()))
 }
 
 app.whenReady().then(() => {

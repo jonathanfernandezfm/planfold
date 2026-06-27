@@ -135,6 +135,7 @@ before trusting the "Current state" sections.
 | 156 | Honor run timeout in all backends (API + OpenCode CLI) | P2 | M | — | DONE |
 | 157 | About settings section (version, description, links) | P3 | S | — | DONE |
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
+| 161  | Backend auth client + Account sign-in (email + one-time-code; session token encrypted in main; renderer sees email/bool only) | P2 | M | 160 | DONE |
 | 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
 | 170  | API backends emit a terminal error on the agent-loop iteration cap (and surface corrupt stored keys via getSecretStatus) | P1 | S | — | DONE |
 | 171  | Bound tool execution — toolGrep pattern-length + per-file size + line-truncation guards; toolRead size-cap before allocating | P1 | S | — | DONE |
