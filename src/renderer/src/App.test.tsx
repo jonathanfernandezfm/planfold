@@ -5,6 +5,7 @@ import type { PlanfoldApi, VaultEntry } from '@shared/ipc'
 import type { AgentEventMessage } from '@shared/agent'
 import App from './App'
 import { _resetStore } from './streaming/generationStore'
+import { _resetSettingsStore, SETTINGS_KEY } from './settings/useSettings'
 
 vi.mock('./components/VaultTree', () => ({
   VaultTree({
@@ -87,6 +88,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
 beforeEach(() => {
   localStorage.clear()
   _resetStore()
+  _resetSettingsStore()
   installApi()
 })
 
@@ -106,6 +108,138 @@ describe('App', () => {
     act(() => emit({ runId: 'run-1', event: { type: 'done', ok: true } }))
     await waitFor(() =>
       expect(api.writePlan).toHaveBeenCalledWith('/v/migrate-auth.md', '# Migrate auth\n')
+    )
+  })
+
+  it('stores selected repositories in frontmatter when creating a plan', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        repositories: [{ id: 'api', path: '/repo/api', alias: 'api', branch: 'main' }]
+      })
+    )
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    const api = installApi()
+    render(<App />)
+
+    await user.click(await screen.findByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /api/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Describe the task/), {
+      target: { value: 'migrate auth' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
+
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+    const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(req.contextDirs).toEqual(['/repo/api'])
+
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: '# Migrate auth\n' } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/migrate-auth.md',
+        '---\nstatus: todo\nrepos: api@main\n---\n\n# Migrate auth\n'
+      )
+    )
+  })
+
+  it('updates repository frontmatter when revising a plan through the composer', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        repositories: [{ id: 'web', path: '/repo/web', alias: 'web', branch: 'staging' }]
+      })
+    )
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    const api = installApi()
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /web/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak the body' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
+    const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
+    expect(req.contextDirs).toEqual(['/repo/web'])
+
+    const editBlock = ['<<<<<<< SEARCH', 'body A', '=======', 'body B', '>>>>>>> REPLACE'].join(
+      '\n'
+    )
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\nrepos: web@staging\n---\n\n# Plan A\n\nbody B\n'
+      )
+    )
+  })
+
+  it('does not reuse stale repo metadata after a failed revise is retried with repos cleared', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        repositories: [{ id: 'api', path: '/repo/api', alias: 'api', branch: 'main' }]
+      })
+    )
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    const api = installApi({
+      startGeneration: vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('run-1')
+    })
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /api/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'first try' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled())
+
+    await user.click(screen.getByRole('button', { name: 'Remove api' }))
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'retry without repo' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(2))
+
+    const editBlock = [
+      '<<<<<<< SEARCH',
+      'body A',
+      '=======',
+      'body retry',
+      '>>>>>>> REPLACE'
+    ].join('\n')
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# Plan A\n\nbody retry'
+      )
+    )
+    expect((api.writePlan as ReturnType<typeof vi.fn>).mock.calls[0][1]).not.toContain(
+      'repos: api@main'
     )
   })
 
@@ -138,13 +272,9 @@ describe('App', () => {
     const req = (api.startGeneration as ReturnType<typeof vi.fn>).mock.calls[0][0]
     expect(req).toMatchObject({ mode: 'edit', task: 'tweak the body', editScope: 'document' })
 
-    const editBlock = [
-      '<<<<<<< SEARCH',
-      'body A',
-      '=======',
-      'body B',
-      '>>>>>>> REPLACE'
-    ].join('\n')
+    const editBlock = ['<<<<<<< SEARCH', 'body A', '=======', 'body B', '>>>>>>> REPLACE'].join(
+      '\n'
+    )
     await act(async () => {
       emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
@@ -205,7 +335,9 @@ describe('App', () => {
     })
     expect(api.cancelGeneration).not.toHaveBeenCalled()
     // drive the generation to completion after navigating away
-    const editBlock = ['<<<<<<< SEARCH', 'body A', '=======', 'body C', '>>>>>>> REPLACE'].join('\n')
+    const editBlock = ['<<<<<<< SEARCH', 'body A', '=======', 'body C', '>>>>>>> REPLACE'].join(
+      '\n'
+    )
     await act(async () => {
       emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
@@ -257,9 +389,13 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(api.startGeneration).toHaveBeenCalled())
     // drive the generation to done — this triggers writePlan(A, ...) which is now pending
-    const editBlock = ['<<<<<<< SEARCH', '# Plan A', '=======', '# A output', '>>>>>>> REPLACE'].join(
-      '\n'
-    )
+    const editBlock = [
+      '<<<<<<< SEARCH',
+      '# Plan A',
+      '=======',
+      '# A output',
+      '>>>>>>> REPLACE'
+    ].join('\n')
     await act(async () => {
       emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
       emit({ runId: 'run-1', event: { type: 'done', ok: true } })
