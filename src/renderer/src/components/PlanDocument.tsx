@@ -21,6 +21,8 @@ import { RefBlock } from './blocks/RefBlock'
 import { CodeBlock } from './blocks/CodeBlock'
 import { CriteriaBlock } from './blocks/CriteriaBlock'
 import { QuestionsBlock } from './blocks/QuestionsBlock'
+import { DecisionLogBlock } from './blocks/DecisionLogBlock'
+import { TimelineBlock } from './blocks/TimelineBlock'
 import { MatrixBlock } from './blocks/MatrixBlock'
 import { SelectionAsk } from './SelectionAsk'
 import { BlockShell } from './BlockShell'
@@ -131,6 +133,10 @@ export function PlanDocument({
                 return <CriteriaBlock items={block.items} onToggle={criteriaCallbacks[i]} />
               case 'questions':
                 return <QuestionsBlock items={block.items} onToggle={questionCallbacks[i]} />
+              case 'decisions':
+                return <DecisionLogBlock items={block.items} />
+              case 'timeline':
+                return <TimelineBlock items={block.items} />
               case 'matrix':
                 return (
                   <MatrixBlock

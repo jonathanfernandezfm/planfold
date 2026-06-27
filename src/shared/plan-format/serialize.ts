@@ -60,6 +60,24 @@ export function serializeBlock(block: Block): string {
         ),
         ':::'
       ].join('\n')
+    case 'decisions':
+      return [
+        ':::decisions',
+        ...block.items.map(
+          (d) =>
+            `- decision(id=${d.id}${d.status !== 'proposed' ? `, ${d.status}` : ''}) ${d.title}`
+        ),
+        ':::'
+      ].join('\n')
+    case 'timeline':
+      return [
+        ':::timeline',
+        ...block.items.map(
+          (p) =>
+            `- phase() ${p.done ? 'done ' : ''}${p.label}${p.date ? ` @ ${p.date}` : ''}`
+        ),
+        ':::'
+      ].join('\n')
     case 'matrix': {
       const head = block.question ? `:::matrix{q="${block.question}"}` : ':::matrix'
       const crit = block.criteria.length ? [`criteria: ${block.criteria.join(', ')}`] : []

@@ -1,6 +1,8 @@
 import type {
   Block,
   CriteriaItem,
+  DecisionItem,
+  DecisionStatus,
   ForkOption,
   MatrixOption,
   PlanDoc,
@@ -8,7 +10,8 @@ import type {
   QuestionItem,
   RefItem,
   TaskItem,
-  TaskStatus
+  TaskStatus,
+  TimelinePhase
 } from './types'
 
 function parseFrontmatter(raw: string): { data: Record<string, unknown>; content: string } {
@@ -35,12 +38,16 @@ const REF_OPEN = /^:::ref(?:\{([^}]*)\})?\s*$/
 const CODE_OPEN = /^:::code(?:\{([^}]*)\})?\s*$/
 const CRITERIA_OPEN = /^:::criteria(?:\{([^}]*)\})?\s*$/
 const QUESTIONS_OPEN = /^:::questions(?:\{([^}]*)\})?\s*$/
+const DECISIONS_OPEN = /^:::decisions(?:\{([^}]*)\})?\s*$/
+const TIMELINE_OPEN = /^:::timeline(?:\{([^}]*)\})?\s*$/
 const MATRIX_OPEN = /^:::matrix(?:\{([^}]*)\})?\s*$/
 const FENCE_CLOSE = /^:::\s*$/
 const TASK_LINE = /^- \[( |x|\/)\]\s+(.*)$/
 const CRITERIA_LINE = /^- \[([ x])\]\s+(.*)$/
 const OPTION_LINE = /^- option\(([^)]*)\)\s*(.*)$/
 const QUESTION_LINE = /^- question\(([^)]*)\)\s*(.*)$/
+const DECISION_LINE = /^- decision\(([^)]*)\)\s*(.*)$/
+const TIMELINE_LINE = /^- phase\(([^)]*)\)\s+(done\s+)?(.*?)(?:\s+@\s+(\S+))?$/
 const MATRIX_OPTION_LINE = /^- option\(([^)]*)\)\s+(.*?)\s*\|\s*(.+)$/
 const MATRIX_CRITERIA_LINE = /^criteria:\s*(.+)$/
 const WINNER_LINE = /^winner:\s*(\S+)$/
@@ -79,6 +86,18 @@ function parseQuestion(inner: string, text: string): QuestionItem {
   return { id, text: text.trim(), resolved }
 }
 
+const DECISION_STATUSES: ReadonlySet<string> = new Set(['proposed', 'accepted', 'rejected'])
+
+function parseDecision(inner: string, text: string): DecisionItem {
+  let id = ''
+  let status: DecisionStatus = 'proposed'
+  for (const part of inner.split(',').map((x) => x.trim())) {
+    if (part.startsWith('id=')) id = part.slice(3).trim()
+    else if (DECISION_STATUSES.has(part)) status = part as DecisionStatus
+  }
+  return { id, title: text.trim(), status }
+}
+
 function taskStatus(marker: string): TaskStatus {
   if (marker === 'x') return 'done'
   if (marker === '/') return 'doing'
@@ -105,6 +124,8 @@ export function parseBlocks(body: string): Block[] {
     const code = CODE_OPEN.exec(line)
     const criteria = CRITERIA_OPEN.exec(line)
     const questions = QUESTIONS_OPEN.exec(line)
+    const decisions = DECISIONS_OPEN.exec(line)
+    const timeline = TIMELINE_OPEN.exec(line)
     const matrix = MATRIX_OPEN.exec(line)
 
     if (fork) {
@@ -188,6 +209,28 @@ export function parseBlocks(body: string): Block[] {
         if (q) items.push(parseQuestion(q[1], q[2]))
       }
       blocks.push({ kind: 'questions', items })
+    } else if (decisions) {
+      flushProse()
+      const items: DecisionItem[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const d = DECISION_LINE.exec(lines[i])
+        if (d) items.push(parseDecision(d[1], d[2]))
+      }
+      blocks.push({ kind: 'decisions', items })
+    } else if (timeline) {
+      flushProse()
+      const items: TimelinePhase[] = []
+      i++
+      for (; i < lines.length && !FENCE_CLOSE.test(lines[i]); i++) {
+        const p = TIMELINE_LINE.exec(lines[i])
+        if (p) {
+          const phase: TimelinePhase = { label: p[3].trim(), done: Boolean(p[2]) }
+          if (p[4]) phase.date = p[4].trim()
+          items.push(phase)
+        }
+      }
+      blocks.push({ kind: 'timeline', items })
     } else if (matrix) {
       flushProse()
       const attrs = parseAttrs(matrix[1])

@@ -113,6 +113,7 @@ before trusting the "Current state" sections.
 | 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — PR #58 |
 | 130  | OpenCode CLI backend (`opencode-cli` AgentBackend) — spawns `opencode run --format json`, maps NDJSON → `AgentEvent` via `map-opencode.ts`, registers `OpenCodeCliBackend` alongside the other four backends; adds `opencode` provider to renderer | P2 | M | 080 (shipped) | IN PROGRESS |
 | 131  | Nav-tree plan-row file actions (Duplicate / Copy path / Reveal in file manager / Export…) | P2 | M | — | DONE |
+| 133  | Decision-log + timeline plan-format blocks (read-only v1)                                                                                                                                                           | P3       | M           | —               | DONE                                                                                                     |
 | 134  | Local profile / Account settings section (local-only, seeds future sync) | P3 | M | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
@@ -553,6 +554,20 @@ thread.
 - **Supersedes the prior rejection** of "more block types" (see Findings below):
   that note was about the *existing* three blocks already being rendered, not a
   verdict against *new* ones. 071 pursues new ones.
+
+### Direction batch 133 — decision-log + timeline blocks (read-only v1)
+
+- **133 is independent** (P3, M, LOW risk). Follows the **identical 071 pipeline**
+  (type → parse → serialize → component → `PlanDocument` switch) to add two more
+  plan-format block kinds: `decisions` (a `DecisionItem` log with id + status
+  `proposed`/`accepted`/`rejected`) and `timeline` (a `TimelinePhase` list with
+  label, optional `date`, and a `done` flag). **v1 is intentionally static /
+  read-only** — no interactive toggling, no write-back mutation, and the agent
+  contract (`plan-contract.md`) is **not** updated (a follow-up owns agent adoption
+  + interactive editing). The timeline grammar emits `done` as a post-paren token
+  (regex group2) rather than inside `phase(done)` so `parse → serialize → parse` is
+  a clean fixed point; the round-trip test locks it. No `global.css`/token/IPC
+  changes — pure Tailwind-in-JSX on existing tokens.
 
 ### Multi-backend / Anthropic-API build batch 080–083 (from the 2026-06-26 `/improve plan` run on the 051 spike)
 
