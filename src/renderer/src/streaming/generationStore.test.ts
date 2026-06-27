@@ -159,9 +159,7 @@ describe('generationStore', () => {
       new Promise<string>((resolve) => { resolveStart = resolve })
     )
 
-    let startPromise!: Promise<string>
-    // Start the run (does NOT await yet)
-    startPromise = generationStore.startRun('/v/a.md', { task: 'plan A' })
+    const startPromise: Promise<string> = generationStore.startRun('/v/a.md', { task: 'plan A' })
 
     // Event arrives before startGeneration resolves (fast backend path)
     emit({ runId: 'run-1', event: { type: 'text', text: 'fast!' } })
