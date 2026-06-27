@@ -58,8 +58,8 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'General',
     items: [
-      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> },
-      { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> }
+      { id: 'general', label: 'General', icon: <Settings width={16} height={16} aria-hidden /> },
+      { id: 'account', label: 'Account', icon: <User width={16} height={16} aria-hidden /> }
     ]
   },
   {
