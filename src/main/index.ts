@@ -25,6 +25,7 @@ import { CodexApiBackend, discoverCodexModels } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
 import { OpenCodeCliBackend } from './agent/opencode-cli-backend'
 import { registerBackend, getBackend, listBackends, DEFAULT_BACKEND_ID } from './agent/registry'
+import { FakeAgentBackend, FAKE_BACKEND_ID } from './agent/fake-backend'
 import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
@@ -91,6 +92,12 @@ export function registerIpc(): void {
   registerBackend(new CodexCliBackend({ log: createFileLogger(app.getPath('logs')) }))
   registerBackend(new OpenCodeCliBackend({ log: createFileLogger(app.getPath('logs')) }))
 
+  // E2E test gate: register the offline fake backend and make it the default
+  // so generation flows work without any CLI or network. No-op in production.
+  if (process.env['PLANFOLD_E2E_FAKE_AGENT']) {
+    registerBackend(new FakeAgentBackend())
+  }
+
   ipcMain.handle(IPC.getVault, () => readVaultDir(configPath()))
 
   ipcMain.handle(IPC.pickVault, async () => {
@@ -144,7 +151,13 @@ export function registerIpc(): void {
       assertString(d)
       if (!isAbsolute(d)) throw new Error('contextDirs must be absolute')
     }
-    const backend = getBackend(req.backendId ?? DEFAULT_BACKEND_ID)
+    // When the E2E fake-agent env var is set, always route through the fake backend
+    // regardless of what backendId the renderer requested — so generation flows
+    // complete offline without any CLI or network calls.
+    const resolvedBackendId = process.env['PLANFOLD_E2E_FAKE_AGENT']
+      ? FAKE_BACKEND_ID
+      : (req.backendId ?? DEFAULT_BACKEND_ID)
+    const backend = getBackend(resolvedBackendId)
     const runId = `run-${++runCounter}`
     const extractor = createPlanExtractor()
     const handle = backend.start(req, (event) => {
