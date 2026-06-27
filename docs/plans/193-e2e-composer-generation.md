@@ -1,7 +1,7 @@
 # Plan 193 — E2E Tests: Composer & Generation (fake backend)
 
 **Planned at:** `a68dc93`
-**Status:** DONE — PR #<assigned on push>
+**Status:** DONE — PR #111
 
 ## Goal
 
