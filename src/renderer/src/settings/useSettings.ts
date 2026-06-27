@@ -8,6 +8,8 @@ export interface Profile {
   name: string
   email: string
   color: string
+  /** Base64 data URL of the uploaded avatar image (e.g. `data:image/png;base64,…`). */
+  avatar?: string
 }
 
 export interface BackendRunConfig {
@@ -112,7 +114,8 @@ function mergeSettings(stored: Partial<Settings> & { customInstructions?: string
     profile: {
       name: stored.profile?.name ?? '',
       email: stored.profile?.email ?? '',
-      color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color
+      color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color,
+      ...(stored.profile?.avatar != null ? { avatar: stored.profile.avatar } : {})
     },
     backendConfig: stored.backendConfig ?? {},
     repositories: Array.isArray(stored.repositories) ? stored.repositories : []

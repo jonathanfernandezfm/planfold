@@ -89,6 +89,7 @@ export interface PlanfoldApi {
   authStatus(): Promise<{ signedIn: boolean; email: string | null }>
   getChangelog(): Promise<ChangelogEntry[]>
   submitFeedback(input: FeedbackInput): Promise<FeedbackResult>
+  pickAvatar(): Promise<string | null>
 }
 
 export const IPC = {
@@ -129,7 +130,8 @@ export const IPC = {
   authLogout: 'auth:logout',
   authStatus: 'auth:status',
   changelog: 'changelog:list',
-  feedbackSubmit: 'feedback:submit'
+  feedbackSubmit: 'feedback:submit',
+  pickAvatar: 'profile:pickAvatar'
 } as const
 
 declare global {

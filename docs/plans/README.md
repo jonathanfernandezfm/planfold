@@ -154,6 +154,7 @@ before trusting the "Current state" sections.
 | 186  | Watch the vault directory and auto-refresh on external file changes | P2 | M | — | DONE — PR (this branch) |
 | 187  | Prisma + SQLite persistence for the backend Store | P2 | M | — | DONE — PR (this branch) |
 | 188  | Pluggable auth provider abstraction (built-in + Clerk email-code) | P2 | M | 187 | DONE — PR (this branch) |
+| 189  | Upload a custom avatar image | P3 | M | — | DONE — PR (this branch) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

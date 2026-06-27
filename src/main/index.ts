@@ -39,6 +39,7 @@ import { loadRemoteConfig } from './remote-config'
 import { fetchChangelog } from './changelog'
 import { submitFeedback } from './feedback'
 import type { FeedbackInput } from '../shared/ipc'
+import { validateAvatar, extToMime } from './avatar'
 
 let mainWindow: BrowserWindow | null = null
 let vaultWatcher: (() => void) | null = null
@@ -200,6 +201,24 @@ export function registerIpc(): void {
     if (!mainWindow) return null
     const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.pickAvatar, async () => {
+    if (!mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const filePath = result.filePaths[0]
+    const dotIdx = filePath.lastIndexOf('.')
+    const ext = dotIdx >= 0 ? filePath.slice(dotIdx).toLowerCase() : ''
+    const stat = await fs.stat(filePath)
+    const validation = validateAvatar({ size: stat.size, ext })
+    if (!validation.ok) return null
+    const data = await fs.readFile(filePath)
+    const mime = extToMime(ext)
+    return `data:${mime};base64,${data.toString('base64')}`
   })
 
   ipcMain.handle(IPC.createPlan, async (_event, title: string, folder?: string) =>

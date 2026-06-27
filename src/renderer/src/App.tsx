@@ -834,6 +834,7 @@ export default function App(): JSX.Element {
               name={settings.profile.name}
               color={settings.profile.color}
               sizeClass="h-[30px] w-[30px] text-[11px]"
+              image={settings.profile.avatar}
             />
           </Button>
         </div>

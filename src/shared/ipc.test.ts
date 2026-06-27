@@ -58,7 +58,8 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'authLogout',
   'authStatus',
   'getChangelog',
-  'submitFeedback'
+  'submitFeedback',
+  'pickAvatar'
 ]
 
 // ---------------------------------------------------------------------------
@@ -113,6 +114,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('authStatus')
     expect(keys).toContain('changelog')
     expect(keys).toContain('feedbackSubmit')
+    expect(keys).toContain('pickAvatar')
   })
 
   it('every IPC channel string is non-empty and includes a colon namespace', () => {
@@ -165,7 +167,7 @@ describe('IPC channel contract', () => {
 
   it('IPC channel namespaces follow the established naming patterns', () => {
     const channels = Object.values(IPC)
-    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:', 'feedback:']
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:', 'feedback:', 'profile:']
     for (const channel of channels) {
       const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
       expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)
