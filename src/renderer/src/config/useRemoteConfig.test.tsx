@@ -1,14 +1,13 @@
 /**
- * Tests for useRemoteConfig hook + AnnouncementBanner component.
+ * Tests for useRemoteConfig hook.
  *
  * Environment: jsdom (matched by *.tsx glob in vitest.config.ts).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import type { RemoteConfig } from '@shared/ipc'
 import { useRemoteConfig } from './useRemoteConfig'
-import { AnnouncementBanner } from './AnnouncementBanner'
 
 // ---------------------------------------------------------------------------
 // Mock window.planfold
@@ -88,45 +87,5 @@ describe('useRemoteConfig', () => {
     expect(screen.getByTestId('loading').textContent).toBe('false')
     expect(screen.getByTestId('announcement-id').textContent).toBe('none')
     expect(screen.getByTestId('flags').textContent).toBe('{}')
-  })
-})
-
-// ============================================================================
-// AnnouncementBanner
-// ============================================================================
-
-describe('AnnouncementBanner', () => {
-  const infoAnnouncement = { id: 'ann-info', title: 'Info title', body: 'Info body', level: 'info' as const }
-  const warnAnnouncement = { id: 'ann-warn', title: 'Warn title', body: 'Warn body', level: 'warn' as const }
-
-  it('renders the title and body for an info announcement', () => {
-    render(<AnnouncementBanner announcement={infoAnnouncement} />)
-    expect(screen.getByText('Info title')).toBeInTheDocument()
-    expect(screen.getByText('Info body')).toBeInTheDocument()
-  })
-
-  it('renders the title and body for a warn announcement', () => {
-    render(<AnnouncementBanner announcement={warnAnnouncement} />)
-    expect(screen.getByText('Warn title')).toBeInTheDocument()
-    expect(screen.getByText('Warn body')).toBeInTheDocument()
-  })
-
-  it('hides the banner after the dismiss button is clicked', () => {
-    render(<AnnouncementBanner announcement={infoAnnouncement} />)
-    const dismissBtn = screen.getByRole('button', { name: /dismiss/i })
-    fireEvent.click(dismissBtn)
-    expect(screen.queryByText('Info title')).not.toBeInTheDocument()
-  })
-
-  it('persists dismissal to localStorage', () => {
-    render(<AnnouncementBanner announcement={infoAnnouncement} />)
-    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }))
-    expect(localStorage.getItem('planfold.dismissed-announcement.ann-info')).toBe('1')
-  })
-
-  it('does not render when the announcement was previously dismissed', () => {
-    localStorage.setItem('planfold.dismissed-announcement.ann-info', '1')
-    render(<AnnouncementBanner announcement={infoAnnouncement} />)
-    expect(screen.queryByText('Info title')).not.toBeInTheDocument()
   })
 })

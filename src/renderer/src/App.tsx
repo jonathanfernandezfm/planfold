@@ -45,7 +45,7 @@ import { FeedbackDialog } from './components/FeedbackDialog'
 import { QuickOpen } from './components/QuickOpen'
 import { cn } from './ui/lib/cn'
 import { useRemoteConfig } from './config/useRemoteConfig'
-import { AnnouncementBanner } from './config/AnnouncementBanner'
+import { NotificationsButton } from './config/NotificationsButton'
 
 function deriveTitle(task: string): string {
   const first = task.split('\n')[0].trim()
@@ -812,6 +812,7 @@ export default function App(): JSX.Element {
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
+          <NotificationsButton announcement={announcement} />
           <Button
             type="button"
             variant="ghost"
@@ -838,7 +839,6 @@ export default function App(): JSX.Element {
         <span className="pointer-events-none absolute bottom-0 left-[3px] top-0 w-px bg-line transition-colors duration-100 group-hover:bg-accent" />
       </div>
       <main className="flex min-w-0 flex-1 flex-col">
-        {announcement && <AnnouncementBanner announcement={announcement} />}
         {selectedEntry ? (
           <WorkspaceHeader entry={selectedEntry} raw={raw} onSetStatus={onSetStatus} />
         ) : (
