@@ -59,6 +59,7 @@ export interface PlanfoldApi {
   startGeneration(req: GenerateRequest): Promise<string>
   cancelGeneration(runId: string): Promise<void>
   onAgentEvent(callback: (message: AgentEventMessage) => void): () => void
+  onVaultChanged(callback: () => void): () => void
   savePlan(title: string, raw: string): Promise<string>
   pickDirectory(): Promise<string | null>
   createPlan(title: string, folder?: string): Promise<string>
@@ -88,6 +89,7 @@ export interface PlanfoldApi {
   authStatus(): Promise<{ signedIn: boolean; email: string | null }>
   getChangelog(): Promise<ChangelogEntry[]>
   submitFeedback(input: FeedbackInput): Promise<FeedbackResult>
+  pickAvatar(): Promise<string | null>
 }
 
 export const IPC = {
@@ -99,6 +101,7 @@ export const IPC = {
   startGeneration: 'agent:start',
   cancelGeneration: 'agent:cancel',
   agentEvent: 'agent:event',
+  vaultChanged: 'vault:changed',
   savePlan: 'vault:savePlan',
   pickDirectory: 'dialog:pickDirectory',
   createPlan: 'vault:createPlan',
@@ -127,7 +130,8 @@ export const IPC = {
   authLogout: 'auth:logout',
   authStatus: 'auth:status',
   changelog: 'changelog:list',
-  feedbackSubmit: 'feedback:submit'
+  feedbackSubmit: 'feedback:submit',
+  pickAvatar: 'profile:pickAvatar'
 } as const
 
 declare global {

@@ -29,6 +29,7 @@ import { FakeAgentBackend, FAKE_BACKEND_ID } from './agent/fake-backend'
 import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
+import { watchVault } from './vault-watcher'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { requestCode, verifyCode, currentUser, signOut, authStatus } from './auth'
 import { createFileLogger } from './agent/log'
@@ -39,8 +40,10 @@ import { loadRemoteConfig } from './remote-config'
 import { fetchChangelog } from './changelog'
 import { submitFeedback } from './feedback'
 import type { FeedbackInput } from '../shared/ipc'
+import { validateAvatar, extToMime } from './avatar'
 
 let mainWindow: BrowserWindow | null = null
+let vaultWatcher: (() => void) | null = null
 
 export const runs = new Map<string, AgentHandle>()
 export let runCounter = 0
@@ -49,6 +52,26 @@ export let runCounter = 0
 export function drainRuns(registry: Map<string, AgentHandle> = runs): void {
   for (const handle of registry.values()) handle.cancel()
   registry.clear()
+}
+
+/**
+ * (Re-)start the vault filesystem watcher.
+ * Disposes any existing watcher, then reads the current vault dir and — if
+ * one is configured — calls watchVault to receive change notifications and
+ * forward them to the renderer as IPC.vaultChanged events.
+ */
+async function startVaultWatch(): Promise<void> {
+  if (vaultWatcher) {
+    vaultWatcher()
+    vaultWatcher = null
+  }
+  const dir = await readVaultDir(configPath())
+  if (!dir) return
+  vaultWatcher = watchVault(dir, () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC.vaultChanged)
+    }
+  })
 }
 
 function configPath(): string {
@@ -108,6 +131,7 @@ export function registerIpc(): void {
     if (result.canceled || result.filePaths.length === 0) return null
     const dir = result.filePaths[0]
     await writeVaultDir(configPath(), dir)
+    await startVaultWatch()
     return dir
   })
 
@@ -190,6 +214,24 @@ export function registerIpc(): void {
     if (!mainWindow) return null
     const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] })
     return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.pickAvatar, async () => {
+    if (!mainWindow) return null
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] }]
+    })
+    if (result.canceled || result.filePaths.length === 0) return null
+    const filePath = result.filePaths[0]
+    const dotIdx = filePath.lastIndexOf('.')
+    const ext = dotIdx >= 0 ? filePath.slice(dotIdx).toLowerCase() : ''
+    const stat = await fs.stat(filePath)
+    const validation = validateAvatar({ size: stat.size, ext })
+    if (!validation.ok) return null
+    const data = await fs.readFile(filePath)
+    const mime = extToMime(ext)
+    return `data:${mime};base64,${data.toString('base64')}`
   })
 
   ipcMain.handle(IPC.createPlan, async (_event, title: string, folder?: string) =>
@@ -301,11 +343,16 @@ export function registerIpc(): void {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   registerIpc()
   createWindow()
+  await startVaultWatch()
   app.on('before-quit', () => {
     drainRuns()
+    if (vaultWatcher) {
+      vaultWatcher()
+      vaultWatcher = null
+    }
   })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -314,5 +361,9 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   drainRuns()
+  if (vaultWatcher) {
+    vaultWatcher()
+    vaultWatcher = null
+  }
   if (process.platform !== 'darwin') app.quit()
 })

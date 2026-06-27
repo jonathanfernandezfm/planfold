@@ -40,4 +40,31 @@ describe('Avatar', () => {
     const circle = container.firstElementChild as HTMLElement
     expect(circle.style.backgroundColor).toBe('rgb(76, 160, 106)')
   })
+
+  it('renders an <img> with the given src when image prop is provided', () => {
+    const dataUrl = 'data:image/png;base64,abc123'
+    const { container } = render(<Avatar name="Ada Lovelace" color="#5b53e0" image={dataUrl} />)
+    const img = container.querySelector('img')
+    expect(img).toBeInTheDocument()
+    expect(img?.getAttribute('src')).toBe(dataUrl)
+  })
+
+  it('does not render initials when image prop is provided', () => {
+    const dataUrl = 'data:image/png;base64,abc123'
+    render(<Avatar name="Ada Lovelace" color="#5b53e0" image={dataUrl} />)
+    expect(screen.queryByText('AL')).not.toBeInTheDocument()
+  })
+
+  it('does not render the user icon when image prop is provided', () => {
+    const dataUrl = 'data:image/png;base64,abc123'
+    const { container } = render(<Avatar name="" color="#5b53e0" image={dataUrl} />)
+    expect(container.querySelector('svg')).not.toBeInTheDocument()
+    expect(container.querySelector('img')).toBeInTheDocument()
+  })
+
+  it('falls back to initials when image prop is absent', () => {
+    render(<Avatar name="Grace Hopper" color="#5b53e0" />)
+    expect(screen.getByText('GH')).toBeInTheDocument()
+    expect(document.querySelector('img')).not.toBeInTheDocument()
+  })
 })

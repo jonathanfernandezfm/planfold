@@ -1285,6 +1285,23 @@ function AccountSection(): JSX.Element {
   const setField = (field: 'name' | 'email' | 'color', value: string): void =>
     update({ profile: { ...profile, [field]: value } })
 
+  const [avatarBusy, setAvatarBusy] = useState(false)
+
+  const handleUploadPhoto = async (): Promise<void> => {
+    setAvatarBusy(true)
+    try {
+      const url = await window.planfold.pickAvatar()
+      if (url) update({ profile: { ...profile, avatar: url } })
+    } finally {
+      setAvatarBusy(false)
+    }
+  }
+
+  const handleRemovePhoto = (): void => {
+    const { avatar: _avatar, ...rest } = profile
+    update({ profile: rest })
+  }
+
   return (
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Account</h2>
@@ -1302,14 +1319,24 @@ function AccountSection(): JSX.Element {
         />
       </div>
 
-      {/* Local profile — additive, unchanged from plan 134 */}
+      {/* Local profile — avatar row (plan 189) */}
       <div className="flex items-center gap-5 border-b border-line py-6 last:border-b-0">
-        <Avatar name={profile.name} color={profile.color} sizeClass="h-12 w-12 text-[15px]" />
+        <Avatar name={profile.name} color={profile.color} sizeClass="h-12 w-12 text-[15px]" image={profile.avatar} />
         <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-medium text-ink">Avatar</div>
           <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-            Initials are derived from your name. Pick a color below.
+            Upload a photo or pick a color below.
           </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={handleUploadPhoto} disabled={avatarBusy}>
+            Upload photo…
+          </Button>
+          {profile.avatar && (
+            <Button variant="ghost" size="sm" onClick={handleRemovePhoto} disabled={avatarBusy}>
+              Remove
+            </Button>
+          )}
         </div>
       </div>
 

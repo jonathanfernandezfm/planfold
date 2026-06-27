@@ -29,6 +29,7 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'startGeneration',
   'cancelGeneration',
   'onAgentEvent',
+  'onVaultChanged',
   'savePlan',
   'pickDirectory',
   'createPlan',
@@ -57,7 +58,8 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'authLogout',
   'authStatus',
   'getChangelog',
-  'submitFeedback'
+  'submitFeedback',
+  'pickAvatar'
 ]
 
 // ---------------------------------------------------------------------------
@@ -65,8 +67,10 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
 // onAgentEvent uses ipcRenderer.on (not invoke), so it maps to 'agentEvent'
 // rather than a direct IPC key — we account for it separately.
 // ---------------------------------------------------------------------------
+// Push channels (ipcRenderer.on) are excluded from the invoke-channel set.
+const PUSH_CHANNEL_KEYS = new Set(['agentEvent', 'vaultChanged'])
 const INVOKE_CHANNELS = Object.entries(IPC)
-  .filter(([key]) => key !== 'agentEvent') // agentEvent is a push channel (on, not invoke)
+  .filter(([key]) => !PUSH_CHANNEL_KEYS.has(key))
   .map(([, value]) => value)
 
 describe('IPC channel contract', () => {
@@ -80,6 +84,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('startGeneration')
     expect(keys).toContain('cancelGeneration')
     expect(keys).toContain('agentEvent')
+    expect(keys).toContain('vaultChanged')
     expect(keys).toContain('savePlan')
     expect(keys).toContain('pickDirectory')
     expect(keys).toContain('createPlan')
@@ -109,6 +114,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('authStatus')
     expect(keys).toContain('changelog')
     expect(keys).toContain('feedbackSubmit')
+    expect(keys).toContain('pickAvatar')
   })
 
   it('every IPC channel string is non-empty and includes a colon namespace', () => {
@@ -133,7 +139,9 @@ describe('IPC channel contract', () => {
       getChangelog: 'changelog',
       submitFeedback: 'feedbackSubmit'
     }
-    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
+    // Push-channel methods (on-based, not invoke-based) are excluded.
+    const ON_BASED_METHODS = new Set<keyof PlanfoldApi>(['onAgentEvent', 'onVaultChanged'])
+    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => !ON_BASED_METHODS.has(m))
     for (const method of invokeableMethods) {
       const ipcKey = (IPC_KEY_OVERRIDE[method] ?? method) as keyof typeof IPC
       expect(IPC, `IPC should have a key for PlanfoldApi method "${method}"`).toHaveProperty(ipcKey)
@@ -145,15 +153,21 @@ describe('IPC channel contract', () => {
     expect(IPC.agentEvent).toBe('agent:event')
   })
 
+  it('vaultChanged channel is the push channel used by onVaultChanged', () => {
+    // The preload wires onVaultChanged via ipcRenderer.on(IPC.vaultChanged, ...)
+    expect(IPC.vaultChanged).toBe('vault:changed')
+  })
+
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 37 methods; 36 are invoke-based, 1 (onAgentEvent) is on-based.
-    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
+    // PlanfoldApi has 38 methods; 36 are invoke-based, 2 (onAgentEvent, onVaultChanged) are on-based.
+    const ON_BASED_METHODS = new Set<keyof PlanfoldApi>(['onAgentEvent', 'onVaultChanged'])
+    const invokeableMethods = EXPECTED_API_METHODS.filter((m) => !ON_BASED_METHODS.has(m))
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })
 
   it('IPC channel namespaces follow the established naming patterns', () => {
     const channels = Object.values(IPC)
-    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:', 'feedback:']
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:', 'auth:', 'changelog:', 'feedback:', 'profile:']
     for (const channel of channels) {
       const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
       expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)
