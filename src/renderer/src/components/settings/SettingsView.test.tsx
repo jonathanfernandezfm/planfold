@@ -12,6 +12,7 @@ beforeEach(() => {
   _resetSettingsStore()
   ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold = {
     pickDirectory: vi.fn().mockResolvedValue('/repo/y'),
+    listBranches: vi.fn().mockResolvedValue(['main', 'develop', 'release/1']),
     hasApiKey: vi.fn().mockResolvedValue(false),
     listPlans: vi.fn().mockResolvedValue([]),
     backendStatus: vi.fn().mockResolvedValue([
@@ -195,5 +196,74 @@ describe('SettingsView', () => {
         profile: { color: '#4ca06a' }
       })
     })
+  })
+})
+
+describe('SettingsView Repositories section', () => {
+  it('renders the empty state when no repositories are configured', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    expect(
+      await screen.findByText(/No repositories yet/)
+    ).toBeInTheDocument()
+  })
+
+  it('adds a repository via pickDirectory + listBranches and defaults the branch', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('button', { name: /Add repository/ }))
+
+    const planfold = (window as unknown as { planfold: { listBranches: ReturnType<typeof vi.fn>; pickDirectory: ReturnType<typeof vi.fn> } }).planfold
+    expect(planfold.pickDirectory).toHaveBeenCalled()
+    expect(planfold.listBranches).toHaveBeenCalledWith('/repo/y')
+
+    // card renders the alias (basename of /repo/y) and the default branch "main"
+    expect(await screen.findByText('y')).toBeInTheDocument()
+    expect(screen.getByText('main')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}').repositories).toEqual([
+      expect.objectContaining({ path: '/repo/y', alias: 'y', branch: 'main' })
+    ])
+  })
+
+  it('reflects fetched branches in the branch SingleSelect', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('button', { name: /Add repository/ }))
+    await screen.findByText('y')
+
+    // Wait for branches to finish loading — the select trigger shows the current
+    // branch value ("main") once listBranches resolves.
+    // We look for the button whose text content starts with "main" (the first branch).
+    const branchTrigger = await screen.findByRole('button', { name: /^main/ })
+
+    // open the branch picker and confirm the fetched branches appear
+    await user.click(branchTrigger)
+    expect(await screen.findByRole('menuitem', { name: 'develop' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'release/1' })).toBeInTheDocument()
+  })
+
+  it('shows "Not a git repository" when listBranches rejects', async () => {
+    ;(window as unknown as { planfold: Partial<PlanfoldApi> }).planfold.listBranches = vi
+      .fn()
+      .mockRejectedValue(new Error('Not a git repository'))
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('button', { name: /Add repository/ }))
+    expect(await screen.findByText(/Not a git repository/)).toBeInTheDocument()
+  })
+
+  it('removes a repository via the Remove button', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('button', { name: /Add repository/ }))
+    await screen.findByText('y')
+
+    await user.click(screen.getByRole('button', { name: /Remove y/ }))
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}').repositories).toEqual([])
   })
 })

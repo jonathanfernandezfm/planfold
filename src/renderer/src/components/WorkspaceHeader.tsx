@@ -30,6 +30,20 @@ export function WorkspaceHeader({
 }): JSX.Element {
   const meta = useMemo(() => parsePlan(raw).meta, [raw])
 
+  const repoEntries = useMemo<string[]>(() => {
+    const v = meta.repos
+    if (Array.isArray(v)) {
+      return v.filter((x): x is string => typeof x === 'string' && x.length > 0)
+    }
+    if (typeof v === 'string' && v.trim().length > 0) {
+      return v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    }
+    return []
+  }, [meta.repos])
+
   const dotClass = STATUS_DOT[entry.status] ?? STATUS_DOT.todo
   const statusLabel = STATUS_OPTIONS.find((s) => s.value === entry.status)?.label ?? entry.status
 
@@ -86,6 +100,20 @@ export function WorkspaceHeader({
           <GitBranch width={13} height={13} aria-hidden /> {meta.branch}
         </span>
       )}
+      {repoEntries.map((entry, i) => {
+        const at = entry.lastIndexOf('@')
+        const alias = at > 0 ? entry.slice(0, at) : entry
+        const branch = at > 0 ? entry.slice(at + 1) : null
+        return (
+          <span
+            key={`repo-${i}-${entry}`}
+            className={cn(chip, branch && 'inline-flex items-center gap-[3px]')}
+          >
+            {branch && <GitBranch width={13} height={13} aria-hidden />} {alias}
+            {branch ? ` ${branch}` : ''}
+          </span>
+        )
+      })}
       {meta.sources && meta.sources.length > 0 && (
         <span className={chip}>{meta.sources.length} sources</span>
       )}

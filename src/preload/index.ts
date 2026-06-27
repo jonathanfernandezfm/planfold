@@ -33,7 +33,8 @@ const api: PlanfoldApi = {
   hasApiKey: (id) => ipcRenderer.invoke(IPC.hasApiKey, id),
   deleteApiKey: (id) => ipcRenderer.invoke(IPC.deleteApiKey, id),
   backendStatus: () => ipcRenderer.invoke(IPC.backendStatus),
-  listCommands: () => ipcRenderer.invoke(IPC.listCommands)
+  listCommands: () => ipcRenderer.invoke(IPC.listCommands),
+  listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)

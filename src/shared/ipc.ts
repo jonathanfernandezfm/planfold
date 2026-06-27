@@ -43,6 +43,7 @@ export interface PlanfoldApi {
   deleteApiKey(id: string): Promise<void>
   backendStatus(): Promise<BackendStatus[]>
   listCommands(): Promise<CommandInfo[]>
+  listBranches(path: string): Promise<string[]>
 }
 
 export const IPC = {
@@ -71,7 +72,8 @@ export const IPC = {
   hasApiKey: 'secrets:hasApiKey',
   deleteApiKey: 'secrets:deleteApiKey',
   backendStatus: 'backends:status',
-  listCommands: 'commands:list'
+  listCommands: 'commands:list',
+  listBranches: 'repos:listBranches'
 } as const
 
 declare global {
