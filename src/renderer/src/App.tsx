@@ -40,6 +40,7 @@ import { pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
+import { ChangelogDialog } from './components/ChangelogDialog'
 import { QuickOpen } from './components/QuickOpen'
 import { cn } from './ui/lib/cn'
 import { useRemoteConfig } from './config/useRemoteConfig'
@@ -108,12 +109,14 @@ export default function App(): JSX.Element {
   const [settingsSection, setSettingsSection] = useState<SectionId>('general')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
+  const [changelogOpen, setChangelogOpen] = useState(false)
 
   /** Open exactly one exclusive modal dialog, closing all others in the set. */
-  type ModalName = 'quick' | 'shortcuts'
+  type ModalName = 'quick' | 'shortcuts' | 'changelog'
   const openModal = useCallback((name: ModalName) => {
     setShortcutsOpen(name === 'shortcuts')
     setQuickOpen(name === 'quick')
+    setChangelogOpen(name === 'changelog')
   }, [])
 
   const composerRef = useRef<ComposerHandle>(null)
@@ -787,10 +790,12 @@ export default function App(): JSX.Element {
                 Documentation
                 <ArrowUpRight width={14} height={14} aria-hidden />
               </DropdownMenuItem>
-              <DropdownMenuItem className="flex items-center gap-2">
+              <DropdownMenuItem
+                className="flex items-center gap-2"
+                onSelect={() => openModal('changelog')}
+              >
                 <ClockRotateRight width={14} height={14} aria-hidden />
                 Changelog
-                <ArrowUpRight width={14} height={14} aria-hidden />
               </DropdownMenuItem>
               <DropdownMenuItem className="flex items-center gap-2">
                 <ChatLines width={14} height={14} aria-hidden />
@@ -881,6 +886,7 @@ export default function App(): JSX.Element {
         />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <ChangelogDialog open={changelogOpen} onOpenChange={setChangelogOpen} />
       <QuickOpen
         open={quickOpen}
         onOpenChange={setQuickOpen}

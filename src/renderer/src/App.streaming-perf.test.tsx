@@ -75,6 +75,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     getAuthUser: vi.fn().mockResolvedValue(null),
     authLogout: vi.fn().mockResolvedValue(undefined),
     authStatus: vi.fn().mockResolvedValue({ signedIn: false, email: null }),
+    getChangelog: vi.fn().mockResolvedValue([]),
     ...overrides
   }
   ;(window as unknown as { planfold: PlanfoldApi }).planfold = api

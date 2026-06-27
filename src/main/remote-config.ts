@@ -94,10 +94,8 @@ export async function setCachedRemoteConfig(
 
 export async function fetchRemoteConfig(): Promise<RemoteConfig | null> {
   try {
-    const res = await backendFetch('/config')
-    if (!res.ok) return null
-    const json: unknown = await res.json()
-    return parseRemoteConfig(json)
+    const body = await backendFetch<unknown>('/config')
+    return parseRemoteConfig(body)
   } catch {
     return null
   }

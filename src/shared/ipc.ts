@@ -16,6 +16,13 @@ export interface RemoteConfig {
   minSupportedVersion: string | null
 }
 
+export interface ChangelogEntry {
+  version: string
+  date: string
+  title?: string
+  notes: string[]
+}
+
 export interface CommandInfo {
   name: string
   description: string
@@ -67,6 +74,7 @@ export interface PlanfoldApi {
   getAuthUser(): Promise<{ email: string } | null>
   authLogout(): Promise<void>
   authStatus(): Promise<{ signedIn: boolean; email: string | null }>
+  getChangelog(): Promise<ChangelogEntry[]>
 }
 
 export const IPC = {
@@ -104,7 +112,8 @@ export const IPC = {
   verifyAuthCode: 'auth:verify',
   getAuthUser: 'auth:me',
   authLogout: 'auth:logout',
-  authStatus: 'auth:status'
+  authStatus: 'auth:status',
+  changelog: 'changelog:list'
 } as const
 
 declare global {
