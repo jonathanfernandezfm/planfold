@@ -52,8 +52,7 @@ export async function assertInsideVault(vaultDir: string, filePath: string): Pro
     // the longest existing ancestor so a symlinked folder can't escape the
     // vault for new-file writes. Walk up until a parent exists.
     let existing = resolve(filePath)
-    let tail: string[] = []
-    // eslint-disable-next-line no-constant-condition
+    const tail: string[] = []
     while (true) {
       try {
         existing = await fs.realpath(existing)
