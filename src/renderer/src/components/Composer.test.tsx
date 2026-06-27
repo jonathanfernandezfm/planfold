@@ -6,9 +6,9 @@ import type { PlanfoldApi } from '@shared/ipc'
 import type { CommandInfo } from '@shared/ipc'
 
 const MOCK_COMMANDS: CommandInfo[] = [
-  { name: '/writing-plans', description: 'Write implementation plans', source: 'user' },
-  { name: '/brainstorming', description: 'Brainstorm ideas', source: 'user' },
-  { name: '/deploy', description: 'Deploy to production', source: 'project' }
+  { name: '/writing-plans', description: 'Write implementation plans', source: 'user', agent: 'claude' },
+  { name: '/brainstorming', description: 'Brainstorm ideas', source: 'user', agent: 'claude' },
+  { name: '/deploy', description: 'Deploy to production', source: 'project', agent: 'claude' }
 ]
 
 beforeEach(() => {

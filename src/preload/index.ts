@@ -34,6 +34,7 @@ const api: PlanfoldApi = {
   deleteApiKey: (id) => ipcRenderer.invoke(IPC.deleteApiKey, id),
   backendStatus: () => ipcRenderer.invoke(IPC.backendStatus),
   listCommands: () => ipcRenderer.invoke(IPC.listCommands),
+  listOpenCodeModels: () => ipcRenderer.invoke(IPC.listOpenCodeModels),
   listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path)
 }
 

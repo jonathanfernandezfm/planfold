@@ -1,11 +1,8 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
+import type { CommandInfo } from '../shared/ipc'
 
-export interface CommandInfo {
-  name: string
-  description: string
-  source: 'user' | 'project'
-}
+export type { CommandInfo }
 
 /**
  * Extract a short description from markdown file content.
@@ -33,12 +30,13 @@ function extractDescription(content: string): string {
 }
 
 /**
- * Scan user command `.md` files from `baseDir/.claude/commands/`.
- * Returns one CommandInfo per file with `source` set as given.
+ * Scan user command `.md` files from a directory.
+ * Returns one CommandInfo per file with `source` and `agent` set as given.
  */
 async function scanCommandDir(
   dir: string,
-  source: 'user' | 'project'
+  source: 'user' | 'project',
+  agent: CommandInfo['agent']
 ): Promise<CommandInfo[]> {
   const results: CommandInfo[] = []
   let entries: import('fs').Dirent[]
@@ -60,7 +58,7 @@ async function scanCommandDir(
       } catch {
         // skip unreadable files
       }
-      results.push({ name, description, source })
+      results.push({ name, description, source, agent })
     })
   )
 
@@ -71,7 +69,11 @@ async function scanCommandDir(
  * Scan skill subdirectories from a skills dir.
  * Each immediate subdirectory that contains a `SKILL.md` file yields one entry.
  */
-async function scanSkillsDir(dir: string, source: 'user' | 'project'): Promise<CommandInfo[]> {
+async function scanSkillsDir(
+  dir: string,
+  source: 'user' | 'project',
+  agent: CommandInfo['agent']
+): Promise<CommandInfo[]> {
   const results: CommandInfo[] = []
   let entries: import('fs').Dirent[]
 
@@ -93,11 +95,24 @@ async function scanSkillsDir(dir: string, source: 'user' | 'project'): Promise<C
         // Not a skill directory (no SKILL.md) or unreadable — skip
         return
       }
-      results.push({ name: `/${entry.name}`, description, source })
+      results.push({ name: `/${entry.name}`, description, source, agent })
     })
   )
 
   return results
+}
+
+/**
+ * Try multiple directory paths and return all commands found. Silently skips
+ * directories that don't exist.
+ */
+async function scanMultipleDirs(
+  dirs: string[],
+  source: 'user' | 'project',
+  agent: CommandInfo['agent']
+): Promise<CommandInfo[]> {
+  const results = await Promise.all(dirs.map((d) => scanCommandDir(d, source, agent)))
+  return results.flat()
 }
 
 /**
@@ -110,6 +125,10 @@ async function scanSkillsDir(dir: string, source: 'user' | 'project'): Promise<C
  * - `<cwd>/.claude/commands/` — project commands (*.md files, if cwd given)
  * - `<cwd>/.claude/skills/`   — project skills (subdirs with SKILL.md, if cwd given)
  * - `<cwd>/.claude/agents/`   — project agents (*.md files, if cwd given)
+ * - `<home>/.config/opencode/command/` and `<home>/.config/opencode/commands/` — OpenCode user commands
+ * - `<cwd>/.opencode/command/` and `<cwd>/.opencode/commands/` — OpenCode project commands (if cwd given)
+ * - `<home>/.codex/` and `<home>/.codex/commands/` — Codex user commands
+ * - `<cwd>/.codex/` and `<cwd>/.codex/commands/` — Codex project commands (if cwd given)
  *
  * Agent entries follow the same `/<name>` convention as commands and skills —
  * they participate in the same autocomplete surface and settings chip list.
@@ -118,26 +137,81 @@ async function scanSkillsDir(dir: string, source: 'user' | 'project'): Promise<C
  * Never throws — returns [] for missing/unreadable directories.
  */
 export async function listCommands(home: string, cwd?: string): Promise<CommandInfo[]> {
-  const [userCommands, userSkills, userAgents, projectCommands, projectSkills, projectAgents] =
-    await Promise.all([
-      scanCommandDir(join(home, '.claude', 'commands'), 'user'),
-      scanSkillsDir(join(home, '.claude', 'skills'), 'user'),
-      scanCommandDir(join(home, '.claude', 'agents'), 'user'),
-      cwd ? scanCommandDir(join(cwd, '.claude', 'commands'), 'project') : Promise.resolve([]),
-      cwd ? scanSkillsDir(join(cwd, '.claude', 'skills'), 'project') : Promise.resolve([]),
-      cwd ? scanCommandDir(join(cwd, '.claude', 'agents'), 'project') : Promise.resolve([])
-    ])
+  const [
+    userCommands,
+    userSkills,
+    userAgents,
+    projectCommands,
+    projectSkills,
+    projectAgents,
+    ocUserCommands,
+    ocProjectCommands,
+    codexUserCommands,
+    codexProjectCommands
+  ] = await Promise.all([
+    // Claude user
+    scanCommandDir(join(home, '.claude', 'commands'), 'user', 'claude'),
+    scanSkillsDir(join(home, '.claude', 'skills'), 'user', 'claude'),
+    scanCommandDir(join(home, '.claude', 'agents'), 'user', 'claude'),
+    // Claude project
+    cwd ? scanCommandDir(join(cwd, '.claude', 'commands'), 'project', 'claude') : Promise.resolve([]),
+    cwd ? scanSkillsDir(join(cwd, '.claude', 'skills'), 'project', 'claude') : Promise.resolve([]),
+    cwd ? scanCommandDir(join(cwd, '.claude', 'agents'), 'project', 'claude') : Promise.resolve([]),
+    // OpenCode user: try both `command` and `commands` subdirs
+    scanMultipleDirs(
+      [
+        join(home, '.config', 'opencode', 'command'),
+        join(home, '.config', 'opencode', 'commands')
+      ],
+      'user',
+      'opencode'
+    ),
+    // OpenCode project
+    cwd
+      ? scanMultipleDirs(
+          [join(cwd, '.opencode', 'command'), join(cwd, '.opencode', 'commands')],
+          'project',
+          'opencode'
+        )
+      : Promise.resolve([]),
+    // Codex user: try root and commands subdir
+    scanMultipleDirs(
+      [join(home, '.codex'), join(home, '.codex', 'commands')],
+      'user',
+      'codex'
+    ),
+    // Codex project
+    cwd
+      ? scanMultipleDirs(
+          [join(cwd, '.codex'), join(cwd, '.codex', 'commands')],
+          'project',
+          'codex'
+        )
+      : Promise.resolve([])
+  ])
 
-  // Merge: project overrides user by name
+  // Merge: project overrides user by name (last write wins per name)
   const map = new Map<string, CommandInfo>()
 
-  // Insert user entries first
-  for (const cmd of [...userCommands, ...userSkills, ...userAgents]) {
+  // Insert user entries first (claude, then opencode, then codex)
+  for (const cmd of [
+    ...userCommands,
+    ...userSkills,
+    ...userAgents,
+    ...ocUserCommands,
+    ...codexUserCommands
+  ]) {
     map.set(cmd.name, cmd)
   }
 
   // Project entries shadow user entries
-  for (const cmd of [...projectCommands, ...projectSkills, ...projectAgents]) {
+  for (const cmd of [
+    ...projectCommands,
+    ...projectSkills,
+    ...projectAgents,
+    ...ocProjectCommands,
+    ...codexProjectCommands
+  ]) {
     map.set(cmd.name, cmd)
   }
 

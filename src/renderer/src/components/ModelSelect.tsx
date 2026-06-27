@@ -1,6 +1,6 @@
 import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@ui'
 import { NavArrowDown } from 'iconoir-react'
-import { PROVIDERS, modelLabel, providerOfModel, type ProviderId } from '../models'
+import { PROVIDERS, modelLabel, providerOfModel, type ProviderId, type ProviderModel } from '../models'
 import { ProviderIcon } from './icons/ProviderIcon'
 
 export interface ModelSelectProps {
@@ -9,13 +9,20 @@ export interface ModelSelectProps {
   ariaLabel: string
   /** Providers to visually flag as not-configured (no ready transport). */
   unusableProviders?: Set<ProviderId>
+  /**
+   * Dynamically discovered OpenCode model IDs (e.g. "openai/gpt-4o").
+   * When provided, replaces the static OpenCode placeholder model with these.
+   * Falls back to the static `{ id: 'opencode', label: 'OpenCode' }` if empty.
+   */
+  openCodeModels?: string[]
 }
 
 export function ModelSelect({
   value,
   onValueChange,
   ariaLabel,
-  unusableProviders
+  unusableProviders,
+  openCodeModels
 }: ModelSelectProps): JSX.Element {
   const valueProvider = providerOfModel(value)?.id
   return (
@@ -30,6 +37,18 @@ export function ModelSelect({
       <DropdownMenuContent align="start">
         {PROVIDERS.map((p) => {
           const unusable = unusableProviders?.has(p.id) ?? false
+
+          // For OpenCode, use dynamic models if provided and non-empty
+          let models: ProviderModel[]
+          if (p.id === 'opencode' && openCodeModels && openCodeModels.length > 0) {
+            models = openCodeModels.map((id) => ({
+              id,
+              label: id
+            }))
+          } else {
+            models = p.models
+          }
+
           return (
             <div key={p.id}>
               <div
@@ -39,7 +58,7 @@ export function ModelSelect({
                 {p.label}
                 {unusable && <span className="text-danger">· not configured</span>}
               </div>
-              {p.models.map((m) => (
+              {models.map((m) => (
                 <DropdownMenuItem
                   key={m.id}
                   active={m.id === value}

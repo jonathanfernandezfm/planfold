@@ -93,6 +93,11 @@ export function CommandAutocomplete({
           <span className="shrink-0 rounded-md bg-rail px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-ink-soft">
             {cmd.source}
           </span>
+          {cmd.agent && cmd.agent !== 'claude' && (
+            <span className="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-accent">
+              {cmd.agent}
+            </span>
+          )}
         </button>
       ))}
     </div>

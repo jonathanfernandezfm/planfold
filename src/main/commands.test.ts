@@ -327,4 +327,185 @@ describe('listCommands', () => {
     expect(solo).toBeDefined()
     expect(solo?.source).toBe('user')
   })
+
+  // ── agent field (backward compat + multi-agent) ─────────────────────────────
+
+  it('sets agent="claude" on all Claude commands/skills/agents', async () => {
+    tmpHome = await mkTmpHome()
+    const commandsDir = join(tmpHome, '.claude', 'commands')
+    const skillDir = join(tmpHome, '.claude', 'skills', 'mskill')
+    const agentsDir = join(tmpHome, '.claude', 'agents')
+    await fs.mkdir(commandsDir, { recursive: true })
+    await fs.mkdir(skillDir, { recursive: true })
+    await fs.mkdir(agentsDir, { recursive: true })
+    await fs.writeFile(join(commandsDir, 'mycmd.md'), 'My command')
+    await fs.writeFile(join(skillDir, 'SKILL.md'), 'My skill')
+    await fs.writeFile(join(agentsDir, 'myagent.md'), 'My agent')
+
+    const result = await listCommands(tmpHome)
+    expect(result.find((c) => c.name === '/mycmd')?.agent).toBe('claude')
+    expect(result.find((c) => c.name === '/mskill')?.agent).toBe('claude')
+    expect(result.find((c) => c.name === '/myagent')?.agent).toBe('claude')
+  })
+
+  it('discovers OpenCode user commands from ~/.config/opencode/commands/', async () => {
+    tmpHome = await mkTmpHome()
+    const ocDir = join(tmpHome, '.config', 'opencode', 'commands')
+    await fs.mkdir(ocDir, { recursive: true })
+    await fs.writeFile(
+      join(ocDir, 'ocfoo.md'),
+      '---\ndescription: OpenCode foo\n---\n'
+    )
+
+    const result = await listCommands(tmpHome)
+    const ocfoo = result.find((c) => c.name === '/ocfoo')
+    expect(ocfoo).toBeDefined()
+    expect(ocfoo?.agent).toBe('opencode')
+    expect(ocfoo?.source).toBe('user')
+    expect(ocfoo?.description).toBe('OpenCode foo')
+  })
+
+  it('discovers OpenCode user commands from ~/.config/opencode/command/ (singular)', async () => {
+    tmpHome = await mkTmpHome()
+    const ocDir = join(tmpHome, '.config', 'opencode', 'command')
+    await fs.mkdir(ocDir, { recursive: true })
+    await fs.writeFile(join(ocDir, 'singular.md'), 'OpenCode singular command')
+
+    const result = await listCommands(tmpHome)
+    const singular = result.find((c) => c.name === '/singular')
+    expect(singular).toBeDefined()
+    expect(singular?.agent).toBe('opencode')
+    expect(singular?.source).toBe('user')
+  })
+
+  it('discovers OpenCode project commands from cwd/.opencode/commands/', async () => {
+    tmpHome = await mkTmpHome()
+    const cwdHome = await mkTmpHome()
+    const ocDir = join(cwdHome, '.opencode', 'commands')
+    await fs.mkdir(ocDir, { recursive: true })
+    await fs.writeFile(
+      join(ocDir, 'deploy-oc.md'),
+      '---\ndescription: OC deploy\n---\n'
+    )
+
+    const result = await listCommands(tmpHome, cwdHome)
+    const deploy = result.find((c) => c.name === '/deploy-oc')
+    expect(deploy).toBeDefined()
+    expect(deploy?.agent).toBe('opencode')
+    expect(deploy?.source).toBe('project')
+
+    await fs.rm(cwdHome, { recursive: true, force: true })
+  })
+
+  it('discovers Codex user commands from ~/.codex/', async () => {
+    tmpHome = await mkTmpHome()
+    const codexDir = join(tmpHome, '.codex')
+    await fs.mkdir(codexDir, { recursive: true })
+    await fs.writeFile(join(codexDir, 'codex-cmd.md'), 'Codex command')
+
+    const result = await listCommands(tmpHome)
+    const cmd = result.find((c) => c.name === '/codex-cmd')
+    expect(cmd).toBeDefined()
+    expect(cmd?.agent).toBe('codex')
+    expect(cmd?.source).toBe('user')
+  })
+
+  it('discovers Codex user commands from ~/.codex/commands/', async () => {
+    tmpHome = await mkTmpHome()
+    const codexDir = join(tmpHome, '.codex', 'commands')
+    await fs.mkdir(codexDir, { recursive: true })
+    await fs.writeFile(join(codexDir, 'codex-sub.md'), 'Codex subdir command')
+
+    const result = await listCommands(tmpHome)
+    const cmd = result.find((c) => c.name === '/codex-sub')
+    expect(cmd).toBeDefined()
+    expect(cmd?.agent).toBe('codex')
+    expect(cmd?.source).toBe('user')
+  })
+
+  it('discovers Codex project commands from cwd/.codex/', async () => {
+    tmpHome = await mkTmpHome()
+    const cwdHome = await mkTmpHome()
+    const codexDir = join(cwdHome, '.codex')
+    await fs.mkdir(codexDir, { recursive: true })
+    await fs.writeFile(join(codexDir, 'proj-codex.md'), 'Project Codex cmd')
+
+    const result = await listCommands(tmpHome, cwdHome)
+    const cmd = result.find((c) => c.name === '/proj-codex')
+    expect(cmd).toBeDefined()
+    expect(cmd?.agent).toBe('codex')
+    expect(cmd?.source).toBe('project')
+
+    await fs.rm(cwdHome, { recursive: true, force: true })
+  })
+
+  it('project opencode command shadows user opencode command with same name', async () => {
+    tmpHome = await mkTmpHome()
+    const cwdHome = await mkTmpHome()
+
+    const userOcDir = join(tmpHome, '.config', 'opencode', 'commands')
+    await fs.mkdir(userOcDir, { recursive: true })
+    await fs.writeFile(
+      join(userOcDir, 'shared.md'),
+      '---\ndescription: User OC shared\n---\n'
+    )
+
+    const projOcDir = join(cwdHome, '.opencode', 'commands')
+    await fs.mkdir(projOcDir, { recursive: true })
+    await fs.writeFile(
+      join(projOcDir, 'shared.md'),
+      '---\ndescription: Project OC shared\n---\n'
+    )
+
+    const result = await listCommands(tmpHome, cwdHome)
+    const shared = result.filter((c) => c.name === '/shared')
+
+    expect(shared).toHaveLength(1)
+    expect(shared[0].source).toBe('project')
+    expect(shared[0].description).toBe('Project OC shared')
+
+    await fs.rm(cwdHome, { recursive: true, force: true })
+  })
+
+  it('silently ignores missing OpenCode/Codex dirs (no throw)', async () => {
+    tmpHome = await mkTmpHome()
+    // No .config/opencode or .codex dirs exist — should just return []
+    const result = await listCommands(tmpHome)
+    expect(result).toEqual([])
+  })
+
+  it('mixes Claude, OpenCode, and Codex commands and sorts by name', async () => {
+    tmpHome = await mkTmpHome()
+
+    // Claude command
+    const claudeDir = join(tmpHome, '.claude', 'commands')
+    await fs.mkdir(claudeDir, { recursive: true })
+    await fs.writeFile(join(claudeDir, 'zclaude.md'), 'Claude command')
+
+    // OpenCode command
+    const ocDir = join(tmpHome, '.config', 'opencode', 'commands')
+    await fs.mkdir(ocDir, { recursive: true })
+    await fs.writeFile(join(ocDir, 'aopencode.md'), 'OpenCode command')
+
+    // Codex command
+    const codexDir = join(tmpHome, '.codex')
+    await fs.mkdir(codexDir, { recursive: true })
+    await fs.writeFile(join(codexDir, 'mcodex.md'), 'Codex command')
+
+    const result = await listCommands(tmpHome)
+    const names = result.map((c) => c.name)
+
+    expect(names).toContain('/zclaude')
+    expect(names).toContain('/aopencode')
+    expect(names).toContain('/mcodex')
+
+    // Verify agent tags
+    expect(result.find((c) => c.name === '/zclaude')?.agent).toBe('claude')
+    expect(result.find((c) => c.name === '/aopencode')?.agent).toBe('opencode')
+    expect(result.find((c) => c.name === '/mcodex')?.agent).toBe('codex')
+
+    // Sorted
+    const sorted = [...names].sort()
+    expect(names).toEqual(sorted)
+  })
 })
