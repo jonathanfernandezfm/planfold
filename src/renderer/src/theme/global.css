@@ -50,6 +50,11 @@
 }
 * {
   box-sizing: border-box;
+  /* Base-reset: default border color to --line so any `border` utility
+     without an explicit color renders the app's soft border token instead
+     of Tailwind v4's currentColor (near-black) default.
+     See docs/conventions/styling.md -> CSS fallback list -> "The base reset". */
+  border-color: var(--line);
 }
 body {
   margin: 0;
