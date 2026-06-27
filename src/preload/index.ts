@@ -35,7 +35,8 @@ const api: PlanfoldApi = {
   backendStatus: () => ipcRenderer.invoke(IPC.backendStatus),
   listCommands: () => ipcRenderer.invoke(IPC.listCommands),
   listOpenCodeModels: () => ipcRenderer.invoke(IPC.listOpenCodeModels),
-  listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path)
+  listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path),
+  getRemoteConfig: () => ipcRenderer.invoke(IPC.getRemoteConfig)
 }
 
 contextBridge.exposeInMainWorld('planfold', api)
