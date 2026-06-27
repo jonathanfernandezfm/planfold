@@ -65,6 +65,21 @@ export async function getSecret(id: string): Promise<string | null> {
   }
 }
 
+export type SecretStatus = 'absent' | 'corrupt' | 'ready'
+
+/** Decrypt-validate the stored secret: ready / corrupt (stored but undecryptable) / absent. */
+export async function getSecretStatus(id: string): Promise<SecretStatus> {
+  const store = await readStore()
+  const cipher = store[id]
+  if (!cipher) return 'absent'
+  try {
+    safeStorage.decryptString(Buffer.from(cipher, 'base64'))
+    return 'ready'
+  } catch {
+    return 'corrupt'
+  }
+}
+
 /** Convenience alias used by the Anthropic backend (Plan 082). */
 export const ANTHROPIC_KEY_ID = 'anthropic'
 

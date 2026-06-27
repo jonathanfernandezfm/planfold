@@ -135,6 +135,7 @@ before trusting the "Current state" sections.
 | 157 | About settings section (version, description, links) | P3 | S | — | DONE |
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
 | 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
+| 170  | API backends emit a terminal error on the agent-loop iteration cap (and surface corrupt stored keys via getSecretStatus) | P1 | S | — | DONE |
 | 171  | Bound tool execution — toolGrep pattern-length + per-file size + line-truncation guards; toolRead size-cap before allocating | P1 | S | — | DONE |
 | 172  | assertInsideVault hardening — resolve the longest existing ancestor so symlinked parents can't escape the vault for new-file writes | P1 | M | — | DONE |
 | 173  | plan-format hardening — normalizeMeta status-default spread fix + serializeBlock exhaustiveness never-guard | P2 | S | — | DONE |

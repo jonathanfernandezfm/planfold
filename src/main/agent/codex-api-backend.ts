@@ -3,7 +3,7 @@ import type { AgentBackend, AgentHandle } from './backend'
 import type { ActivityKind, AgentEvent, GenerateRequest } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { OPENAI_TOOLS, executeTool } from './openai-tools'
-import { getSecret, hasSecret, OPENAI_KEY_ID } from '../secrets'
+import { getSecret, getSecretStatus, OPENAI_KEY_ID, type SecretStatus } from '../secrets'
 import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
@@ -46,6 +46,8 @@ export interface CodexBackendDeps {
   transport?: CodexTransport
   getKey?: () => Promise<string | null>
   hasKey?: () => Promise<boolean>
+  /** Override status lookup (tests). Default: getSecretStatus(OPENAI_KEY_ID). */
+  statusKind?: () => Promise<SecretStatus>
 }
 
 function realTransport(apiKey: string): CodexTransport {
@@ -143,7 +145,7 @@ export class CodexApiBackend implements AgentBackend {
         }
         if (cancelled) return
       }
-      settle({ type: 'done', ok: true })
+      settle({ type: 'error', message: 'Agent exceeded the maximum tool iterations without finishing.' })
     }
 
     run().catch((err) => {
@@ -171,11 +173,9 @@ export class CodexApiBackend implements AgentBackend {
   }
 
   async status(): Promise<BackendStatus> {
-    const has = this.deps.hasKey ? await this.deps.hasKey() : await hasSecret(OPENAI_KEY_ID)
-    return {
-      id: this.id,
-      ready: has,
-      detail: has ? 'API key set' : 'No API key — add one in Settings → Developer'
-    }
+    const kind = this.deps.statusKind ? await this.deps.statusKind() : await getSecretStatus(OPENAI_KEY_ID)
+    if (kind === 'ready') return { id: this.id, ready: true, detail: 'API key set' }
+    if (kind === 'corrupt') return { id: this.id, ready: false, detail: 'Stored API key is unreadable — re-enter it in Settings → Developer' }
+    return { id: this.id, ready: false, detail: 'No API key — add one in Settings → Developer' }
   }
 }

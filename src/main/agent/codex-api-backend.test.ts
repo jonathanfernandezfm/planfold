@@ -1,4 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
+import { mkdtempSync } from 'fs'
+import { tmpdir } from 'os'
+import { join } from 'path'
 
 vi.mock('electron', () => ({
   app: { getPath: () => '' },
@@ -135,5 +138,75 @@ describe('CodexApiBackend', () => {
     await Promise.resolve()
     expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 500ms' }])
     vi.useRealTimers()
+  })
+
+  it('emits an error terminal event when the tool loop hits the iteration cap', async () => {
+    const events: AgentEvent[] = []
+    // A transport that ALWAYS returns a function_call turn, so the loop runs to
+    // MAX_ITERATIONS (20) and falls through to the error settle.
+    const loopingTransport: CodexTransport = {
+      stream() {
+        return {
+          async *[Symbol.asyncIterator]() {
+            /* no stream deltas — only the finalResponse matters */
+          },
+          async finalResponse() {
+            return {
+              output: [
+                {
+                  type: 'function_call',
+                  name: 'Glob',
+                  arguments: JSON.stringify({ pattern: '*' }),
+                  call_id: 'call_loop'
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+    // Empty temp cwd so Glob returns '(no matches)' without touching the repo.
+    const cwd = mkdtempSync(join(tmpdir(), 'planfold-cap-'))
+    const backend = new CodexApiBackend({ transport: loopingTransport, getKey: async () => 'x' })
+    await new Promise<void>((done, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('iteration-cap test timed out')),
+        10_000
+      )
+      backend.start({ task: 'loop forever', contextDirs: [cwd], backendId: 'codex-api' }, (e) => {
+        events.push(e)
+        if (e.type === 'done' || e.type === 'error') {
+          clearTimeout(timer)
+          done()
+        }
+      })
+    })
+    const terminal = events[events.length - 1]
+    expect(terminal.type).toBe('error')
+    const activities = events.filter((e) => e.type === 'activity')
+    expect(activities.length).toBeGreaterThanOrEqual(20)
+  })
+
+  it('status() reports ready when the stored key decrypts cleanly', async () => {
+    const backend = new CodexApiBackend({ statusKind: async () => 'ready' })
+    expect(await backend.status()).toEqual({
+      id: 'codex-api',
+      ready: true,
+      detail: 'API key set'
+    })
+  })
+
+  it('status() reports not-ready with a re-enter hint when the stored key is corrupt', async () => {
+    const backend = new CodexApiBackend({ statusKind: async () => 'corrupt' })
+    const s = await backend.status()
+    expect(s.ready).toBe(false)
+    expect(s.detail).toMatch(/re-enter/)
+  })
+
+  it('status() reports not-ready with an add-key hint when no key is stored', async () => {
+    const backend = new CodexApiBackend({ statusKind: async () => 'absent' })
+    const s = await backend.status()
+    expect(s.ready).toBe(false)
+    expect(s.detail).toMatch(/No API key/)
   })
 })
