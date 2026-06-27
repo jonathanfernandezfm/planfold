@@ -36,7 +36,7 @@ import { useTheme } from './theme/useTheme'
 import { SettingsView, type SectionId } from './components/settings/SettingsView'
 import { Avatar } from './components/Avatar'
 import { useSettings, type RepoRef } from './settings/useSettings'
-import { DEFAULT_MODEL, pickBackendId } from './models'
+import { pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
@@ -61,6 +61,28 @@ function buildScopedTask(instruction: string, focus: string): string {
     '--- EXCERPT TO CHANGE ---',
     focus
   ].join('\n')
+}
+
+function applyReposMeta(raw: string, repos: RepoRef[]): string {
+  try {
+    const doc = parsePlan(raw)
+    if (repos.length) {
+      doc.meta.repos = repos.map((r) => (r.branch ? `${r.alias}@${r.branch}` : r.alias)).join(', ')
+    } else {
+      delete doc.meta.repos
+    }
+    return serializePlan(doc)
+  } catch {
+    return raw
+  }
+}
+
+function hasReposMeta(raw: string): boolean {
+  try {
+    return parsePlan(raw).meta.repos != null
+  } catch {
+    return false
+  }
 }
 
 const IS_MAC =
@@ -115,9 +137,9 @@ export default function App(): JSX.Element {
   useEffect(() => {
     slotsRef.current = slots
   })
-  // Repositories attached to the in-flight CREATE run, recorded into the plan's
-  // frontmatter on save. Only populated for create runs; cleared after write.
-  const attachedReposRef = useRef<RepoRef[]>([])
+  // Repositories attached to in-flight runs, recorded into the plan's
+  // frontmatter on save. Keyed by plan path; cleared after write.
+  const attachedReposRef = useRef<Map<string, RepoRef[]>>(new Map())
   const { theme, setTheme } = useTheme()
   const { statuses, refresh: refreshStatuses } = useBackendStatus()
 
@@ -188,12 +210,15 @@ export default function App(): JSX.Element {
         pendingEditsRef.current.delete(slotPath)
         const outcome = resolveEdit(pe.base, slot.raw)
         if (outcome.ok) {
+          const attached = attachedReposRef.current.get(slotPath)
+          const toWrite = attached ? applyReposMeta(outcome.result, attached) : outcome.result
+          if (attached) attachedReposRef.current.delete(slotPath)
           savingPathsRef.current.add(slotPath)
           window.planfold
-            .writePlan(slotPath, outcome.result)
+            .writePlan(slotPath, toWrite)
             .then(async () => {
               await refresh()
-              if (selectedPathRef.current === slotPath) setRaw(outcome.result)
+              if (selectedPathRef.current === slotPath) setRaw(toWrite)
               setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
               generationStore.clearSlot(slotPath)
               savingPathsRef.current.delete(slotPath)
@@ -235,16 +260,10 @@ export default function App(): JSX.Element {
       }
 
       let toWrite = raw
-      if (genModes.get(slotPath) === 'create' && attachedReposRef.current.length > 0) {
-        const attached = attachedReposRef.current
-        try {
-          const doc = parsePlan(raw)
-          doc.meta.repos = attached.map((r) => (r.branch ? `${r.alias}@${r.branch}` : r.alias)).join(', ')
-          toWrite = serializePlan(doc)
-        } catch {
-          toWrite = raw
-        }
-        attachedReposRef.current = []
+      const attached = attachedReposRef.current.get(slotPath)
+      if (attached) {
+        toWrite = applyReposMeta(raw, attached)
+        attachedReposRef.current.delete(slotPath)
       }
 
       savingPathsRef.current.add(slotPath)
@@ -373,10 +392,12 @@ export default function App(): JSX.Element {
   }
 
   const submitComposer = async (config: ComposerConfig): Promise<void> => {
-    const baseDirs = config.contextDirs.length ? config.contextDirs : vaultDir ? [vaultDir] : []
-    const repoPaths = settings.repositories.map((r) => r.path)
-    const contextDirs = Array.from(new Set([...baseDirs, ...repoPaths]))
+    const repoPaths = config.repos.map((r) => r.path).filter(Boolean)
+    const contextDirs = repoPaths.length ? repoPaths : vaultDir ? [vaultDir] : []
     if (selectedPath) {
+      if (config.repos.length || hasReposMeta(raw)) {
+        attachedReposRef.current.set(selectedPath, config.repos)
+      }
       await startEdit(
         selectedPath,
         config.task,
@@ -388,8 +409,8 @@ export default function App(): JSX.Element {
         raw
       )
     } else {
-      attachedReposRef.current = settings.repositories
       const path = await window.planfold.createPlan(deriveTitle(config.task))
+      if (config.repos.length) attachedReposRef.current.set(path, config.repos)
       await refresh()
       setSelectedPath(path)
       setStreamModels((m) => { const n = new Map(m); n.set(path, config.model); return n })
@@ -408,14 +429,14 @@ export default function App(): JSX.Element {
         })
       } catch {
         generationStore.clearSlot(path)
-        attachedReposRef.current = []
+        attachedReposRef.current.delete(path)
       }
     }
   }
 
   const stopGeneration = useCallback((path: string): void => {
     generationStore.cancelRun(path)
-    attachedReposRef.current = []
+    attachedReposRef.current.delete(path)
     setReviseFallbacks((m) => { const n = new Map(m); n.delete(path); return n })
   }, [])
 
@@ -578,6 +599,32 @@ export default function App(): JSX.Element {
   const currentSlot = selectedPath ? (slots.get(selectedPath) ?? null) : null
   const isStreaming = currentSlot?.status === 'drafting'
   const composerMode: 'create' | 'revise' = selectedPath ? 'revise' : 'create'
+
+  // Seed the composer from the open plan's meta.repos, matched against configured repos by alias.
+  const composerInitialRepos = useMemo<RepoRef[]>(() => {
+    if (!selectedPath) return []
+    let value: unknown
+    try {
+      value = parsePlan(raw).meta.repos
+    } catch {
+      return []
+    }
+    const entries: string[] = Array.isArray(value)
+      ? value.filter((x): x is string => typeof x === 'string' && x.length > 0)
+      : typeof value === 'string' && value.trim()
+        ? value.split(',').map((s) => s.trim()).filter(Boolean)
+        : []
+    return entries.map((entry) => {
+      const at = entry.lastIndexOf('@')
+      const alias = at > 0 ? entry.slice(0, at) : entry
+      const branch = at > 0 ? entry.slice(at + 1) : null
+      const match = settings.repositories.find((repo) => repo.alias === alias)
+      return match
+        ? { ...match, branch: branch ?? match.branch }
+        : { id: `stored:${alias}`, path: '', alias, branch }
+    })
+  }, [selectedPath, raw, settings.repositories])
+
   // Set of all paths actively generating (drives VaultTree spinner on each row).
   // Stabilized: only creates a new Set reference when membership changes, so VaultTree
   // (a memo'd component) does not re-render on every streaming token.
@@ -797,7 +844,15 @@ export default function App(): JSX.Element {
             onCancel={() => stopGeneration(selectedPath)}
           />
         )}
-        <Composer ref={composerRef} mode={composerMode} busy={isStreaming} onSubmit={submitComposer} />
+        <Composer
+          ref={composerRef}
+          mode={composerMode}
+          busy={isStreaming}
+          onSubmit={submitComposer}
+          initialRepos={composerInitialRepos}
+          planKey={selectedPath}
+          onOpenRepoSettings={() => { setSettingsSection('repositories'); setView('settings') }}
+        />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <QuickOpen

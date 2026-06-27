@@ -107,10 +107,16 @@ export function WorkspaceHeader({
         return (
           <span
             key={`repo-${i}-${entry}`}
-            className={cn(chip, branch && 'inline-flex items-center gap-[3px]')}
+            className={cn(chip, branch ? 'inline-flex items-center gap-[3px]' : '')}
           >
-            {branch && <GitBranch width={13} height={13} aria-hidden />} {alias}
-            {branch ? ` ${branch}` : ''}
+            <span>{alias}</span>
+            {branch && (
+              <>
+                <span className="mx-[2px] text-line">/</span>
+                <GitBranch width={13} height={13} aria-hidden />
+                <span>{branch}</span>
+              </>
+            )}
           </span>
         )
       })}
