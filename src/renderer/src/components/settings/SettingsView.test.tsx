@@ -96,6 +96,35 @@ describe('SettingsView', () => {
     await waitFor(() => expect(planfold.backendStatus.mock.calls.length).toBeGreaterThan(calls))
   })
 
+  it('renders three custom instruction textareas in Models & generation', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    expect(screen.getByLabelText('Create instructions')).toBeInTheDocument()
+    expect(screen.getByLabelText('Revise instructions')).toBeInTheDocument()
+    expect(screen.getByLabelText('Edit instructions')).toBeInTheDocument()
+  })
+
+  it('persists createInstructions to settings when typed', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    await user.type(screen.getByLabelText('Create instructions'), 'Always include rollback.')
+    expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')).toMatchObject({
+      createInstructions: 'Always include rollback.'
+    })
+  })
+
+  it('persists reviseInstructions independently from createInstructions', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /Models & generation/ }))
+    await user.type(screen.getByLabelText('Revise instructions'), 'Use imperative tone.')
+    const stored = JSON.parse(localStorage.getItem('planfold.settings') ?? '{}')
+    expect(stored.reviseInstructions).toBe('Use imperative tone.')
+    expect(stored.createInstructions ?? '').toBe('')
+  })
+
   it('adds and removes a default command in Models & generation', async () => {
     const user = userEvent.setup()
     render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
