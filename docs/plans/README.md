@@ -98,6 +98,12 @@ before trusting the "Current state" sections.
 | 106  | Default skills/commands prepended to every new-plan prompt (free-form chip list in Settings → Models & generation; prepended in `buildPrompt` create branch so all backends inherit; create-only) | P2 | S–M | — | DONE — PR #47 |
 | 107  | Custom scrollbars — thin theme-aware floating-pill `::-webkit-scrollbar` (translucent `--ink` thumb, no arrow buttons, hover darken); single global rule in `global.css` + a fallback-list bullet in the styling convention | P3 | S | — | DONE — PR #45 |
 | 108  | Block the composer only for the plan currently being generated (`Composer busy={isStreaming}` not `generatingPath !== null`) — unblocks plan B / new-plan screen while plan A streams | P2 | S | — | DONE — PR #48 |
+| 110  | Statistics section in Settings — read-only vault overview: plan count by status, word-count estimate, folder distribution; renderer-only over existing `listPlans` IPC | P2 | M | — | DONE — PR #49 |
+| 111  | Feedback capture — Help → Feedback dialog (category + message) + `src/main/feedback.ts` local JSON backend + `feedback:submit` IPC | P2 | M | — | IN PROGRESS — PR #53 open |
+| 112  | Discover slash commands/skills from `~/.claude` on disk + Composer `/`-triggered autocomplete dropdown (`commands:list` IPC + `src/main/commands.ts` scanner) | P2 | M | — | DONE — PR #54 |
+| 113  | Custom standing instructions field in Settings → Models & generation; prepended to every generation (create + revise + edit) via `buildPrompt` chokepoint; all four backends inherit | P2 | S–M | — | DONE — PR #51 |
+| 114  | Quick-open palette (Cmd/Ctrl-K) — centered modal fuzzy-filter over vault plan titles; registry-driven shortcut; renderer-only, reuses `entries` + `openPlan` from `App.tsx` | P2 | M | — | DONE — PR #52 |
+| 115  | Prose selection formatting toolbar — Tiptap BubbleMenu on text selection in prose blocks (bold/italic/code/H1/H2/list/quote); no plan doc committed | P3 | S | 103 | DONE — PR #50 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

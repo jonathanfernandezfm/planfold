@@ -97,7 +97,7 @@ export function ProseToolbar({ editor }: ProseToolbarProps): JSX.Element | null 
           aria-pressed={btn.isActive}
           onMouseDown={btn.onMouseDown}
           className={[
-            'flex items-center justify-center rounded px-1.5 py-0.5 text-xs font-medium transition-colors',
+            'flex items-center justify-center rounded px-1.5 py-0.5 text-xs font-medium transition-colors border-none',
             btn.isActive
               ? 'bg-accent-soft text-accent'
               : 'text-ink-soft hover:bg-hover'
