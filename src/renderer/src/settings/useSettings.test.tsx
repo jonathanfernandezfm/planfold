@@ -36,7 +36,8 @@ describe('useSettings', () => {
       defaultEffort: 'high',
       defaultContextDirs: ['/r'],
       providers: { claude: { cli: true, api: true }, codex: { cli: true, api: true } },
-      defaultCommands: []
+      defaultCommands: [],
+      customInstructions: ''
     })
   })
 
@@ -76,6 +77,27 @@ describe('useSettings cross-instance sync', () => {
     expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')).toMatchObject({
       defaultContextDirs: ['/foo']
     })
+  })
+})
+
+describe('useSettings customInstructions', () => {
+  it('default customInstructions is an empty string', () => {
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.customInstructions).toBe('')
+  })
+
+  it('a stored payload without customInstructions merges to empty string', () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultModel: 'claude-sonnet-4-6' }))
+    _resetSettingsStore()
+    const { result } = renderHook(() => useSettings())
+    expect(result.current.settings.customInstructions).toBe('')
+  })
+
+  it('persists and reads back customInstructions', () => {
+    const { result } = renderHook(() => useSettings())
+    act(() => result.current.update({ customInstructions: 'Always include a rollback section.' }))
+    const { result: second } = renderHook(() => useSettings())
+    expect(second.current.settings.customInstructions).toBe('Always include a rollback section.')
   })
 })
 

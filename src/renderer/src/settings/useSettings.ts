@@ -8,6 +8,7 @@ export interface Settings {
   defaultContextDirs: string[]
   providers: TransportEnable
   defaultCommands: string[]
+  customInstructions: string
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
@@ -23,7 +24,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultEffort: DEFAULT_EFFORT,
   defaultContextDirs: [],
   providers: DEFAULT_PROVIDERS,
-  defaultCommands: []
+  defaultCommands: [],
+  customInstructions: ''
 }
 
 function readLegacy(): Partial<Settings> {
@@ -54,7 +56,8 @@ function mergeSettings(stored: Partial<Settings>): Settings {
       claude: { cli: sp?.claude?.cli ?? true, api: sp?.claude?.api ?? true },
       codex: { cli: sp?.codex?.cli ?? true, api: sp?.codex?.api ?? true }
     },
-    defaultCommands: stored.defaultCommands ?? []
+    defaultCommands: stored.defaultCommands ?? [],
+    customInstructions: stored.customInstructions ?? ''
   }
 }
 

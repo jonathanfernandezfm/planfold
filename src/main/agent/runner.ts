@@ -77,18 +77,20 @@ export interface RunnerDeps {
 }
 
 export function buildPrompt(req: GenerateRequest): string {
+  const instr = (req.customInstructions ?? '').trim()
+  const prefix = instr ? `--- INSTRUCTIONS ---\n${instr}\n--- END INSTRUCTIONS ---\n\n` : ''
   if (req.mode === 'edit' && req.currentPlan) {
     const scope = req.focus
       ? `The user is focused on this ${req.editScope === 'selection' ? 'selected text' : 'section'}:\n--- FOCUS ---\n${req.focus}\n--- END FOCUS ---\nMake changes ONLY to this focused region (and immediately adjacent text it forces to change). Do not touch anything else.`
       : `Apply the instruction to the plan as a whole. If the user asks to ADD content, append it (empty SEARCH); if they ask to CHANGE something, edit only the specific text that must change.`
-    return `${req.task}\n\n${scope}\n\n--- CURRENT PLAN (full document, for context — reply with edit blocks only) ---\n${req.currentPlan}`
+    return `${prefix}${req.task}\n\n${scope}\n\n--- CURRENT PLAN (full document, for context — reply with edit blocks only) ---\n${req.currentPlan}`
   }
   if (req.mode === 'revise' && req.currentPlan) {
-    return `${req.task}\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n${req.currentPlan}`
+    return `${prefix}${req.task}\n\n--- CURRENT PLAN (revise this; output the full updated plan) ---\n${req.currentPlan}`
   }
   const commands = (req.commands ?? []).map((c) => c.trim()).filter(Boolean)
-  if (commands.length) return `${commands.join('\n')}\n\n${req.task}`
-  return req.task
+  if (commands.length) return `${prefix}${commands.join('\n')}\n\n${req.task}`
+  return `${prefix}${req.task}`
 }
 
 function buildArgs(req: GenerateRequest, contractFile: string): string[] {

@@ -436,7 +436,28 @@ function ModelsSection(): JSX.Element {
         </div>
       </div>
       <CommandsRow />
+      <CustomInstructionsRow />
     </>
+  )
+}
+
+function CustomInstructionsRow(): JSX.Element {
+  const { settings, update } = useSettings()
+  return (
+    <div className="border-b border-line py-6 last:border-b-0">
+      <div className="text-[14.5px] font-medium text-ink">Custom instructions</div>
+      <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
+        Standing guidance added to every generation (create, revise, and edit). E.g. coding
+        conventions or sections to always include.
+      </div>
+      <textarea
+        aria-label="Custom instructions"
+        rows={4}
+        value={settings.customInstructions}
+        onChange={(e) => update({ customInstructions: e.target.value })}
+        className="mt-3 w-full rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      />
+    </div>
   )
 }
 

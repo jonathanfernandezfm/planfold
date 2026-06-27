@@ -306,7 +306,8 @@ export default function App(): JSX.Element {
         model,
         effort,
         contextDirs,
-        backendId: backendFor(model)
+        backendId: backendFor(model),
+        customInstructions: settings.customInstructions
       })
     } catch {
       pendingEditRef.current = null
@@ -335,7 +336,8 @@ export default function App(): JSX.Element {
           effort: config.effort,
           contextDirs,
           commands: settings.defaultCommands,
-          backendId: backendFor(config.model)
+          backendId: backendFor(config.model),
+          customInstructions: settings.customInstructions
         })
       } catch {
         setGeneratingPath(null)

@@ -119,6 +119,8 @@ export function registerIpc(): void {
     assertString(req?.task)
     if (req.model != null) assertString(req.model)
     if (req.effort != null) assertString(req.effort)
+    if (req.customInstructions != null && typeof req.customInstructions !== 'string')
+      throw new Error('Invalid argument')
     const dirs: string[] = Array.isArray(req.contextDirs) ? req.contextDirs : []
     for (const d of dirs) {
       assertString(d)
