@@ -19,7 +19,7 @@ import {
   Key,
   StatsReport
 } from 'iconoir-react'
-import { useSettings, PROFILE_COLORS } from '../../settings/useSettings'
+import { useSettings, PROFILE_COLORS, type BackendRunConfig } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
 import { EFFORTS, PROVIDERS, providerReady, type ProviderId, type TransportKind } from '../../models'
 import type { Effort } from '@shared/agent'
@@ -776,13 +776,77 @@ function ApiKeyRow({
   )
 }
 
+/** CLI backends surfaced in the Developer section's run configuration. */
+const CLI_BACKENDS: { id: string; label: string }[] = [
+  { id: 'claude-cli', label: 'Claude CLI' },
+  { id: 'codex-cli', label: 'Codex CLI' }
+]
+
 function DeveloperSection(): JSX.Element {
+  const { settings, update } = useSettings()
+  const cfgOf = (id: string): BackendRunConfig => settings.backendConfig[id] ?? {}
+  const setBackend = (id: string, patch: Partial<BackendRunConfig>): void => {
+    update({
+      backendConfig: {
+        ...settings.backendConfig,
+        [id]: { ...cfgOf(id), ...patch }
+      }
+    })
+  }
   return (
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Developer</h2>
       <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">Advanced agent configuration.</p>
       <ApiKeyRow keyId="anthropic" label="Anthropic API key" placeholder="sk-ant-…" usedBy="Anthropic API" />
       <ApiKeyRow keyId="openai" label="OpenAI API key" placeholder="sk-…" usedBy="Codex API" />
+
+      <h3 className="mb-2.5 mt-12 font-read text-[20px] font-semibold leading-[1.15]">CLI run configuration</h3>
+      <p className="mb-6 text-[13.5px] leading-[1.5] text-ink-soft">
+        Optional extra arguments and run timeouts for each local CLI backend.
+      </p>
+      {CLI_BACKENDS.map(({ id, label }) => {
+        const cfg = cfgOf(id)
+        return (
+          <div key={id} className="border-b border-line py-6 last:border-b-0">
+            <div className="mb-3 text-[14.5px] font-medium text-ink">{label}</div>
+            <div className="flex flex-wrap items-start gap-7">
+              <label className="flex min-w-[220px] flex-1 flex-col gap-1.5">
+                <span className="text-[12.5px] text-ink-soft">Extra arguments</span>
+                <input
+                  type="text"
+                  aria-label={`${label} extra arguments`}
+                  placeholder="e.g. --verbose --no-cache"
+                  value={cfg.extraArgs ?? ''}
+                  onChange={(e) => setBackend(id, { extraArgs: e.target.value })}
+                  className="rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
+              </label>
+              <label className="flex w-[180px] shrink-0 flex-col gap-1.5">
+                <span className="text-[12.5px] text-ink-soft">Timeout (seconds)</span>
+                <input
+                  type="number"
+                  min="0"
+                  aria-label={`${label} timeout seconds`}
+                  placeholder="none"
+                  value={cfg.timeoutSec ?? ''}
+                  onChange={(e) =>
+                    setBackend(id, {
+                      timeoutSec: e.target.value === '' ? undefined : Number(e.target.value)
+                    })
+                  }
+                  className="rounded-[9px] border border-line bg-code px-[11px] py-2 text-[12.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                />
+                <span className="text-[11.5px] leading-[1.45] text-ink-soft">
+                  Optional. Kills the run after this many seconds.
+                </span>
+              </label>
+            </div>
+            <p className="mt-2.5 text-[11.5px] leading-[1.5] text-ink-soft">
+              Arguments are validated to a flag charset; unsupported characters are dropped.
+            </p>
+          </div>
+        )
+      })}
     </>
   )
 }

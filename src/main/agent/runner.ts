@@ -76,6 +76,29 @@ export interface RunnerDeps {
   removeContractFile?: (file: string) => void
 }
 
+/**
+ * Strict allowlist for user-supplied CLI args. Each arg must match a flag-like
+ * charset (alphanumerics, `_`, `.`, `/`, `:`, `=`, `-`). Args that fail are
+ * DROPPED and reported via `log` — they are never passed to the shell. This is
+ * the shell-injection guard: the CLIs spawn with `shell: true`, so spaces,
+ * quotes, `&`, `|`, `;`, etc. would otherwise be interpreted by cmd.exe.
+ */
+const ARG_CHARSET = /^[\w./:=-]+$/
+
+/**
+ * Filter user-supplied CLI args down to those matching the safe flag charset.
+ * Dropped args are reported through `log` (when provided). Pure/testable.
+ */
+export function validateExtraArgs(args?: string[], log?: AgentLogger): string[] {
+  if (!args?.length) return []
+  const kept: string[] = []
+  for (const a of args) {
+    if (ARG_CHARSET.test(a)) kept.push(a)
+    else log?.('dropped-arg', a)
+  }
+  return kept
+}
+
 export function buildPrompt(req: GenerateRequest): string {
   const instr = (req.customInstructions ?? '').trim()
   const prefix = instr ? `--- INSTRUCTIONS ---\n${instr}\n--- END INSTRUCTIONS ---\n\n` : ''
@@ -93,7 +116,7 @@ export function buildPrompt(req: GenerateRequest): string {
   return `${prefix}${req.task}`
 }
 
-function buildArgs(req: GenerateRequest, contractFile: string): string[] {
+function buildArgs(req: GenerateRequest, contractFile: string, log?: AgentLogger): string[] {
   // No positional PROMPT and no inline `--append-system-prompt` text: both are
   // delivered out-of-band (stdin and the contract file) to survive cmd.exe
   // arg-splitting under `shell: true`. See runAgent() for delivery.
@@ -114,6 +137,7 @@ function buildArgs(req: GenerateRequest, contractFile: string): string[] {
   if (req.effort) args.push('--effort', req.effort)
   const dirs = req.contextDirs ?? []
   for (let i = 1; i < dirs.length; i++) args.push('--add-dir', dirs[i])
+  args.push(...validateExtraArgs(req.extraArgs, log))
   return args
 }
 
@@ -131,7 +155,7 @@ export function runAgent(
     (req.mode === 'edit' ? EDIT_CONTRACT : req.mode === 'revise' ? REVISE_CONTRACT : CREATE_CONTRACT)
   const dirs = req.contextDirs ?? []
   const contractFile = writeContractFile(contract)
-  const child = spawn('claude', buildArgs(req, contractFile), {
+  const child = spawn('claude', buildArgs(req, contractFile, log), {
     cwd: dirs[0] ?? process.cwd(),
     shell: true
   })
@@ -153,9 +177,11 @@ export function runAgent(
   let settled = false
   let cleaned = false
   let stderrBuf = ''
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined
   const cleanup = (): void => {
     if (cleaned) return
     cleaned = true
+    if (timeoutHandle) clearTimeout(timeoutHandle)
     removeContractFile(contractFile)
   }
 
@@ -202,6 +228,13 @@ export function runAgent(
     cleanup()
     settle({ type: 'error', message: err.message })
   })
+
+  if (req.timeoutMs != null && Number.isFinite(req.timeoutMs) && req.timeoutMs > 0) {
+    timeoutHandle = setTimeout(() => {
+      child.kill()
+      settle({ type: 'error', message: `Plan generation timed out after ${req.timeoutMs}ms` })
+    }, req.timeoutMs)
+  }
 
   return {
     cancel: () => {

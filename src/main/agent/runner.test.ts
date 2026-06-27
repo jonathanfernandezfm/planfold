@@ -1,6 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
 import { EventEmitter } from 'events'
-import { runAgent, buildPrompt, CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT } from './runner'
+import {
+  runAgent,
+  buildPrompt,
+  CREATE_CONTRACT,
+  REVISE_CONTRACT,
+  EDIT_CONTRACT,
+  validateExtraArgs
+} from './runner'
 import { PLAN_FENCE } from './plan-extractor'
 import type { AgentEvent } from '../../shared/agent'
 
@@ -246,6 +253,98 @@ describe('runAgent', () => {
     )
     child.emit('close', 0)
     expect(removed).toEqual(['<contract-file>'])
+  })
+
+  it('appends validated extraArgs after the built-in args', () => {
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    runAgent(
+      { task: 'T', extraArgs: ['--verbose', '--no-cache'] },
+      () => {},
+      { spawn: spawn as never, contractContent: 'C', ...noFs }
+    )
+    const args = spawn.mock.calls[0][1] as string[]
+    const contractIndex = args.indexOf('<contract-file>')
+    expect(args.slice(contractIndex + 1)).toEqual(['--verbose', '--no-cache'])
+  })
+
+  it('kills the child and emits an error when timeoutMs elapses', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    runAgent({ task: 'T', timeoutMs: 1000 }, (e) => events.push(e), {
+      spawn: spawn as never,
+      contractContent: 'C',
+      ...noFs
+    })
+    expect(child.kill).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
+    expect(child.kill).toHaveBeenCalledTimes(1)
+    expect(events).toEqual([{ type: 'error', message: 'Plan generation timed out after 1000ms' }])
+    // A subsequent close is a no-op — already settled.
+    child.emit('close', null)
+    expect(events).toHaveLength(1)
+    vi.useRealTimers()
+  })
+
+  it('clears the timeout on cancel so it never fires', () => {
+    vi.useFakeTimers()
+    const child = fakeChild()
+    const spawn = vi.fn().mockReturnValue(child)
+    const events: AgentEvent[] = []
+    const handle = runAgent({ task: 'T', timeoutMs: 1000 }, (e) => events.push(e), {
+      spawn: spawn as never,
+      contractContent: 'C',
+      ...noFs
+    })
+    handle.cancel()
+    vi.advanceTimersByTime(2000)
+    expect(events).toEqual([])
+    vi.useRealTimers()
+  })
+})
+
+describe('validateExtraArgs', () => {
+  it('returns [] for undefined/empty input', () => {
+    expect(validateExtraArgs()).toEqual([])
+    expect(validateExtraArgs([])).toEqual([])
+  })
+
+  it('keeps args matching the flag charset', () => {
+    expect(validateExtraArgs(['--verbose', '--model=gpt-5', '-p', '/repo:sub', 'a.b'])).toEqual([
+      '--verbose',
+      '--model=gpt-5',
+      '-p',
+      '/repo:sub',
+      'a.b'
+    ])
+  })
+
+  it('drops args containing spaces, quotes, shell metacharacters, or backslashes', () => {
+    const dropped: string[] = []
+    const log = (_e: string, data?: unknown) => dropped.push(String(data))
+    const kept = validateExtraArgs(
+      ['ok', 'rm -rf /', 'a&b', 'c|d', 'e;f', '"q"', 'with space', 'back\\slash', 'tilde~', '$HOME'],
+      log as never
+    )
+    expect(kept).toEqual(['ok'])
+    expect(dropped).toEqual([
+      'rm -rf /',
+      'a&b',
+      'c|d',
+      'e;f',
+      '"q"',
+      'with space',
+      'back\\slash',
+      'tilde~',
+      '$HOME'
+    ])
+  })
+
+  it('does not log when no logger is supplied', () => {
+    const kept = validateExtraArgs(['good', 'bad arg'])
+    expect(kept).toEqual(['good'])
   })
 })
 

@@ -8,6 +8,13 @@ export interface Profile {
   color: string
 }
 
+export interface BackendRunConfig {
+  /** Space-separated extra CLI args. Validated to a flag charset at spawn time. */
+  extraArgs?: string
+  /** Kill the run after this many seconds. Empty/undefined ⇒ no timeout. */
+  timeoutSec?: number
+}
+
 export interface Settings {
   defaultModel: string
   defaultEffort: Effort
@@ -18,6 +25,8 @@ export interface Settings {
   reviseInstructions: string
   editInstructions: string
   profile: Profile
+  /** Per-CLI-backend run options, keyed by backendId (e.g. 'claude-cli'). */
+  backendConfig: Record<string, BackendRunConfig>
 }
 
 export const SETTINGS_KEY = 'planfold.settings'
@@ -47,7 +56,8 @@ export const DEFAULT_SETTINGS: Settings = {
   createInstructions: '',
   reviseInstructions: '',
   editInstructions: '',
-  profile: { name: '', email: '', color: PROFILE_COLORS[0] }
+  profile: { name: '', email: '', color: PROFILE_COLORS[0] },
+  backendConfig: {}
 }
 
 function readLegacy(): Partial<Settings> {
@@ -99,7 +109,8 @@ function mergeSettings(stored: Partial<Settings> & { customInstructions?: string
       name: stored.profile?.name ?? '',
       email: stored.profile?.email ?? '',
       color: stored.profile?.color ?? DEFAULT_SETTINGS.profile.color
-    }
+    },
+    backendConfig: stored.backendConfig ?? {}
   }
 }
 
