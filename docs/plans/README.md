@@ -135,6 +135,7 @@ before trusting the "Current state" sections.
 | 160  | Backend service — standalone Hono server (auth/config/feedback/changelog) | P2 | L | — | DONE |
 | 162  | Server-controlled remote config client + announcement banner | P2 | M | 160 | DONE |
 | 172  | assertInsideVault hardening — resolve the longest existing ancestor so symlinked parents can't escape the vault for new-file writes | P1 | M | — | DONE |
+| 174  | Remove the dead useGeneration hook (re-point the two type-only GenStatus imports to generationStore) | P3 | S | — | DONE |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
