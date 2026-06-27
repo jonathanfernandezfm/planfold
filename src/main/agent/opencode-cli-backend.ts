@@ -82,8 +82,10 @@ export class OpenCodeCliBackend implements AgentBackend {
     const buffer = createLineBuffer()
     let settled = false
     let stderrBuf = ''
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined
     const settle = (event: AgentEvent): void => {
       if (settled) return
+      if (timeoutHandle) clearTimeout(timeoutHandle)
       settled = true
       onEvent(event)
     }
@@ -128,8 +130,16 @@ export class OpenCodeCliBackend implements AgentBackend {
       settle({ type: 'error', message: err.message })
     })
 
+    if (req.timeoutMs != null && Number.isFinite(req.timeoutMs) && req.timeoutMs > 0) {
+      timeoutHandle = setTimeout(() => {
+        child.kill()
+        settle({ type: 'error', message: `Plan generation timed out after ${req.timeoutMs}ms` })
+      }, req.timeoutMs)
+    }
+
     return {
       cancel: () => {
+        if (timeoutHandle) clearTimeout(timeoutHandle)
         settled = true
         child.kill()
       }

@@ -12,6 +12,10 @@ import {
   ContextMenuSubPanel,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
   TextField,
   cn,
   type TextFieldProps
@@ -138,6 +142,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
   const [newSubfolderText, setNewSubfolderText] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
   const [copiedPath, setCopiedPath] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'plan' | 'folder'; path: string; title: string } | null>(null)
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]))
@@ -398,7 +403,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             </span>
           </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
+          <ContextMenuItem danger onSelect={() => setPendingDelete({ kind: 'plan', path: e.path, title: e.title })}>
             <span className="flex items-center gap-2">
               <Trash width={14} height={14} aria-hidden />
               Delete
@@ -561,9 +566,28 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
+            onClick={() => runFolderAction(() => void copyPath(node.path))}
+            onSelect={() => runFolderAction(() => void copyPath(node.path))}
+          >
+            <span className="flex items-center gap-2">
+              <PasteClipboard width={14} height={14} aria-hidden />
+              {copiedPath === node.path ? 'Copied' : 'Copy path'}
+            </span>
+          </ContextMenuItem>
+          <ContextMenuItem
+            onClick={() => runFolderAction(() => onReveal(node.path))}
+            onSelect={() => runFolderAction(() => onReveal(node.path))}
+          >
+            <span className="flex items-center gap-2">
+              <Folder width={14} height={14} aria-hidden />
+              Reveal in file manager
+            </span>
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem
             danger
-            onClick={() => runFolderAction(() => onDeleteFolder(node.path))}
-            onSelect={() => runFolderAction(() => onDeleteFolder(node.path))}
+            onClick={() => runFolderAction(() => setPendingDelete({ kind: 'folder', path: node.path, title: node.name }))}
+            onSelect={() => runFolderAction(() => setPendingDelete({ kind: 'folder', path: node.path, title: node.name }))}
           >
             <span className="flex items-center gap-2">
               <Trash width={14} height={14} aria-hidden />
@@ -575,8 +599,46 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     )
   }
 
+  const confirmDelete = (): void => {
+    if (!pendingDelete) return
+    if (pendingDelete.kind === 'plan') onDelete(pendingDelete.path)
+    else onDeleteFolder(pendingDelete.path)
+    setPendingDelete(null)
+  }
+
   return (
     <nav className="flex flex-col gap-px py-2">
+      <Dialog open={pendingDelete !== null} onOpenChange={(open) => { if (!open) setPendingDelete(null) }}>
+        <DialogContent>
+          <DialogTitle>
+            {pendingDelete?.kind === 'folder' ? `Delete folder "${pendingDelete.title}"?` : `Delete "${pendingDelete?.title}"?`}
+          </DialogTitle>
+          <DialogDescription>
+            {pendingDelete?.kind === 'folder'
+              ? 'This will permanently delete the folder and all plans inside it. This cannot be undone.'
+              : 'This will permanently delete the plan. This cannot be undone.'}
+          </DialogDescription>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              className="rounded-lg border border-line bg-transparent px-3 py-1.5 font-ui text-[13px] text-ink hover:bg-hover"
+              onClick={() => setPendingDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="rounded-lg bg-red-600 px-3 py-1.5 font-ui text-[13px] text-white hover:bg-red-700"
+              onClick={confirmDelete}
+            >
+              Delete
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="min-h-[6px]" onDragOver={allowDrop} onDrop={dropTo('')}>
         {tree.rootEntries.map(renderRow)}
       </div>
