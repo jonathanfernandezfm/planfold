@@ -11,8 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "hono": "^4.6.0",
-    "@hono/node-server": "^1.13.0"
+    "@clerk/backend": "^3.8.4",
+    "@hono/node-server": "^1.13.0",
+    "hono": "^4.6.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
