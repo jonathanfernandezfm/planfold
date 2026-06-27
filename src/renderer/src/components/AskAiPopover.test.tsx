@@ -7,6 +7,18 @@ const open = (user: ReturnType<typeof userEvent.setup>): Promise<void> =>
   user.click(screen.getByRole('button', { name: /open/i }))
 
 describe('AskAiPopover', () => {
+  it('textarea uses theme tokens instead of hardcoded bg-white', async () => {
+    const user = userEvent.setup()
+    render(<AskAiPopover onAsk={vi.fn()} trigger={<button type="button">open</button>} />)
+    await open(user)
+    const textarea = await screen.findByPlaceholderText(/Ask AI to change this/)
+    // Must use CSS-variable-backed tokens so dark mode works
+    expect(textarea.className).not.toContain('bg-white')
+    expect(textarea.className).toContain('bg-card')
+    expect(textarea.className).toContain('text-ink')
+    expect(textarea.className).toContain('placeholder:text-ink-soft')
+  })
+
   it('opens the popup with the placeholder when the trigger is clicked', async () => {
     const user = userEvent.setup()
     render(<AskAiPopover onAsk={vi.fn()} trigger={<button type="button">open</button>} />)

@@ -18,7 +18,7 @@ const api: PlanfoldApi = {
   },
   savePlan: (title, raw) => ipcRenderer.invoke(IPC.savePlan, title, raw),
   pickDirectory: () => ipcRenderer.invoke(IPC.pickDirectory),
-  createPlan: (title) => ipcRenderer.invoke(IPC.createPlan, title),
+  createPlan: (title, folder) => ipcRenderer.invoke(IPC.createPlan, title, folder),
   movePlan: (path, folder) => ipcRenderer.invoke(IPC.movePlan, path, folder),
   renamePlan: (path, title) => ipcRenderer.invoke(IPC.renamePlan, path, title),
   deletePlan: (path) => ipcRenderer.invoke(IPC.deletePlan, path),
