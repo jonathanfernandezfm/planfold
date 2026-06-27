@@ -79,20 +79,90 @@ describe('VaultTree', () => {
     expect(screen.queryByText('Auth')).toBeNull()
   })
 
-  it('opens a context menu on right-click and deletes', () => {
+  it('clicking plan Delete opens the confirm dialog and does NOT call onDelete yet', async () => {
     const onDelete = vi.fn()
     render(<VaultTree {...base} onDelete={onDelete} />)
     fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
-    expect(onDelete).toHaveBeenCalledWith('/v/loose.md')
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
   })
 
-  it('deletes a folder via folder right-click', () => {
+  it('confirming the plan delete dialog calls onDelete and closes the dialog', async () => {
+    const onDelete = vi.fn()
+    render(<VaultTree {...base} onDelete={onDelete} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDelete).toHaveBeenCalledWith('/v/loose.md')
+    expect(onDelete).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('cancelling the plan delete dialog does not call onDelete', async () => {
+    const onDelete = vi.fn()
+    render(<VaultTree {...base} onDelete={onDelete} />)
+    fireEvent.contextMenu(screen.getByText('Loose').closest('[data-testid="plan-row"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('clicking folder Delete folder opens the confirm dialog and does NOT call onDeleteFolder yet', async () => {
     const onDeleteFolder = vi.fn()
     render(<VaultTree {...base} onDeleteFolder={onDeleteFolder} />)
     fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete folder' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(onDeleteFolder).not.toHaveBeenCalled()
+  })
+
+  it('confirming the folder delete dialog calls onDeleteFolder once', async () => {
+    const onDeleteFolder = vi.fn()
+    render(<VaultTree {...base} onDeleteFolder={onDeleteFolder} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete folder' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDeleteFolder).toHaveBeenCalledWith('Empty')
+    expect(onDeleteFolder).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('cancelling the folder delete dialog does not call onDeleteFolder', async () => {
+    const onDeleteFolder = vi.fn()
+    render(<VaultTree {...base} onDeleteFolder={onDeleteFolder} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete folder' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onDeleteFolder).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('folder context menu has Copy path and Reveal in file manager items', () => {
+    render(<VaultTree {...base} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    expect(screen.getByRole('menuitem', { name: 'Copy path' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Reveal in file manager' })).toBeInTheDocument()
+  })
+
+  it('folder Copy path writes folder path to clipboard', async () => {
+    render(<VaultTree {...base} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy path' }))
+    await waitFor(() => expect(clipboardWriteText).toHaveBeenCalledWith('Empty'))
+  })
+
+  it('folder Reveal in file manager calls onReveal with the folder path', () => {
+    const onReveal = vi.fn()
+    render(<VaultTree {...base} onReveal={onReveal} />)
+    fireEvent.contextMenu(screen.getByText('Empty').closest('[data-testid="folder-group"]')!)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reveal in file manager' }))
+    expect(onReveal).toHaveBeenCalledWith('Empty')
   })
 
   it('moves a plan via the context menu submenu', async () => {
