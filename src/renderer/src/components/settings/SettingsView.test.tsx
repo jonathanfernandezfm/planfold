@@ -153,4 +153,15 @@ describe('SettingsView', () => {
     await user.click(screen.getByRole('button', { name: /Statistics/ }))
     expect(await screen.findByText('3')).toBeInTheDocument()
   })
+
+  it('the settings content wrapper carries an explicit w-[700px] class for uniform width', () => {
+    const { container } = render(
+      <SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />
+    )
+    const main = container.querySelector('main')
+    expect(main).not.toBeNull()
+    const wrapper = main!.firstElementChild as HTMLElement
+    expect(wrapper.className).toContain('w-[700px]')
+    expect(wrapper.className).toContain('max-w-[700px]')
+  })
 })

@@ -107,6 +107,7 @@ before trusting the "Current state" sections.
 | 116 | Separate custom instructions per create/revise/edit mode | P2 | S–M | — | DONE — this PR |
 | 117  | Hover + pressed/click states on the prose floating toolbar | P3 | S | 115 | DONE — this PR |
 | 118  | Quick-open palette: input restyle + keyboard-nav hover-hijack fix | P2 | S | 114 | DONE — this PR |
+| 122 | Uniform 700px width across Settings sections (incl. analytics/statistics) | P3 | S | 110 | DONE — this PR |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

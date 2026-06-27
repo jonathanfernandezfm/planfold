@@ -187,7 +187,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
           ))}
         </nav>
         <main className="flex-1 overflow-y-auto flex flex-col items-center [scrollbar-gutter:stable_both-edges]">
-          <div className="max-w-[700px] px-14 pt-12 pb-[120px]">
+          <div className="w-[700px] max-w-[700px] px-14 pt-12 pb-[120px]">
             {section === 'general' && (
               <GeneralSection vaultDir={vaultDir} onChangeVault={onChangeVault} />
             )}
