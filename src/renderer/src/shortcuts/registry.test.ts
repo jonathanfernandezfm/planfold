@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest'
-import { eventMatchesBinding, formatBinding } from './registry'
+import { eventMatchesBinding, formatBinding, SHORTCUTS } from './registry'
 
 const ev = (init: Partial<KeyboardEvent>): KeyboardEvent =>
   new KeyboardEvent('keydown', init as KeyboardEventInit)
@@ -28,5 +28,18 @@ describe('formatBinding', () => {
   })
   it('renders text modifiers off-mac', () => {
     expect(formatBinding({ key: ',', mod: true }, false)).toEqual(['Ctrl', ','])
+  })
+})
+
+describe('SHORTCUTS', () => {
+  it('registers quick-open as a global Cmd/Ctrl-K navigation binding', () => {
+    const qo = SHORTCUTS.find((s) => s.id === 'quick-open')
+    expect(qo).toBeDefined()
+    expect(qo).toMatchObject({
+      id: 'quick-open',
+      category: 'Navigation',
+      global: true,
+      binding: { key: 'k', mod: true }
+    })
   })
 })

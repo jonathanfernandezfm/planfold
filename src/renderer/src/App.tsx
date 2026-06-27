@@ -39,6 +39,7 @@ import { DEFAULT_MODEL, pickBackendId } from './models'
 import { useBackendStatus } from './status/useBackendStatus'
 import { useKeyboardShortcuts } from './shortcuts/useKeyboardShortcuts'
 import { KeyboardShortcutsDialog } from './components/KeyboardShortcutsDialog'
+import { QuickOpen } from './components/QuickOpen'
 import { cn } from './ui/lib/cn'
 
 function deriveTitle(task: string): string {
@@ -78,6 +79,7 @@ export default function App(): JSX.Element {
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(false)
   const composerRef = useRef<ComposerHandle>(null)
   const { settings } = useSettings()
   const savingRef = useRef(false)
@@ -454,6 +456,7 @@ export default function App(): JSX.Element {
     'new-plan': newPlan,
     'focus-composer': () => composerRef.current?.focus(),
     'open-settings': () => setView('settings'),
+    'quick-open': () => setQuickOpen(true),
     'show-shortcuts': () => setShortcutsOpen(true),
     'toggle-theme': () => setTheme(theme === 'dark' ? 'light' : 'dark')
   })
@@ -646,6 +649,12 @@ export default function App(): JSX.Element {
         <Composer ref={composerRef} mode={composerMode} busy={isStreaming} onSubmit={submitComposer} />
       </main>
       <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <QuickOpen
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        entries={entries}
+        onSelect={(p) => { void openPlan(p); setView('workspace') }}
+      />
       </div>
     </div>
   )
