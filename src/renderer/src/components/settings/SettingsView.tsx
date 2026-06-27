@@ -32,7 +32,7 @@ import { ProviderIcon } from '../icons/ProviderIcon'
 import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
 import type { RepoRef } from '../../repos'
-import type { VaultEntry } from '@shared/ipc'
+import type { CommandInfo, VaultEntry } from '@shared/ipc'
 
 export type SectionId =
   | 'general'
@@ -409,6 +409,14 @@ function ProvidersSection(): JSX.Element {
 
 function ModelsSection(): JSX.Element {
   const { settings, update } = useSettings()
+  const [openCodeModels, setOpenCodeModels] = useState<string[]>([])
+
+  useEffect(() => {
+    window.planfold.listOpenCodeModels().then(setOpenCodeModels).catch(() => {
+      setOpenCodeModels([])
+    })
+  }, [])
+
   return (
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Models &amp; generation</h2>
@@ -427,6 +435,7 @@ function ModelsSection(): JSX.Element {
             ariaLabel="Default model"
             value={settings.defaultModel}
             onValueChange={(v) => update({ defaultModel: v })}
+            openCodeModels={openCodeModels}
           />
         </div>
       </div>
@@ -506,10 +515,33 @@ function CustomInstructionsRow(): JSX.Element {
   )
 }
 
+/** Label for each agent origin. */
+const AGENT_LABELS: Record<CommandInfo['agent'], string> = {
+  claude: 'Claude',
+  opencode: 'OpenCode',
+  codex: 'Codex'
+}
+
+/** Token colors per agent — uses existing accent/rail tokens only. */
+function AgentBadge({ agent }: { agent: CommandInfo['agent'] }): JSX.Element {
+  return (
+    <span className="shrink-0 rounded-md bg-rail px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-ink-soft">
+      {AGENT_LABELS[agent]}
+    </span>
+  )
+}
+
 function CommandsRow(): JSX.Element {
   const { settings, update } = useSettings()
   const commands = settings.defaultCommands
   const [draft, setDraft] = useState('')
+  const [discovered, setDiscovered] = useState<CommandInfo[] | null>(null)
+
+  useEffect(() => {
+    window.planfold.listCommands().then(setDiscovered).catch(() => {
+      setDiscovered([])
+    })
+  }, [])
 
   const add = (): void => {
     const v = draft.trim()
@@ -571,6 +603,34 @@ function CommandsRow(): JSX.Element {
           Add
         </Button>
       </div>
+
+      {/* Discovered commands — read-only list showing what was found on disk */}
+      {discovered !== null && discovered.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 text-[12px] font-medium text-ink-soft">Discovered on disk</div>
+          <div className="flex flex-col gap-1">
+            {discovered.map((cmd) => (
+              <div
+                key={`${cmd.agent}:${cmd.source}:${cmd.name}`}
+                className="flex items-center gap-2 rounded-lg bg-rail px-3 py-1.5"
+              >
+                <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink">
+                  {cmd.name}
+                </span>
+                {cmd.description && (
+                  <span className="hidden flex-1 truncate font-ui text-[11.5px] text-ink-soft sm:block">
+                    {cmd.description}
+                  </span>
+                )}
+                <span className="shrink-0 rounded-md bg-paper px-1.5 py-0.5 font-ui text-[10px] uppercase tracking-wide text-ink-soft">
+                  {cmd.source}
+                </span>
+                <AgentBadge agent={cmd.agent} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

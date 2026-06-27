@@ -6,6 +6,7 @@ export interface CommandInfo {
   name: string
   description: string
   source: 'user' | 'project'
+  agent: 'claude' | 'opencode' | 'codex'
 }
 
 export interface VaultEntry {
@@ -43,6 +44,7 @@ export interface PlanfoldApi {
   deleteApiKey(id: string): Promise<void>
   backendStatus(): Promise<BackendStatus[]>
   listCommands(): Promise<CommandInfo[]>
+  listOpenCodeModels(): Promise<string[]>
   listBranches(path: string): Promise<string[]>
 }
 
@@ -73,6 +75,7 @@ export const IPC = {
   deleteApiKey: 'secrets:deleteApiKey',
   backendStatus: 'backends:status',
   listCommands: 'commands:list',
+  listOpenCodeModels: 'commands:listOpenCodeModels',
   listBranches: 'repos:listBranches'
 } as const
 
