@@ -68,10 +68,10 @@ async function scanCommandDir(
 }
 
 /**
- * Scan user skill subdirectories from `baseDir/.claude/skills/`.
+ * Scan skill subdirectories from a skills dir.
  * Each immediate subdirectory that contains a `SKILL.md` file yields one entry.
  */
-async function scanSkillsDir(dir: string): Promise<CommandInfo[]> {
+async function scanSkillsDir(dir: string, source: 'user' | 'project'): Promise<CommandInfo[]> {
   const results: CommandInfo[] = []
   let entries: import('fs').Dirent[]
 
@@ -93,7 +93,7 @@ async function scanSkillsDir(dir: string): Promise<CommandInfo[]> {
         // Not a skill directory (no SKILL.md) or unreadable — skip
         return
       }
-      results.push({ name: `/${entry.name}`, description, source: 'user' })
+      results.push({ name: `/${entry.name}`, description, source })
     })
   )
 
@@ -101,33 +101,43 @@ async function scanSkillsDir(dir: string): Promise<CommandInfo[]> {
 }
 
 /**
- * List all available slash commands/skills discoverable from disk.
+ * List all available slash commands/skills/agents discoverable from disk.
  *
  * Scans:
  * - `<home>/.claude/commands/` — user commands (*.md files)
  * - `<home>/.claude/skills/`  — user skills (subdirs with SKILL.md)
+ * - `<home>/.claude/agents/`  — user agents (*.md files)
  * - `<cwd>/.claude/commands/` — project commands (*.md files, if cwd given)
+ * - `<cwd>/.claude/skills/`   — project skills (subdirs with SKILL.md, if cwd given)
+ * - `<cwd>/.claude/agents/`   — project agents (*.md files, if cwd given)
+ *
+ * Agent entries follow the same `/<name>` convention as commands and skills —
+ * they participate in the same autocomplete surface and settings chip list.
  *
  * De-duplicates by name (project shadows user). Sorts by name.
  * Never throws — returns [] for missing/unreadable directories.
  */
 export async function listCommands(home: string, cwd?: string): Promise<CommandInfo[]> {
-  const [userCommands, userSkills, projectCommands] = await Promise.all([
-    scanCommandDir(join(home, '.claude', 'commands'), 'user'),
-    scanSkillsDir(join(home, '.claude', 'skills')),
-    cwd ? scanCommandDir(join(cwd, '.claude', 'commands'), 'project') : Promise.resolve([])
-  ])
+  const [userCommands, userSkills, userAgents, projectCommands, projectSkills, projectAgents] =
+    await Promise.all([
+      scanCommandDir(join(home, '.claude', 'commands'), 'user'),
+      scanSkillsDir(join(home, '.claude', 'skills'), 'user'),
+      scanCommandDir(join(home, '.claude', 'agents'), 'user'),
+      cwd ? scanCommandDir(join(cwd, '.claude', 'commands'), 'project') : Promise.resolve([]),
+      cwd ? scanSkillsDir(join(cwd, '.claude', 'skills'), 'project') : Promise.resolve([]),
+      cwd ? scanCommandDir(join(cwd, '.claude', 'agents'), 'project') : Promise.resolve([])
+    ])
 
   // Merge: project overrides user by name
   const map = new Map<string, CommandInfo>()
 
   // Insert user entries first
-  for (const cmd of [...userCommands, ...userSkills]) {
+  for (const cmd of [...userCommands, ...userSkills, ...userAgents]) {
     map.set(cmd.name, cmd)
   }
 
   // Project entries shadow user entries
-  for (const cmd of projectCommands) {
+  for (const cmd of [...projectCommands, ...projectSkills, ...projectAgents]) {
     map.set(cmd.name, cmd)
   }
 
