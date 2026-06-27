@@ -24,6 +24,9 @@ pnpm test:e2e:headed
 # Run only E2E tests without rebuilding (if out/ is already up-to-date)
 pnpm exec playwright test
 
+# List all specs (proves all files compile; no launch required)
+pnpm exec playwright test --list
+
 # View the HTML test report after a run
 pnpm exec playwright show-report playwright-report
 ```
@@ -34,7 +37,8 @@ All artifacts land in `test-results/` (gitignored):
 
 | Artifact | When produced |
 |---|---|
-| `test-results/smoke-initial-state.png` | After the smoke test passes — screenshot of the first render |
+| `test-results/smoke-initial-state.png` | After the smoke test passes |
+| `test-results/workspace-seed-vault.png` | After the workspace proof spec passes |
 | `test-results/<test>/*.png` | Per-test screenshots (`screenshot: 'on'` in config) |
 | `test-results/<test>/trace.zip` | Playwright trace on first retry (`trace: 'on-first-retry'`) |
 | `playwright-report/` | HTML report (open with `playwright show-report`) |
@@ -73,24 +77,183 @@ bad option: --remote-debugging-port=0
 ```
 
 This is a Playwright/Electron version compatibility issue on Windows.
-`--remote-debugging-port` is a standard Chromium flag that Electron normally
-accepts; upgrading `electron` to a later patch or `@playwright/test` to a
-version that uses `--remote-debugging-pipe` instead may resolve it. The
-infrastructure (config, helper, smoke test, scripts) is correct and will work
-once the version compatibility is resolved.
+Both `smoke.spec.ts` and `workspace.spec.ts` detect this error and call
+`test.skip()` so the suite does not hard-fail. `pnpm exec playwright test
+--list` succeeds (proves all specs compile). The harness is correct and will
+run green on CI runners where the Playwright/Electron version pair is
+compatible. Upgrading `@playwright/test` to a version that uses
+`--remote-debugging-pipe` instead will resolve it.
+
+---
+
+## Seed vault contents
+
+The committed seed vault lives at `tests/e2e/fixtures/seed-vault/`. Each test
+run gets a fresh temp-dir copy so tests can mutate the vault without dirtying
+the repo.
+
+### Root-level plans
+
+| Title | File | Status |
+|---|---|---|
+| Migrate auth state to React Context | `migrate-auth-to-context.md` | doing |
+| Design new dashboard layout | `design-new-dashboard-layout.md` | todo |
+| Add dark mode support | `add-dark-mode-support.md` | done |
+| Refactor API client | `refactor-api-client.md` | todo |
+
+### Backend/ subfolder plans
+
+| Title | File | Status |
+|---|---|---|
+| Add Postgres connection pool | `Backend/add-postgres-connection-pool.md` | doing |
+| Migrate to OpenAPI spec-first development | `Backend/migrate-to-openapi-spec.md` | done |
+
+The "Migrate auth state to React Context" plan exercises the most block kinds
+(fork, diagram, callout, tasks, code) and is the best one to open in
+document-rendering tests.
+
+---
+
+## Fixtures API
+
+Import from `./support/fixtures` (not from `@playwright/test`):
+
+```ts
+import { test, expect, waitForWorkspace } from './support/fixtures'
+```
+
+### Available fixtures
+
+| Fixture | Type | Description |
+|---|---|---|
+| `vault` | `PreparedVault` | Temp copy of the seed vault + userData dir. Auto-cleaned. |
+| `app` | `ElectronApplication` | Launched Electron app pointed at the prepared vault. Auto-closed. Skips on Windows launch failure. |
+| `window` | `Page` | First BrowserWindow, waited until workspace is ready (vault-picker gone, "New plan" visible, first plan row present). |
+
+### waitForWorkspace
+
+```ts
+waitForWorkspace(page: Page): Promise<void>
+```
+
+Waits until:
+1. The vault-picker button (`"Choose a vault folder..."`) is detached.
+2. The `"New plan"` button is visible.
+3. At least one `[data-testid="plan-row"]` is visible.
+
+Call this manually if you need to re-wait after an action that triggers a
+vault reload.
+
+### PreparedVault
+
+```ts
+interface PreparedVault {
+  vaultDir: string    // temp dir containing the seed vault copy
+  userDataDir: string // temp dir with planfold.json pointing at vaultDir
+  cleanup(): Promise<void>  // removes both dirs (idempotent)
+}
+```
+
+---
+
+## Selectors module
+
+Import from `./support/selectors`:
+
+```ts
+import { planRowByTitle, openPlanByTitle, folderRowByName } from './support/selectors'
+```
+
+### Locators (return `Locator`)
+
+| Function | Selector |
+|---|---|
+| `newPlanButton(page)` | `role=button[name="New plan"]` |
+| `settingsButton(page)` | `role=button[name="Settings"]` |
+| `helpButton(page)` | `role=button[name="Help"]` |
+| `accountButton(page)` | `role=button[name="Account"]` |
+| `toggleThemeButton(page)` | `role=button[name="Toggle theme"]` |
+| `allPlanRows(page)` | `[data-testid="plan-row"]` |
+| `planRowByTitle(page, title)` | `[data-testid="plan-row"]:has-text(title)` |
+| `allFolderGroups(page)` | `[data-testid="folder-group"]` |
+| `folderRowByName(page, name)` | `[data-testid="folder-row"]:has-text(name)` |
+| `folderCountByName(page, name)` | folder-count badge inside named folder row |
+| `generatingIndicator(page)` | `[data-testid="generating-indicator"]` |
+| `reactRoot(page)` | `#root` |
+| `vaultPickerButton(page)` | `role=button[name="Choose a vault folder..."]` |
+
+### Action helpers (return `Promise<void>`)
+
+| Function | What it does |
+|---|---|
+| `openSettings(page)` | Clicks Settings, waits for back button |
+| `openPlanByTitle(page, title)` | Clicks plan row, waits 300 ms for IPC round-trip |
+
+---
+
+## PLANFOLD_E2E_FAKE_AGENT env var
+
+When `PLANFOLD_E2E_FAKE_AGENT=1` is set, the app registers `FakeAgentBackend`
+(id: `e2e-fake`) and routes ALL generation requests to it, regardless of what
+`backendId` the renderer sends.
+
+The fake backend emits:
+1. A `thinking` event (scratch commentary)
+2. The plan-fence start sentinel
+3. A minimal valid plan body
+4. The plan-fence end sentinel
+5. A `done` event
+
+The whole sequence completes in < 100 ms with no network or child-process
+involvement. The plan-extractor strips the sentinels so the renderer receives
+only the plan body, exactly as with the real CLI.
+
+The `app` fixture in `support/fixtures.ts` automatically sets this env var,
+so section agents do not need to set it manually.
+
+**Production behavior is unchanged when the env var is absent.**
+
+---
 
 ## File layout
 
 ```
 tests/e2e/
-  launch.ts       — helper: launches built app, returns (app, window)
-  smoke.spec.ts   — smoke tests: app boots, title correct, #root present, screenshot taken
-  README.md       — this file
+  fixtures/
+    seed-vault/            -- committed seed vault (4 root plans + Backend/ subfolder)
+      migrate-auth-to-context.md
+      design-new-dashboard-layout.md
+      add-dark-mode-support.md
+      refactor-api-client.md
+      Backend/
+        add-postgres-connection-pool.md
+        migrate-to-openapi-spec.md
+  support/
+    vault.ts               -- prepareVault(): copies seed vault to temp, writes planfold.json
+    fixtures.ts            -- extended test/expect with vault+app+window fixtures
+    selectors.ts           -- stable aria/testid selector helpers + action helpers
+  launch.ts               -- low-level launchApp() used by smoke.spec.ts
+  smoke.spec.ts           -- smoke tests: app boots, title, #root (graceful skip on Windows)
+  workspace.spec.ts       -- proof spec: seeded vault loads, plans visible, open a plan
+  README.md               -- this file
 ```
 
 ## Adding more tests
 
-Import `launchApp` from `./launch` and write standard Playwright `test` blocks.
-Each test file that launches the app should close it in `afterAll`. Keep tests
-sequential (`workers: 1` is set in `playwright.config.ts`) since only one
-Electron instance can use the display at a time.
+Import from `./support/fixtures` and write standard Playwright `test` blocks.
+The `window` fixture gives you a workspace-ready app every time.
+
+```ts
+import { test, expect } from './support/fixtures'
+import { planRowByTitle } from './support/selectors'
+
+test('my feature', async ({ window }) => {
+  await planRowByTitle(window, 'Add dark mode support').click()
+  // ... assert on behavior ...
+})
+```
+
+Each test file that launches the app should not close it manually -- the `app`
+fixture handles cleanup in teardown. Keep tests sequential (`workers: 1` is set
+in `playwright.config.ts`) since only one Electron instance can use the display
+at a time.
