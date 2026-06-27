@@ -119,7 +119,7 @@ let configPath: string
 
 // Import index.ts once to trigger vi.mock and handler registration.
 // We re-register handlers in beforeEach after clearing the map and runs.
-const { registerIpc, runs } = await import('./index')
+const { registerIpc, runs, drainRuns } = await import('./index')
 
 beforeEach(() => {
   // Fresh temp dirs for each test
@@ -661,6 +661,38 @@ describe('Lifecycle: before-quit drains runs', () => {
   it('is a no-op when runs is already empty', () => {
     runs.clear()
     expect(() => emitAppEvent('before-quit')).not.toThrow()
+    expect(runs.size).toBe(0)
+  })
+})
+
+describe('Lifecycle: drainRuns helper (plan 175)', () => {
+  it('cancels every handle and clears the registry it is given', () => {
+    const cancel = vi.fn()
+    const registry = new Map([['run-1', { cancel }]])
+
+    drainRuns(registry)
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(registry.size).toBe(0)
+  })
+
+  it('is idempotent: a second call is a no-op on an already-empty registry', () => {
+    const cancel = vi.fn()
+    const registry = new Map([['run-1', { cancel }]])
+
+    drainRuns(registry)
+    expect(() => drainRuns(registry)).not.toThrow()
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(registry.size).toBe(0)
+  })
+
+  it('defaults to the module-level runs map when called with no argument', () => {
+    const cancel = vi.fn()
+    runs.set('run-default', { cancel })
+
+    drainRuns()
+
+    expect(cancel).toHaveBeenCalledTimes(1)
     expect(runs.size).toBe(0)
   })
 })
