@@ -165,6 +165,23 @@ describe('Composer repo selection', () => {
     )
   })
 
+  it('renders repo chip controls without native button borders', async () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ repositories: MOCK_REPOS }))
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    render(<Composer mode="create" onSubmit={vi.fn()} onOpenRepoSettings={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /api/ }))
+
+    const remove = await screen.findByRole('button', { name: 'Remove api' })
+    expect(remove.className).toContain('border-none')
+
+    await user.click(screen.getByLabelText(/api on main, click to change branch/i))
+    const branch = await screen.findByRole('button', { name: 'staging' })
+    expect(branch.className).toContain('border-none')
+  })
+
   it('chip × button removes the repo from selection', async () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ repositories: MOCK_REPOS }))
     _resetSettingsStore()

@@ -271,11 +271,14 @@ export const Composer = forwardRef<
                 key={repo.id}
                 open={branchPickerOpenId === repo.id}
                 onOpenChange={(open) => {
-                  if (!open) setBranchPickerOpenId(null)
+                  if (!open) {
+                    setBranchPickerOpenId((current) => (current === repo.id ? null : current))
+                  }
                 }}
               >
                 <PopoverTrigger asChild>
                   <span
+                    data-repo-branch-trigger
                     className="inline-flex cursor-pointer items-center gap-1 rounded-[7px] border border-line px-2 py-[3px] font-mono text-[11px] text-ink-soft hover:border-ink-soft hover:text-ink"
                     onClick={() => openBranchPicker(repo)}
                     role="button"
@@ -296,7 +299,7 @@ export const Composer = forwardRef<
                     <button
                       type="button"
                       aria-label={`Remove ${repo.alias}`}
-                      className="ml-0.5 flex h-[14px] w-[14px] cursor-pointer items-center justify-center rounded text-ink-soft hover:text-ink"
+                      className="ml-0.5 flex h-[14px] w-[14px] cursor-pointer items-center justify-center rounded border-none bg-transparent text-ink-soft hover:text-ink"
                       onClick={(e) => {
                         e.stopPropagation()
                         removeRepo(repo.id)
@@ -306,7 +309,14 @@ export const Composer = forwardRef<
                     </button>
                   </span>
                 </PopoverTrigger>
-                <PopoverContent className="min-w-[160px]">
+                <PopoverContent
+                  className="min-w-[160px]"
+                  onInteractOutside={(e) => {
+                    if ((e.target as HTMLElement).closest('[data-repo-branch-trigger]')) {
+                      e.preventDefault()
+                    }
+                  }}
+                >
                   <div className="px-2 pb-1 pt-0.5 font-ui text-[11px] font-medium text-ink-soft">
                     Branch for {repo.alias}
                   </div>
@@ -327,7 +337,7 @@ export const Composer = forwardRef<
                           key={b}
                           type="button"
                           className={cn(
-                            'flex w-full cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-left font-mono text-[11px] text-ink hover:bg-hover',
+                            'flex w-full cursor-pointer items-center gap-1.5 rounded-lg border-none bg-transparent px-2 py-1.5 text-left font-mono text-[11px] text-ink hover:bg-hover',
                             repo.branch === b && 'text-accent'
                           )}
                           onClick={() => {
