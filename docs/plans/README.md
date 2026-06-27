@@ -150,6 +150,7 @@ before trusting the "Current state" sections.
 | 182  | Changelog dialog cohesion — version rendered as the app's accent pill (matches RunStatusBar chip); header aligned | P3 | S | — | DONE — PR (this branch) |
 | 183  | Announcement banner iconography — replace raw `⚠`/`ℹ`/`✕` glyphs with iconoir (WarningTriangle/InfoCircle/Xmark) + focus ring on dismiss | P3 | S | — | DONE — PR (this branch) |
 | 184  | Dialog focus-ring token — close button `ring-ring` → `ring-accent` to match the app-wide focus convention | P3 | S | — | DONE — PR (this branch) |
+| 186  | Watch the vault directory and auto-refresh on external file changes | P2 | M | — | DONE — PR (this branch) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 

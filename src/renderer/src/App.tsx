@@ -215,6 +215,14 @@ export default function App(): JSX.Element {
     })
   }, [refresh])
 
+  // Auto-refresh when the vault directory changes externally (files added/removed/renamed)
+  useEffect(() => {
+    const off = window.planfold.onVaultChanged(() => {
+      void refresh()
+    })
+    return off
+  }, [refresh])
+
   // persist a finished generation to its owning path
   useEffect(() => {
     for (const [slotPath, slot] of slots) {

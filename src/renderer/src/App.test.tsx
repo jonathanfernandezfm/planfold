@@ -60,6 +60,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
       emit = cb
       return () => {}
     },
+    onVaultChanged: () => () => {},
     savePlan: vi.fn().mockResolvedValue('/v/x.md'),
     pickDirectory: vi.fn().mockResolvedValue(null),
     createPlan: vi.fn().mockResolvedValue('/v/migrate-auth.md'),
