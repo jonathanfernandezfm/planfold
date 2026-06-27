@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { PlanfoldApi, VaultEntry } from '@shared/ipc'
 import type { AgentEventMessage } from '@shared/agent'
 import App from './App'
+import { _resetStore } from './streaming/generationStore'
 
 vi.mock('./components/VaultTree', () => ({
   VaultTree({
@@ -81,6 +82,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
 
 beforeEach(() => {
   localStorage.clear()
+  _resetStore()
   installApi()
 })
 
@@ -373,5 +375,86 @@ describe('App', () => {
     fireEvent.keyDown(window, { key: '/', ctrlKey: true })
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText('Toggle light / dark theme')).toBeInTheDocument()
+  })
+
+  // ---- Parallel generation tests ----
+
+  it('starting generation of plan B does NOT cancel in-flight generation of plan A', async () => {
+    // Two successive startGeneration calls return different runIds.
+    const api = installApi({
+      startGeneration: vi.fn().mockResolvedValueOnce('run-1').mockResolvedValueOnce('run-2')
+    })
+    render(<App />)
+
+    // Start plan A generation (use the revise composer for an existing plan).
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak A' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(1))
+
+    // Navigate to Plan B and start its generation — must NOT cancel run-1.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak B' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(2))
+
+    // cancelGeneration must NOT have been called for run-1.
+    expect(api.cancelGeneration).not.toHaveBeenCalledWith('run-1')
+  })
+
+  it('plan A completes and saves to plan A path even after plan B generation starts', async () => {
+    const api = installApi({
+      startGeneration: vi.fn().mockResolvedValueOnce('run-1').mockResolvedValueOnce('run-2')
+    })
+    render(<App />)
+
+    // Start plan A edit.
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak A' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(1))
+
+    // Navigate to Plan B and start its generation.
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Plan B todo' }))
+    })
+    fireEvent.change(await screen.findByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'tweak B' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(2))
+
+    // Drive plan A to completion with a SEARCH/REPLACE edit.
+    const editBlockA = [
+      '<<<<<<< SEARCH',
+      'body A',
+      '=======',
+      'body A revised',
+      '>>>>>>> REPLACE'
+    ].join('\n')
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlockA } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+
+    // writePlan must have been called for plan A's path, not plan B's.
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# Plan A\n\nbody A revised'
+      )
+    )
+    // Plan B's path must NOT have been written.
+    const calls = (api.writePlan as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls.every(([path]) => path === '/v/a.md')).toBe(true)
   })
 })
