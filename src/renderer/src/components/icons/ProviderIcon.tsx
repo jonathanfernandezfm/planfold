@@ -35,16 +35,7 @@ export function ProviderIcon({ provider, size = 14, className }: ProviderIconPro
     // OpenCode brand mark before release. Color is baked so it reads in light + dark.
     return (
       <svg {...common}>
-        <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#5e6573" />
-        <path
-          d="M7.2 8.2 L11.8 12 L7.2 15.8"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <rect x="14" y="14.6" width="4.2" height="2.3" rx="1.15" fill="#ffffff" />
+        <path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"></path>
       </svg>
     )
   }
