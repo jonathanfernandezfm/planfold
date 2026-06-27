@@ -1,6 +1,6 @@
 import { Button } from '@ui'
 import { cn } from '../ui/lib/cn'
-import type { GenStatus } from '../streaming/useGeneration'
+import type { GenStatus } from '../streaming/generationStore'
 
 function label(status: GenStatus, mode: 'create' | 'revise' | 'edit'): string {
   if (status === 'error') return 'Generation failed'

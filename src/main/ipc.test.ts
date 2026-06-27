@@ -101,6 +101,12 @@ vi.mock('./agent/log', () => ({
   noopLogger: () => {}
 }))
 
+// Mock backend so remote-config tests never hit the network.
+// The mock is declared here so it is hoisted before the index import below.
+vi.mock('./backend', () => ({
+  backendFetch: vi.fn().mockRejectedValue(new Error('offline'))
+}))
+
 // ---------------------------------------------------------------------------
 // Helper: invoke a registered handler as if from ipcRenderer
 // ---------------------------------------------------------------------------
@@ -119,7 +125,7 @@ let configPath: string
 
 // Import index.ts once to trigger vi.mock and handler registration.
 // We re-register handlers in beforeEach after clearing the map and runs.
-const { registerIpc, runs } = await import('./index')
+const { registerIpc, runs, drainRuns } = await import('./index')
 
 beforeEach(() => {
   // Fresh temp dirs for each test
@@ -665,6 +671,38 @@ describe('Lifecycle: before-quit drains runs', () => {
   })
 })
 
+describe('Lifecycle: drainRuns helper (plan 175)', () => {
+  it('cancels every handle and clears the registry it is given', () => {
+    const cancel = vi.fn()
+    const registry = new Map([['run-1', { cancel }]])
+
+    drainRuns(registry)
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(registry.size).toBe(0)
+  })
+
+  it('is idempotent: a second call is a no-op on an already-empty registry', () => {
+    const cancel = vi.fn()
+    const registry = new Map([['run-1', { cancel }]])
+
+    drainRuns(registry)
+    expect(() => drainRuns(registry)).not.toThrow()
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(registry.size).toBe(0)
+  })
+
+  it('defaults to the module-level runs map when called with no argument', () => {
+    const cancel = vi.fn()
+    runs.set('run-default', { cancel })
+
+    drainRuns()
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+    expect(runs.size).toBe(0)
+  })
+})
+
 describe('Lifecycle: done/error events still delete run from runs (regression guard)', () => {
   it('done event deletes the run even with the isDestroyed guard in place', () => {
     const testRunId = 'run-regression-done'
@@ -691,5 +729,31 @@ describe('Lifecycle: done/error events still delete run from runs (regression gu
     }
     simulatedOnEvent({ type: 'error' })
     expect(runs.has(testRunId)).toBe(false)
+  })
+})
+
+// ============================================================================
+// Plan 162: IPC.getRemoteConfig characterization
+// ============================================================================
+
+describe('IPC.getRemoteConfig — channel constant', () => {
+  it('maps getRemoteConfig to config:remote', () => {
+    expect(IPC.getRemoteConfig).toBe('config:remote')
+  })
+})
+
+describe('IPC.getRemoteConfig — handler', () => {
+  it('returns DEFAULT_REMOTE_CONFIG when network is unavailable (no cache)', async () => {
+    // backendFetch is mocked to reject (declared above). configDir is empty.
+    const result = await invoke('config:remote')
+    expect(result).toEqual({
+      flags: {},
+      announcement: null,
+      minSupportedVersion: null
+    })
+  })
+
+  it('resolves (never rejects) even with network failure', async () => {
+    await expect(invoke('config:remote')).resolves.toBeDefined()
   })
 })

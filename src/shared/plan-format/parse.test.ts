@@ -195,6 +195,26 @@ describe('parseBlocks', () => {
     ])
   })
 
+  it('parses a risks block with id and severity (defaulting to low)', () => {
+    const body = [
+      ':::risks',
+      '- risk(id=001, severity=high) Data loss — back up the vault before migration',
+      '- risk(id=002, severity=med) Scope creep — strict change control',
+      '- risk(id=003, severity=low) Timezone bugs — store timestamps in UTC',
+      ':::'
+    ].join('\n')
+    expect(parseBlocks(body)).toEqual([
+      {
+        kind: 'risks',
+        items: [
+          { id: '001', severity: 'high', title: 'Data loss — back up the vault before migration' },
+          { id: '002', severity: 'med', title: 'Scope creep — strict change control' },
+          { id: '003', severity: 'low', title: 'Timezone bugs — store timestamps in UTC' }
+        ]
+      }
+    ])
+  })
+
   it('parses a timeline block with done flag and optional date', () => {
     const body = [
       ':::timeline',
