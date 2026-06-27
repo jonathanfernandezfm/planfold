@@ -35,6 +35,7 @@ const api: PlanfoldApi = {
   backendStatus: () => ipcRenderer.invoke(IPC.backendStatus),
   listCommands: () => ipcRenderer.invoke(IPC.listCommands),
   listOpenCodeModels: () => ipcRenderer.invoke(IPC.listOpenCodeModels),
+  discoverModels: () => ipcRenderer.invoke(IPC.discoverModels),
   listBranches: (path) => ipcRenderer.invoke(IPC.listBranches, path),
   getRemoteConfig: () => ipcRenderer.invoke(IPC.getRemoteConfig)
 }

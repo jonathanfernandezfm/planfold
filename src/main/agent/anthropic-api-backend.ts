@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { AgentBackend, AgentHandle } from './backend'
-import type { AgentEvent, GenerateRequest } from '../../shared/agent'
+import type { AgentEvent, GenerateRequest, DiscoveredModel } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { mapClaudeEvent, activityKind, describeTool } from './map'
 import { ANTHROPIC_TOOLS, executeTool } from './anthropic-tools'
@@ -9,6 +9,46 @@ import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
 const MAX_TOKENS = 16_000
+
+export interface AnthropicDiscoveryDeps {
+  /** Override key lookup (tests). Default: getSecret(ANTHROPIC_KEY_ID). */
+  getKey?: () => Promise<string | null>
+  /**
+   * Override the model list call (tests). When provided, called instead of
+   * constructing a real Anthropic client. Must return an async iterable of
+   * `{ id: string; display_name: string }`.
+   */
+  listModels?: () => AsyncIterable<{ id: string; display_name: string }>
+}
+
+/**
+ * Discover Anthropic models by calling the live API.
+ * Reads the stored key; returns [] if no key is configured, the network call
+ * fails, or the API returns an error. Never throws.
+ */
+export async function discoverAnthropicModels(
+  deps: AnthropicDiscoveryDeps = {}
+): Promise<DiscoveredModel[]> {
+  try {
+    const getKey = deps.getKey ?? (() => getSecret(ANTHROPIC_KEY_ID))
+    const key = await getKey()
+    if (!key && !deps.listModels) return []
+    let iterable: AsyncIterable<{ id: string; display_name: string }>
+    if (deps.listModels) {
+      iterable = deps.listModels()
+    } else {
+      const client = new Anthropic({ apiKey: key as string })
+      iterable = client.models.list()
+    }
+    const models: DiscoveredModel[] = []
+    for await (const m of iterable) {
+      models.push({ id: m.id, label: m.display_name || m.id })
+    }
+    return models
+  } catch {
+    return []
+  }
+}
 
 /** One streaming turn — async-iterable of raw API events + the assembled final message. */
 export interface AnthropicTurn {

@@ -18,6 +18,7 @@ beforeEach(() => {
     listPlans: vi.fn().mockResolvedValue([]),
     listCommands: vi.fn().mockResolvedValue([]),
     listOpenCodeModels: vi.fn().mockResolvedValue([]),
+    discoverModels: vi.fn().mockResolvedValue({ claude: [], codex: [] }),
     backendStatus: vi.fn().mockResolvedValue([
       { id: 'claude-cli', ready: true, detail: 'Installed' },
       { id: 'anthropic-api', ready: false, detail: 'No API key — add one in Settings → Developer' },

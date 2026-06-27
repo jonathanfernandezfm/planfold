@@ -64,6 +64,15 @@ export const MODELS = PROVIDERS.flatMap((p) =>
   p.models.map((m) => ({ id: m.id, label: m.label, provider: p.id }))
 )
 export const DEFAULT_MODEL = 'claude-opus-4-8'
+
+/**
+ * True if `id` is present in the static model list.
+ * Used as a guard: if a saved defaultModel is no longer in the list,
+ * callers fall back to DEFAULT_MODEL.
+ */
+export function modelExists(id: string): boolean {
+  return MODELS.some((m) => m.id === id)
+}
 export const DEFAULT_EFFORT: Effort = 'medium'
 export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 

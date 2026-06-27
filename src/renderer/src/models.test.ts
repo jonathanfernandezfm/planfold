@@ -3,6 +3,7 @@ import {
   pickBackendId,
   providerReady,
   providerOfModel,
+  modelExists,
   type TransportEnable,
   type StatusMap
 } from './models'
@@ -113,5 +114,18 @@ describe('providerOfModel', () => {
 
   it('returns undefined for unknown models', () => {
     expect(providerOfModel('unknown-model')).toBeUndefined()
+  })
+})
+
+describe('modelExists', () => {
+  it('returns true for a static model id', () => {
+    expect(modelExists('claude-opus-4-8')).toBe(true)
+    expect(modelExists('gpt-5.5')).toBe(true)
+  })
+
+  it('returns false for a junk/unknown id', () => {
+    expect(modelExists('totally-unknown-model-xyz')).toBe(false)
+    expect(modelExists('')).toBe(false)
+    expect(modelExists('deprecated-claude-v0')).toBe(false)
   })
 })
