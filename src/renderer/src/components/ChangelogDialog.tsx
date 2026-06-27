@@ -40,12 +40,10 @@ export function ChangelogDialog({
             <ol className="flex flex-col gap-6 list-none pl-0">
               {entries.map((entry) => (
                 <li key={entry.version}>
-                  <div className="flex items-baseline gap-3 mb-2">
-                    <span className="font-semibold text-[13px] text-ink">
-                      v{entry.version}
-                    </span>
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className="shrink-0 rounded-[7px] border border-accent-ring bg-accent-soft px-2 py-[3px] font-mono text-[11px] text-accent-text">v{entry.version}</span>
                     {entry.title && (
-                      <span className="text-[13px] text-ink">{entry.title}</span>
+                      <span className="text-[13px] text-ink font-medium">{entry.title}</span>
                     )}
                     <span className="text-[11px] text-ink-soft ml-auto shrink-0">
                       {entry.date}
