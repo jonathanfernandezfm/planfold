@@ -1,6 +1,6 @@
 # Plan 195 — E2E tests: dialogs & palettes
 
-**Status:** DONE — PR #<pending>
+**Status:** DONE — PR #110
 **Priority:** P2
 **Effort:** M
 **Depends on:** 190 (E2E foundation — PR #107)
