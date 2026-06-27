@@ -22,6 +22,7 @@ import { CodeBlock } from './blocks/CodeBlock'
 import { CriteriaBlock } from './blocks/CriteriaBlock'
 import { QuestionsBlock } from './blocks/QuestionsBlock'
 import { DecisionLogBlock } from './blocks/DecisionLogBlock'
+import { RiskRegisterBlock } from './blocks/RiskRegisterBlock'
 import { TimelineBlock } from './blocks/TimelineBlock'
 import { MatrixBlock } from './blocks/MatrixBlock'
 import { SelectionAsk } from './SelectionAsk'
@@ -135,6 +136,8 @@ export function PlanDocument({
                 return <QuestionsBlock items={block.items} onToggle={questionCallbacks[i]} />
               case 'decisions':
                 return <DecisionLogBlock items={block.items} />
+              case 'risks':
+                return <RiskRegisterBlock items={block.items} />
               case 'timeline':
                 return <TimelineBlock items={block.items} />
               case 'matrix':
