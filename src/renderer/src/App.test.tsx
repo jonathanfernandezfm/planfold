@@ -188,6 +188,61 @@ describe('App', () => {
     )
   })
 
+  it('does not reuse stale repo metadata after a failed revise is retried with repos cleared', async () => {
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({
+        repositories: [{ id: 'api', path: '/repo/api', alias: 'api', branch: 'main' }]
+      })
+    )
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    const api = installApi({
+      startGeneration: vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce('run-1')
+    })
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Plan A todo' }))
+    await screen.findByRole('heading', { level: 1, name: 'Plan A' })
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /api/ }))
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'first try' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByPlaceholderText(/Ask AI to change/)).not.toBeDisabled())
+
+    await user.click(screen.getByRole('button', { name: 'Remove api' }))
+    fireEvent.change(screen.getByPlaceholderText(/Ask AI to change/), {
+      target: { value: 'retry without repo' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(api.startGeneration).toHaveBeenCalledTimes(2))
+
+    const editBlock = [
+      '<<<<<<< SEARCH',
+      'body A',
+      '=======',
+      'body retry',
+      '>>>>>>> REPLACE'
+    ].join('\n')
+    await act(async () => {
+      emit({ runId: 'run-1', event: { type: 'text', text: editBlock } })
+      emit({ runId: 'run-1', event: { type: 'done', ok: true } })
+    })
+
+    await waitFor(() =>
+      expect(api.writePlan).toHaveBeenCalledWith(
+        '/v/a.md',
+        '---\nstatus: todo\n---\n\n# Plan A\n\nbody retry'
+      )
+    )
+    expect((api.writePlan as ReturnType<typeof vi.fn>).mock.calls[0][1]).not.toContain(
+      'repos: api@main'
+    )
+  })
+
   it('revises without blanking — keeps the current plan visible', async () => {
     const api = installApi()
     render(<App />)

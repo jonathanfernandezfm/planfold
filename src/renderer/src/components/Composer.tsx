@@ -56,6 +56,8 @@ export const Composer = forwardRef<
   const [model, setModel] = useState(DEFAULT_MODEL)
   const [effort, setEffort] = useState<Effort>('medium')
   const [selectedRepos, setSelectedRepos] = useState<RepoRef[]>([])
+  const initialReposRef = useRef<RepoRef[] | undefined>(initialRepos)
+  initialReposRef.current = initialRepos
   const taRef = useRef<HTMLTextAreaElement>(null)
   useImperativeHandle(ref, () => ({ focus: () => taRef.current?.focus() }), [])
 
@@ -96,8 +98,8 @@ export const Composer = forwardRef<
   // Re-seed selection when switching plans.
   // New plan (planKey null) => empty (not selected by default).
   useEffect(() => {
-    setSelectedRepos(initialRepos ?? [])
-  }, [planKey, initialRepos])
+    setSelectedRepos(initialReposRef.current ?? [])
+  }, [planKey])
 
   // auto-grow (not resizable)
   useEffect(() => {

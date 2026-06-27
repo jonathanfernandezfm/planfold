@@ -253,6 +253,7 @@ export default function App(): JSX.Element {
               ...backendRunOpts(pe.backendId)
             })
             .catch(() => {
+              attachedReposRef.current.delete(slotPath)
               setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
               generationStore.clearSlot(slotPath)
             })
@@ -302,6 +303,7 @@ export default function App(): JSX.Element {
     for (const [slotPath, slot] of slots) {
       if (slot.status !== 'error') continue
       pendingEditsRef.current.delete(slotPath)
+      attachedReposRef.current.delete(slotPath)
       savingPathsRef.current.delete(slotPath)
       setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
       generationStore.clearSlot(slotPath)
@@ -394,6 +396,7 @@ export default function App(): JSX.Element {
         ...backendRunOpts(backendFor(model))
       })
     } catch {
+      attachedReposRef.current.delete(path)
       pendingEditsRef.current.delete(path)
       setReviseFallbacks((m) => { const n = new Map(m); n.delete(path); return n })
     }
@@ -405,6 +408,8 @@ export default function App(): JSX.Element {
     if (selectedPath) {
       if (config.repos.length || hasReposMeta(raw)) {
         attachedReposRef.current.set(selectedPath, config.repos)
+      } else {
+        attachedReposRef.current.delete(selectedPath)
       }
       await startEdit(
         selectedPath,

@@ -141,6 +141,30 @@ describe('Composer repo selection', () => {
     )
   })
 
+  it('loads branches from a selected repo chip and submits the overridden branch', async () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ repositories: MOCK_REPOS }))
+    _resetSettingsStore()
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    render(<Composer mode="create" onSubmit={onSubmit} onOpenRepoSettings={vi.fn()} />)
+
+    await user.click(screen.getByRole('button', { name: /Repositories/ }))
+    await user.click(await screen.findByRole('menuitem', { name: /api/ }))
+    await user.click(await screen.findByLabelText(/api on main, click to change branch/i))
+    await user.click(await screen.findByRole('button', { name: 'staging' }))
+
+    const input = screen.getByPlaceholderText(/Describe the task/)
+    fireEvent.change(input, { target: { value: 'build feature' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Generate' }))
+
+    expect(window.planfold.listBranches).toHaveBeenCalledWith('/repo/api')
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        repos: [expect.objectContaining({ alias: 'api', branch: 'staging' })]
+      })
+    )
+  })
+
   it('chip × button removes the repo from selection', async () => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ repositories: MOCK_REPOS }))
     _resetSettingsStore()
@@ -214,6 +238,39 @@ describe('Composer repo selection', () => {
 
     // Chip should be gone
     expect(screen.queryByLabelText(/api.*click to change branch/i)).not.toBeInTheDocument()
+  })
+
+  it('does not re-seed an edited selection when initialRepos changes for the same plan', async () => {
+    const initialRepos = [{ id: '1', path: '/repo/api', alias: 'api', branch: 'main' }]
+    const { rerender } = render(
+      <Composer
+        mode="revise"
+        onSubmit={vi.fn()}
+        onOpenRepoSettings={vi.fn()}
+        planKey="/vault/plan-a.md"
+        initialRepos={initialRepos}
+      />
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Remove api' })).toBeInTheDocument()
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Remove api' }))
+    expect(screen.queryByRole('button', { name: 'Remove api' })).not.toBeInTheDocument()
+
+    await act(async () => {
+      rerender(
+        <Composer
+          mode="revise"
+          onSubmit={vi.fn()}
+          onOpenRepoSettings={vi.fn()}
+          planKey="/vault/plan-a.md"
+          initialRepos={[{ id: '1', path: '/repo/api', alias: 'api', branch: 'develop' }]}
+        />
+      )
+    })
+
+    expect(screen.queryByRole('button', { name: 'Remove api' })).not.toBeInTheDocument()
   })
 })
 
