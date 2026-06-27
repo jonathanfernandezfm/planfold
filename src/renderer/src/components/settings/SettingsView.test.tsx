@@ -24,7 +24,8 @@ beforeEach(() => {
       { id: 'anthropic-api', ready: false, detail: 'No API key — add one in Settings → Developer' },
       { id: 'codex-cli', ready: false, detail: '`codex` not found on PATH' },
       { id: 'codex-api', ready: true, detail: 'API key set' }
-    ])
+    ]),
+    authStatus: vi.fn().mockResolvedValue({ signedIn: false, email: null })
   }
 })
 

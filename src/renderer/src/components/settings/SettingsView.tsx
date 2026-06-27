@@ -1085,6 +1085,200 @@ function DeveloperSection(): JSX.Element {
   )
 }
 
+type SignInStep = 'email' | 'code' | 'signed-in'
+
+function SignInCard({
+  onSignedIn,
+  onSignedOut
+}: {
+  onSignedIn: (email: string) => void
+  onSignedOut: () => void
+}): JSX.Element {
+  const [step, setStep] = useState<SignInStep>('email')
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null)
+  const [emailDraft, setEmailDraft] = useState('')
+  const [codeDraft, setCodeDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  // On mount, check whether the user is already signed in
+  useEffect(() => {
+    window.planfold
+      .authStatus()
+      .then(({ signedIn, email }) => {
+        if (signedIn && email) {
+          setSignedInEmail(email)
+          setStep('signed-in')
+        }
+      })
+      .catch(() => {
+        // ignore — treat as signed out
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  const sendCode = async (): Promise<void> => {
+    const email = emailDraft.trim()
+    if (!email) return
+    setBusy(true)
+    setError(null)
+    try {
+      const { devCode } = await window.planfold.requestAuthCode(email)
+      if (devCode) setCodeDraft(devCode) // prefill in dev
+      setStep('code')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send code')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verifyCode = async (): Promise<void> => {
+    const email = emailDraft.trim()
+    const code = codeDraft.trim()
+    if (!email || !code) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await window.planfold.verifyAuthCode(email, code)
+      if (result.ok && result.email) {
+        setSignedInEmail(result.email)
+        setStep('signed-in')
+        onSignedIn(result.email)
+      } else {
+        setError('Invalid code. Please try again.')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Verification failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const logout = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await window.planfold.authLogout()
+      setSignedInEmail(null)
+      setEmailDraft('')
+      setCodeDraft('')
+      setStep('email')
+      onSignedOut()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sign out failed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-line bg-card p-6">
+        <div className="text-[13px] text-ink-soft">Loading…</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl border border-line bg-card p-6">
+      {step === 'signed-in' && signedInEmail ? (
+        <div className="flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="text-[13.5px] font-medium text-ink">Signed in</div>
+            <div className="mt-0.5 truncate font-mono text-[12.5px] text-ink-soft">
+              {signedInEmail}
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={logout} disabled={busy}>
+            Sign out
+          </Button>
+        </div>
+      ) : step === 'code' ? (
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="text-[13.5px] font-medium text-ink">Enter the code</div>
+            <div className="mt-1 text-[12.5px] leading-[1.55] text-ink-soft">
+              We sent a 6-digit code to{' '}
+              <span className="font-medium text-ink">{emailDraft}</span>.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              aria-label="One-time code"
+              placeholder="123456"
+              maxLength={6}
+              value={codeDraft}
+              onChange={(e) => setCodeDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void verifyCode()
+                }
+              }}
+              className="w-[140px] rounded-[9px] border border-line bg-code px-[11px] py-2 font-mono text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+            <Button variant="ghost" size="sm" onClick={verifyCode} disabled={busy || !codeDraft.trim()}>
+              Verify
+            </Button>
+            <button
+              type="button"
+              className="text-[12px] text-ink-soft underline-offset-2 hover:text-ink hover:underline bg-transparent border-none outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-accent rounded"
+              onClick={() => {
+                setStep('email')
+                setError(null)
+                setCodeDraft('')
+              }}
+            >
+              Back
+            </button>
+          </div>
+          {error && (
+            <div role="alert" className="text-[12px] text-danger">
+              {error}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div>
+            <div className="text-[13.5px] font-medium text-ink">Sign in to Planfold</div>
+            <div className="mt-1 text-[12.5px] leading-[1.55] text-ink-soft">
+              Enter your email. We'll send a one-time code.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="email"
+              aria-label="Email address"
+              placeholder="you@example.com"
+              value={emailDraft}
+              onChange={(e) => setEmailDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void sendCode()
+                }
+              }}
+              className="flex-1 rounded-[9px] border border-line bg-code px-[11px] py-2 font-ui text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+            <Button variant="ghost" size="sm" onClick={sendCode} disabled={busy || !emailDraft.trim()}>
+              Send code
+            </Button>
+          </div>
+          {error && (
+            <div role="alert" className="text-[12px] text-danger">
+              {error}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function AccountSection(): JSX.Element {
   const { settings, update } = useSettings()
   const profile = settings.profile
@@ -1095,9 +1289,20 @@ function AccountSection(): JSX.Element {
     <>
       <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Account</h2>
       <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">
-        Local profile. Stored on this device and used to personalize your plans. Sync is coming later.
+        Sign in to sync your plans across devices. Your local profile (name and avatar) is always
+        stored on this device.
       </p>
 
+      {/* Backend sign-in */}
+      <div className="mb-8">
+        <div className="mb-3 text-[14.5px] font-medium text-ink">Planfold account</div>
+        <SignInCard
+          onSignedIn={(_email) => {/* future: trigger a sync */}}
+          onSignedOut={() => {/* future: clear cached data */}}
+        />
+      </div>
+
+      {/* Local profile — additive, unchanged from plan 134 */}
       <div className="flex items-center gap-5 border-b border-line py-6 last:border-b-0">
         <Avatar name={profile.name} color={profile.color} sizeClass="h-12 w-12 text-[15px]" />
         <div className="min-w-0 flex-1">
@@ -1130,10 +1335,10 @@ function AccountSection(): JSX.Element {
       <div className="flex items-start gap-7 border-b border-line py-6 last:border-b-0">
         <div className="min-w-0 flex-1">
           <label htmlFor="profile-email" className="text-[14.5px] font-medium text-ink">
-            Email
+            Local email
           </label>
           <div className="mt-1.5 text-[12.5px] leading-[1.55] text-ink-soft">
-            Optional. Used for attribution when sync ships; nothing is sent today.
+            Optional local label. Separate from the Planfold account above.
           </div>
         </div>
         <input

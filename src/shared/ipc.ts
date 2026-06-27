@@ -62,6 +62,11 @@ export interface PlanfoldApi {
   discoverModels(): Promise<DiscoveredModels>
   listBranches(path: string): Promise<string[]>
   getRemoteConfig(): Promise<RemoteConfig>
+  requestAuthCode(email: string): Promise<{ ok: boolean; devCode?: string }>
+  verifyAuthCode(email: string, code: string): Promise<{ ok: boolean; email?: string }>
+  getAuthUser(): Promise<{ email: string } | null>
+  authLogout(): Promise<void>
+  authStatus(): Promise<{ signedIn: boolean; email: string | null }>
 }
 
 export const IPC = {
@@ -94,7 +99,12 @@ export const IPC = {
   listOpenCodeModels: 'commands:listOpenCodeModels',
   discoverModels: 'models:discover',
   listBranches: 'repos:listBranches',
-  getRemoteConfig: 'config:remote'
+  getRemoteConfig: 'config:remote',
+  requestAuthCode: 'auth:request',
+  verifyAuthCode: 'auth:verify',
+  getAuthUser: 'auth:me',
+  authLogout: 'auth:logout',
+  authStatus: 'auth:status'
 } as const
 
 declare global {
