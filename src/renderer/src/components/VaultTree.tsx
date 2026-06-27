@@ -22,8 +22,8 @@ interface Props {
   entries: VaultEntry[]
   folders: string[]
   selectedPath: string | null
-  /** Path of the plan currently being drafted/edited, or null. Drives the working star. */
-  generatingPath: string | null
+  /** Set of paths currently being drafted/edited. Drives the working star on each active row. */
+  generatingPaths: ReadonlySet<string>
   onSelect: (path: string) => void
   onMove: (path: string, folder: string) => void
   onRename: (path: string, title: string) => void
@@ -115,7 +115,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     entries,
     folders,
     selectedPath,
-    generatingPath,
+    generatingPaths,
     onSelect,
     onMove,
     onRename,
@@ -303,7 +303,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             >
               <MoreHoriz width={16} height={16} aria-hidden />
             </Button>
-            {e.path === generatingPath ? (
+            {generatingPaths.has(e.path) ? (
               <span
                 data-testid="generating-indicator"
                 className="inline-flex shrink-0 items-center pr-0.5 text-accent animate-spark-twinkle"

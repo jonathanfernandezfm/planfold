@@ -29,7 +29,7 @@ const base = {
   entries,
   folders: ['Empty', 'Portal'],
   selectedPath: null,
-  generatingPath: null,
+  generatingPaths: new Set<string>(),
   onSelect: noop,
   onMove: noop,
   onRename: noop,
@@ -281,7 +281,7 @@ describe('VaultTree', () => {
   })
 
   it('shows the working star on the generating plan row and not on others', () => {
-    render(<VaultTree {...base} generatingPath="/v/loose.md" />)
+    render(<VaultTree {...base} generatingPaths={new Set(['/v/loose.md'])} />)
     const looseRow = screen.getByText('Loose').closest('[data-testid="plan-row"]')!
     const authRow = screen.getByText('Auth').closest('[data-testid="plan-row"]')!
     expect(looseRow.querySelector('[data-testid="generating-indicator"]')).toBeInTheDocument()
