@@ -1,6 +1,6 @@
 import OpenAI from 'openai'
 import type { AgentBackend, AgentHandle } from './backend'
-import type { ActivityKind, AgentEvent, GenerateRequest } from '../../shared/agent'
+import type { ActivityKind, AgentEvent, GenerateRequest, DiscoveredModel } from '../../shared/agent'
 import { CREATE_CONTRACT, REVISE_CONTRACT, EDIT_CONTRACT, buildPrompt } from './runner'
 import { OPENAI_TOOLS, executeTool } from './openai-tools'
 import { getSecret, getSecretStatus, OPENAI_KEY_ID, type SecretStatus } from '../secrets'
@@ -8,6 +8,46 @@ import type { BackendStatus } from '../../shared/agent'
 
 const MAX_ITERATIONS = 20
 const CODEX_DEFAULT_MODEL = 'gpt-5.5'
+
+export interface CodexDiscoveryDeps {
+  /** Override key lookup (tests). Default: getSecret(OPENAI_KEY_ID). */
+  getKey?: () => Promise<string | null>
+  /**
+   * Override the model list call (tests). When provided, called instead of
+   * constructing a real OpenAI client. Must return an async iterable of
+   * `{ id: string }`.
+   */
+  listModels?: () => AsyncIterable<{ id: string }>
+}
+
+/**
+ * Discover OpenAI/Codex models by calling the live API.
+ * Reads the stored key; returns [] if no key is configured, the network call
+ * fails, or the API returns an error. Never throws.
+ */
+export async function discoverCodexModels(
+  deps: CodexDiscoveryDeps = {}
+): Promise<DiscoveredModel[]> {
+  try {
+    const getKey = deps.getKey ?? (() => getSecret(OPENAI_KEY_ID))
+    const key = await getKey()
+    if (!key && !deps.listModels) return []
+    let iterable: AsyncIterable<{ id: string }>
+    if (deps.listModels) {
+      iterable = deps.listModels()
+    } else {
+      const client = new OpenAI({ apiKey: key as string })
+      iterable = client.models.list()
+    }
+    const models: DiscoveredModel[] = []
+    for await (const m of iterable) {
+      models.push({ id: m.id, label: m.id })
+    }
+    return models
+  } catch {
+    return []
+  }
+}
 
 function codexModel(model?: string): string {
   if (model && /^(gpt|o\d|codex)/i.test(model)) return model

@@ -128,6 +128,7 @@ before trusting the "Current state" sections.
 | 146  | README pnpm bootstrap cleanup | P3 | S | — | DONE |
 | 147  | Escape plan-format attrs for code titles and matrix questions | P2 | S | — | DONE |
 | 148  | Streaming stable/pending splitter recognizes all current fenced directives so half-written newer blocks stay pending | P2 | S | — | DONE |
+| 152 | Automatic model recognition (live Anthropic/OpenAI model discovery) | P2 | M | — | DONE |
 | 153 | Nav-tree: delete confirmation dialog + folder Copy-path/Reveal parity | P2 | S–M | — | DONE |
 | 154 | System/Auto theme option with live matchMedia listener | P2 | S | — | DONE |
 | 155 | New plan-format block: Risk register (:::risks, read-only v1) | P3 | M | — | DONE |

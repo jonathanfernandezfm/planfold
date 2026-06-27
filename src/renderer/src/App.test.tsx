@@ -78,6 +78,7 @@ function installApi(overrides: Partial<PlanfoldApi> = {}): PlanfoldApi {
     backendStatus: vi.fn().mockResolvedValue([]),
     listCommands: vi.fn().mockResolvedValue([]),
     listOpenCodeModels: vi.fn().mockResolvedValue([]),
+    discoverModels: vi.fn().mockResolvedValue({ claude: [], codex: [] }),
     listBranches: vi.fn().mockResolvedValue([]),
     getRemoteConfig: vi.fn().mockResolvedValue({ flags: {}, announcement: null, minSupportedVersion: null }),
     ...overrides

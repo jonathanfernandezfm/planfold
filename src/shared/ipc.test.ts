@@ -48,6 +48,7 @@ const EXPECTED_API_METHODS: Array<keyof PlanfoldApi> = [
   'backendStatus',
   'listCommands',
   'listOpenCodeModels',
+  'discoverModels',
   'listBranches',
   'getRemoteConfig'
 ]
@@ -91,6 +92,7 @@ describe('IPC channel contract', () => {
     expect(keys).toContain('backendStatus')
     expect(keys).toContain('listCommands')
     expect(keys).toContain('listOpenCodeModels')
+    expect(keys).toContain('discoverModels')
     expect(keys).toContain('listBranches')
     expect(keys).toContain('getRemoteConfig')
   })
@@ -128,14 +130,14 @@ describe('IPC channel contract', () => {
   })
 
   it('total invoke channel count matches PlanfoldApi invoke-method count', () => {
-    // PlanfoldApi has 28 methods; 27 are invoke-based, 1 (onAgentEvent) is on-based.
+    // PlanfoldApi has 30 methods; 29 are invoke-based, 1 (onAgentEvent) is on-based.
     const invokeableMethods = EXPECTED_API_METHODS.filter((m) => m !== 'onAgentEvent')
     expect(INVOKE_CHANNELS.length).toBe(invokeableMethods.length)
   })
 
   it('IPC channel namespaces follow the established naming patterns', () => {
     const channels = Object.values(IPC)
-    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:']
+    const validPrefixes = ['config:', 'vault:', 'agent:', 'dialog:', 'window:', 'secrets:', 'backends:', 'commands:', 'repos:', 'models:']
     for (const channel of channels) {
       const hasValidPrefix = validPrefixes.some((prefix) => channel.startsWith(prefix))
       expect(hasValidPrefix, `Channel "${channel}" should start with a known namespace`).toBe(true)

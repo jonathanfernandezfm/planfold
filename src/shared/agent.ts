@@ -57,6 +57,22 @@ export interface AgentEventMessage {
   event: AgentEvent
 }
 
+/** A single model entry returned by live discovery (id + human-readable label). */
+export interface DiscoveredModel {
+  id: string
+  label: string
+}
+
+/**
+ * Result of `discoverModels` IPC call — one list per API provider.
+ * Empty arrays mean no key is configured, the network call failed, or the
+ * provider returned no models. Never null.
+ */
+export interface DiscoveredModels {
+  claude: DiscoveredModel[]
+  codex: DiscoveredModel[]
+}
+
 /** Readiness of one agent backend, surfaced to the renderer for the provider panel. */
 export interface BackendStatus {
   /** Stable backend id this describes, e.g. 'claude-cli'. */

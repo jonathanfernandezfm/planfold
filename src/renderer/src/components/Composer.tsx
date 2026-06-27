@@ -17,7 +17,7 @@ import {
 } from '@ui'
 import { useSettings } from '../settings/useSettings'
 import type { RepoRef } from '../settings/useSettings'
-import { EFFORTS, DEFAULT_MODEL } from '../models'
+import { EFFORTS, DEFAULT_MODEL, modelExists } from '../models'
 import { ModelSelect } from './ModelSelect'
 import {
   CommandAutocomplete,
@@ -91,7 +91,7 @@ export const Composer = forwardRef<
   const { settings } = useSettings()
 
   useEffect(() => {
-    setModel(settings.defaultModel)
+    setModel(modelExists(settings.defaultModel) ? settings.defaultModel : DEFAULT_MODEL)
     setEffort(settings.defaultEffort)
   }, [settings.defaultModel, settings.defaultEffort])
 

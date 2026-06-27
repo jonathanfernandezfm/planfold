@@ -20,8 +20,8 @@ import {
 } from './vault'
 import type { AgentHandle } from './agent/runner'
 import { ClaudeCliBackend } from './agent/claude-cli-backend'
-import { AnthropicApiBackend } from './agent/anthropic-api-backend'
-import { CodexApiBackend } from './agent/codex-api-backend'
+import { AnthropicApiBackend, discoverAnthropicModels } from './agent/anthropic-api-backend'
+import { CodexApiBackend, discoverCodexModels } from './agent/codex-api-backend'
 import { CodexCliBackend } from './agent/codex-cli-backend'
 import { OpenCodeCliBackend } from './agent/opencode-cli-backend'
 import { registerBackend, getBackend, listBackends, DEFAULT_BACKEND_ID } from './agent/registry'
@@ -235,6 +235,13 @@ export function registerIpc(): void {
   ipcMain.handle(IPC.deleteApiKey, (_event, id: string) => deleteSecret(id))
   ipcMain.handle(IPC.listCommands, () => listCommands(homedir(), process.cwd()))
   ipcMain.handle(IPC.listOpenCodeModels, () => discoverOpenCodeModels(homedir(), process.cwd()))
+  ipcMain.handle(IPC.discoverModels, async () => {
+    const [claude, codex] = await Promise.all([
+      discoverAnthropicModels().catch(() => []),
+      discoverCodexModels().catch(() => [])
+    ])
+    return { claude, codex }
+  })
 
   ipcMain.handle(IPC.listBranches, async (_event, path: string) => {
     assertString(path)

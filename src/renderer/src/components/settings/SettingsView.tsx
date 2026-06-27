@@ -36,6 +36,7 @@ import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
 import type { RepoRef } from '../../repos'
 import type { CommandInfo, VaultEntry } from '@shared/ipc'
+import type { DiscoveredModels } from '@shared/ipc'
 
 export type SectionId =
   | 'general'
@@ -417,12 +418,30 @@ function ProvidersSection(): JSX.Element {
 function ModelsSection(): JSX.Element {
   const { settings, update } = useSettings()
   const [openCodeModels, setOpenCodeModels] = useState<string[]>([])
+  const [discoveredModels, setDiscoveredModels] = useState<DiscoveredModels | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshHint, setRefreshHint] = useState<string | null>(null)
 
   useEffect(() => {
     window.planfold.listOpenCodeModels().then(setOpenCodeModels).catch(() => {
       setOpenCodeModels([])
     })
   }, [])
+
+  const handleRefreshModels = async (): Promise<void> => {
+    setRefreshing(true)
+    setRefreshHint(null)
+    try {
+      const result = await window.planfold.discoverModels()
+      setDiscoveredModels(result)
+      const newCount = result.claude.length + result.codex.length
+      setRefreshHint(newCount > 0 ? `${newCount} model${newCount === 1 ? '' : 's'} found` : 'No new models found')
+    } catch {
+      setRefreshHint('Could not fetch models')
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   return (
     <>
@@ -437,12 +456,26 @@ function ModelsSection(): JSX.Element {
             The planning model selected by default in the composer.
           </div>
         </div>
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void handleRefreshModels()}
+            disabled={refreshing}
+            aria-label="Refresh models"
+          >
+            <Refresh width={14} height={14} aria-hidden />
+            {refreshing ? 'Refreshing…' : 'Refresh models'}
+          </Button>
+          {refreshHint && (
+            <span className="text-[11.5px] text-ink-soft">{refreshHint}</span>
+          )}
           <ModelSelect
             ariaLabel="Default model"
             value={settings.defaultModel}
             onValueChange={(v) => update({ defaultModel: v })}
             openCodeModels={openCodeModels}
+            discoveredModels={discoveredModels ?? undefined}
           />
         </div>
       </div>

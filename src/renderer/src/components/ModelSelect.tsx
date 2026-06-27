@@ -2,6 +2,7 @@ import { Button, DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, Dropdow
 import { NavArrowDown } from 'iconoir-react'
 import { PROVIDERS, modelLabel, providerOfModel, type ProviderId, type ProviderModel } from '../models'
 import { ProviderIcon } from './icons/ProviderIcon'
+import type { DiscoveredModel } from '@shared/agent'
 
 export interface ModelSelectProps {
   value: string
@@ -15,6 +16,23 @@ export interface ModelSelectProps {
    * Falls back to the static `{ id: 'opencode', label: 'OpenCode' }` if empty.
    */
   openCodeModels?: string[]
+  /**
+   * Live-discovered models per provider (from the `discoverModels` IPC call).
+   * Augments static lists — discovered entries with new ids are appended;
+   * static entries are never removed.
+   */
+  discoveredModels?: { claude: DiscoveredModel[]; codex: DiscoveredModel[] }
+}
+
+function mergeModels(
+  staticModels: ProviderModel[],
+  discovered: DiscoveredModel[]
+): ProviderModel[] {
+  const seen = new Set(staticModels.map((m) => m.id))
+  const extras: ProviderModel[] = discovered
+    .filter((m) => !seen.has(m.id))
+    .map((m) => ({ id: m.id, label: m.label }))
+  return [...staticModels, ...extras]
 }
 
 export function ModelSelect({
@@ -22,7 +40,8 @@ export function ModelSelect({
   onValueChange,
   ariaLabel,
   unusableProviders,
-  openCodeModels
+  openCodeModels,
+  discoveredModels
 }: ModelSelectProps): JSX.Element {
   const valueProvider = providerOfModel(value)?.id
   return (
@@ -47,6 +66,13 @@ export function ModelSelect({
             }))
           } else {
             models = p.models
+          }
+
+          // Merge in API-discovered models for claude and codex
+          if (p.id === 'claude' && discoveredModels?.claude.length) {
+            models = mergeModels(models, discoveredModels.claude)
+          } else if (p.id === 'codex' && discoveredModels?.codex.length) {
+            models = mergeModels(models, discoveredModels.codex)
           }
 
           return (
