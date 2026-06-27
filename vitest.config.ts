@@ -14,6 +14,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     environmentMatchGlobs: [['**/*.tsx', 'jsdom']],
-    exclude: [...configDefaults.exclude, '.claude/**', 'tests/e2e/**']
+    exclude: [...configDefaults.exclude, '.claude/**', 'tests/e2e/**', 'backend/**']
   }
 })

@@ -629,7 +629,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="danger"
               className="rounded-lg bg-red-600 px-3 py-1.5 font-ui text-[13px] text-white hover:bg-red-700"
               onClick={confirmDelete}
             >
