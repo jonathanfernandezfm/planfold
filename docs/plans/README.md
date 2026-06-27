@@ -104,6 +104,7 @@ before trusting the "Current state" sections.
 | 113  | Custom standing instructions field in Settings → Models & generation; prepended to every generation (create + revise + edit) via `buildPrompt` chokepoint; all four backends inherit | P2 | S–M | — | DONE — PR #51 |
 | 114  | Quick-open palette (Cmd/Ctrl-K) — centered modal fuzzy-filter over vault plan titles; registry-driven shortcut; renderer-only, reuses `entries` + `openPlan` from `App.tsx` | P2 | M | — | DONE — PR #52 |
 | 115  | Prose selection formatting toolbar — Tiptap BubbleMenu on text selection in prose blocks (bold/italic/code/H1/H2/list/quote); no plan doc committed | P3 | S | 103 | DONE — PR #50 |
+| 116  | Marketing landing page — standalone Vite + React + TS + Tailwind v4 site under `landing/`; warm-paper/ink/indigo "Drafting Table" aesthetic, dark workshop hero, four-pillar pain→solution narrative (generate/shape/review/hand-off) around the reviewer-of-AI-plans story; decoupled from the Electron app | P2 | L | — | DONE — PR #63 (install/typecheck/build all green; deps = react+react-dom only) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
@@ -512,6 +513,28 @@ thread.
   "navigating to another plan during generation" test. The dropped-subscription
   edge case (starting plan B while A is in-flight) is documented-accepted, not
   in scope.
+
+### Landing page 116 (from the 2026-06-27 `/improve plan` run)
+
+- **116 is fully independent** (P2, L, LOW risk) and **touches nothing in the
+  shipping app**. It creates a new top-level `landing/` directory holding a
+  self-contained **Vite + React + TS + Tailwind v4** marketing site with its own
+  `package.json`/build (run with `pnpm -C landing <cmd>`); the only edit outside
+  `landing/` is this index's status row. Verification is the build + typecheck
+  gates plus a manual visual checklist (no unit-test harness in the standalone
+  project, by design).
+- **Brand-derived design** ("The Drafting Table"): warm paper `#fcfbf9` + ink
+  `#1e1b17` + indigo accent `#5b53e0`, with the product's To-do/Doing/Done
+  status triad (grey/amber/green) as the recurring motif and a dark "workshop"
+  hero/CTA. Fonts: Instrument Serif (display) + Hanken Grotesk (brand body) +
+  JetBrains Mono. Tokens are **copied** from the app's `global.css`/`models.ts`
+  (not imported) — if the app rebrands or the model lineup changes, update
+  `landing/`'s tokens/copy to match.
+- **Intentionally dependency-free** beyond `react`/`react-dom`: all motion is
+  CSS + IntersectionObserver, all respecting `prefers-reduced-motion`. A Done
+  criterion forbids adding an animation/UI library; a WebGL shader hero, real
+  screenshots, email-capture wiring, and a deploy/CI target are explicitly
+  **deferred follow-ups**, not part of 116.
 
 ### Direction batch 071 — new renderer block types (from the 2026-06-25 block-types direction pass)
 
