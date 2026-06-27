@@ -33,6 +33,7 @@ import { createFileLogger } from './agent/log'
 import { listCommands } from './commands'
 import { discoverOpenCodeModels } from './agent/opencode-models'
 import { listLocalBranches } from './repos'
+import { loadRemoteConfig } from './remote-config'
 
 let mainWindow: BrowserWindow | null = null
 
@@ -234,6 +235,8 @@ export function registerIpc(): void {
     if (!isAbsolute(path)) throw new Error('path must be absolute')
     return listLocalBranches(path)
   })
+
+  ipcMain.handle(IPC.getRemoteConfig, () => loadRemoteConfig(app.getPath('userData')))
 
   ipcMain.handle(IPC.backendStatus, async () => {
     const entries = listBackends()

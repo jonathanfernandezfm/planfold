@@ -5,6 +5,7 @@ import { SettingsView } from './SettingsView'
 import type { PlanfoldApi } from '@shared/ipc'
 import { _resetBackendStatus } from '../../status/useBackendStatus'
 import { _resetSettingsStore } from '../../settings/useSettings'
+import { APP_VERSION } from '../../version'
 
 beforeEach(() => {
   localStorage.clear()
@@ -267,5 +268,22 @@ describe('SettingsView Repositories section', () => {
 
     await user.click(screen.getByRole('button', { name: /Remove y/ }))
     expect(JSON.parse(localStorage.getItem('planfold.settings') ?? '{}').repositories).toEqual([])
+  })
+})
+
+describe('SettingsView About section', () => {
+  it('renders the app version string from version.ts', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /^About/ }))
+    expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument()
+  })
+
+  it('renders the app name and description', async () => {
+    const user = userEvent.setup()
+    render(<SettingsView vaultDir="/v" onChangeVault={vi.fn()} onBack={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: /^About/ }))
+    expect(screen.getByText('Planfold')).toBeInTheDocument()
+    expect(screen.getByText(/beautiful, shapeable AI plans/)).toBeInTheDocument()
   })
 })
