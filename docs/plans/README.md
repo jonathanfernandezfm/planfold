@@ -161,6 +161,7 @@ before trusting the "Current state" sections.
 | 193 | E2E tests — composer & generation via fake backend (create/revise, run-status, cancel, model select, generating indicator) | P2 | M | 190 | DONE — PR #111 |
 | 194 | E2E tests — Settings (section nav incl. stubs, theme switch + DOM effect, statistics counts, account/about/vault) | P2 | M | 190 | DONE — PR #108 |
 | 195 | E2E tests — dialogs & palettes (Quick Open, Shortcuts, Changelog, Feedback, Help menu, exclusive-modal, announcement banner) | P2 | M | 190 | DONE — PR #110 |
+| 196 | E2E tests — keyboard shortcuts (all registered), theme toggle/system + DOM effect, onboarding vault-picker + empty-vault states | P2 | M | 190 | DONE — PR #113 |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
 
