@@ -1,0 +1,1 @@
+Planfold marketing landing page — a standalone Vite + React + TypeScript + Tailwind v4 site that lives under `landing/` and is completely decoupled from the Electron app in `src/`. To run locally: `pnpm install && pnpm dev`. To build for static hosting: `pnpm build` (output goes to `dist/`). Deploy the `dist/` folder to Vercel, Netlify, or any static host.
