@@ -1,6 +1,6 @@
 import { Hono } from "hono";
-import { generateLoginCode, signToken, verifyToken, CODE_TTL_MS } from "../auth.js";
 import type { Store } from "../store.js";
+import { selectAuthProvider } from "../auth/index.js";
 
 /** Simple email validation — rejects clearly malformed addresses. */
 function isValidEmail(email: unknown): email is string {
@@ -11,12 +11,14 @@ function isValidEmail(email: unknown): email is string {
 
 export function createAuthRouter(store: Store): Hono {
   const auth = new Hono();
+  const provider = selectAuthProvider(store);
 
   /**
    * POST /auth/request
-   * Generate a 6-digit login code for the email and store it with a 10-min TTL.
-   * In non-production environments, the code is returned in the response (devCode)
+   * Generate a sign-in code for the email and deliver it.
+   * In non-production environments the built-in provider returns `devCode`
    * so the desktop client can complete sign-in without real email infrastructure.
+   * Managed providers (Clerk) send the email themselves and never return devCode.
    */
   auth.post("/request", async (c) => {
     const body = await c.req.json().catch(() => null);
@@ -25,23 +27,16 @@ export function createAuthRouter(store: Store): Hono {
     }
     const email = (body as Record<string, unknown>)["email"] as string;
 
-    const code = generateLoginCode();
-    await store.setLoginCode(email, {
-      code,
-      expiresAt: Date.now() + CODE_TTL_MS,
-    });
-
-    const isProd = process.env["NODE_ENV"] === "production";
+    const result = await provider.requestCode(email);
     return c.json({
-      ok: true,
-      ...(isProd ? {} : { devCode: code }),
+      ok: result.ok,
+      ...(result.devCode !== undefined ? { devCode: result.devCode } : {}),
     });
   });
 
   /**
    * POST /auth/verify
-   * Verify the 6-digit code. On success: upsert the user, consume the code,
-   * sign a token.
+   * Verify the sign-in code. On success: returns a token and user identity.
    */
   auth.post("/verify", async (c) => {
     const body = await c.req.json().catch(() => null);
@@ -52,20 +47,14 @@ export function createAuthRouter(store: Store): Hono {
       return c.json({ error: "invalid_code" }, 401);
     }
 
-    const stored = await store.getLoginCode(email);
-    if (!stored || stored.expiresAt < Date.now() || stored.code !== code) {
+    const result = await provider.verifyCode(email, code);
+    if (!result.ok || !result.token || !result.user) {
       return c.json({ error: "invalid_code" }, 401);
     }
 
-    // Upsert user and consume the code
-    const user = await store.upsertUser(email);
-    await store.deleteLoginCode(email);
-
-    const token = signToken({ sub: user.id, email: user.email, iat: Math.floor(Date.now() / 1000) });
-
     return c.json({
-      token,
-      user: { id: user.id, email: user.email },
+      token: result.token,
+      user: { id: result.user.id, email: result.user.email },
     });
   });
 
@@ -81,12 +70,7 @@ export function createAuthRouter(store: Store): Hono {
       return c.json({ error: "unauthorized" }, 401);
     }
 
-    const payload = verifyToken(token);
-    if (!payload) {
-      return c.json({ error: "unauthorized" }, 401);
-    }
-
-    const user = await store.findUserByEmail(payload.email);
+    const user = await provider.verifyToken(token);
     if (!user) {
       return c.json({ error: "unauthorized" }, 401);
     }

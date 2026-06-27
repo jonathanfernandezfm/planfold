@@ -59,6 +59,7 @@ export interface PlanfoldApi {
   startGeneration(req: GenerateRequest): Promise<string>
   cancelGeneration(runId: string): Promise<void>
   onAgentEvent(callback: (message: AgentEventMessage) => void): () => void
+  onVaultChanged(callback: () => void): () => void
   savePlan(title: string, raw: string): Promise<string>
   pickDirectory(): Promise<string | null>
   createPlan(title: string, folder?: string): Promise<string>
@@ -100,6 +101,7 @@ export const IPC = {
   startGeneration: 'agent:start',
   cancelGeneration: 'agent:cancel',
   agentEvent: 'agent:event',
+  vaultChanged: 'vault:changed',
   savePlan: 'vault:savePlan',
   pickDirectory: 'dialog:pickDirectory',
   createPlan: 'vault:createPlan',

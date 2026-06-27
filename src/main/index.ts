@@ -28,6 +28,7 @@ import { registerBackend, getBackend, listBackends, DEFAULT_BACKEND_ID } from '.
 import { createPlanExtractor } from './agent/plan-extractor'
 import type { GenerateRequest } from '../shared/agent'
 import { readVaultDir, writeVaultDir } from './config'
+import { watchVault } from './vault-watcher'
 import { setSecret, hasSecret, deleteSecret } from './secrets'
 import { requestCode, verifyCode, currentUser, signOut, authStatus } from './auth'
 import { createFileLogger } from './agent/log'
@@ -41,6 +42,7 @@ import type { FeedbackInput } from '../shared/ipc'
 import { validateAvatar, extToMime } from './avatar'
 
 let mainWindow: BrowserWindow | null = null
+let vaultWatcher: (() => void) | null = null
 
 export const runs = new Map<string, AgentHandle>()
 export let runCounter = 0
@@ -49,6 +51,26 @@ export let runCounter = 0
 export function drainRuns(registry: Map<string, AgentHandle> = runs): void {
   for (const handle of registry.values()) handle.cancel()
   registry.clear()
+}
+
+/**
+ * (Re-)start the vault filesystem watcher.
+ * Disposes any existing watcher, then reads the current vault dir and — if
+ * one is configured — calls watchVault to receive change notifications and
+ * forward them to the renderer as IPC.vaultChanged events.
+ */
+async function startVaultWatch(): Promise<void> {
+  if (vaultWatcher) {
+    vaultWatcher()
+    vaultWatcher = null
+  }
+  const dir = await readVaultDir(configPath())
+  if (!dir) return
+  vaultWatcher = watchVault(dir, () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send(IPC.vaultChanged)
+    }
+  })
 }
 
 function configPath(): string {
@@ -102,6 +124,7 @@ export function registerIpc(): void {
     if (result.canceled || result.filePaths.length === 0) return null
     const dir = result.filePaths[0]
     await writeVaultDir(configPath(), dir)
+    await startVaultWatch()
     return dir
   })
 
@@ -307,11 +330,16 @@ export function registerIpc(): void {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   registerIpc()
   createWindow()
+  await startVaultWatch()
   app.on('before-quit', () => {
     drainRuns()
+    if (vaultWatcher) {
+      vaultWatcher()
+      vaultWatcher = null
+    }
   })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -320,5 +348,9 @@ app.whenReady().then(() => {
 
 app.on('window-all-closed', () => {
   drainRuns()
+  if (vaultWatcher) {
+    vaultWatcher()
+    vaultWatcher = null
+  }
   if (process.platform !== 'darwin') app.quit()
 })
