@@ -71,13 +71,18 @@ function slugify(title: string): string {
   return slug || 'plan'
 }
 
-export async function uniquePlanPath(vaultDir: string, title: string): Promise<string> {
+export async function uniquePlanPath(
+  vaultDir: string,
+  title: string,
+  folder?: string
+): Promise<string> {
   const base = slugify(title)
-  let candidate = join(vaultDir, `${base}.md`)
+  const targetDir = folder ? join(vaultDir, folder) : vaultDir
+  let candidate = join(targetDir, `${base}.md`)
   let n = 2
   // eslint-disable-next-line no-await-in-loop
   while (await fileExists(candidate)) {
-    candidate = join(vaultDir, `${base}-${n}.md`)
+    candidate = join(targetDir, `${base}-${n}.md`)
     n++
   }
   return candidate
@@ -113,8 +118,17 @@ function setH1(raw: string, title: string): string {
   return `# ${title}\n\n${raw}`
 }
 
-export async function createPlan(vaultDir: string, title: string): Promise<string> {
-  const path = await uniquePlanPath(vaultDir, title)
+export async function createPlan(
+  vaultDir: string,
+  title: string,
+  folder?: string
+): Promise<string> {
+  if (folder) {
+    const dir = join(vaultDir, folder)
+    await assertInsideVault(vaultDir, dir)
+    await fs.mkdir(dir, { recursive: true })
+  }
+  const path = await uniquePlanPath(vaultDir, title, folder)
   await writePlan(path, `---\nstatus: doing\n---\n\n# ${title}\n`)
   return path
 }

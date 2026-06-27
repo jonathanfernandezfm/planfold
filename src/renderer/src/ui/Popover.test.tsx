@@ -16,4 +16,18 @@ describe('Popover', () => {
     await user.click(screen.getByRole('button', { name: 'Context' }))
     expect(await screen.findByText('Folders')).toBeInTheDocument()
   })
+
+  it('PopoverContent uses z-50 to stay above app chrome', async () => {
+    const user = userEvent.setup()
+    render(
+      <Popover>
+        <PopoverTrigger>Context</PopoverTrigger>
+        <PopoverContent>Content</PopoverContent>
+      </Popover>
+    )
+    await user.click(screen.getByRole('button', { name: 'Context' }))
+    const content = await screen.findByText('Content')
+    // z-50 ensures the popover renders above app-level chrome (z-30 was too low)
+    expect(content.className).toContain('z-50')
+  })
 })
