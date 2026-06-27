@@ -22,7 +22,7 @@ export function DialogContent({
         )}
         {...props}
       >
-        <RDialog.Close className="absolute bg-transparent right-4 top-4 rounded-md p-0.5 text-ink-soft opacity-70 transition-opacity border-none hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <RDialog.Close className="absolute bg-transparent right-4 top-4 rounded-md p-0.5 text-ink-soft opacity-70 transition-opacity border-none hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <Xmark className="h-4 w-4" />
           <span className="sr-only">Close</span>
         </RDialog.Close>
