@@ -145,6 +145,7 @@ before trusting the "Current state" sections.
 | 173  | plan-format hardening — normalizeMeta status-default spread fix + serializeBlock exhaustiveness never-guard | P2 | S | — | DONE |
 | 174  | Remove the dead useGeneration hook (re-point the two type-only GenStatus imports to generationStore) | P3 | S | — | DONE |
 | 175  | Electron lifecycle — drain in-flight runs on window-all-closed so macOS window-close no longer orphans a generation | P2 | S | — | DONE |
+| 180  | Backend request logging — console + best-effort file log at the `backendFetch` chokepoint (method/path/status/duration; no bodies) | P3 | S | — | DONE — PR (this branch) |
 | 184  | Dialog focus-ring token — close button `ring-ring` → `ring-accent` to match the app-wide focus convention | P3 | S | — | DONE — PR (this branch) |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale)
