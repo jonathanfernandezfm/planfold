@@ -33,7 +33,7 @@ import {
 } from 'iconoir-react'
 import { APP_VERSION } from './version'
 import { useTheme } from './theme/useTheme'
-import { SettingsView } from './components/settings/SettingsView'
+import { SettingsView, type SectionId } from './components/settings/SettingsView'
 import { Avatar } from './components/Avatar'
 import { useSettings } from './settings/useSettings'
 import { DEFAULT_MODEL, pickBackendId } from './models'
@@ -81,6 +81,7 @@ export default function App(): JSX.Element {
   const [streamModels, setStreamModels] = useState<Map<string, string>>(new Map())
   const [railWidth, setRailWidth] = useState<number>(loadRailWidth)
   const [view, setView] = useState<'workspace' | 'settings'>('workspace')
+  const [settingsSection, setSettingsSection] = useState<SectionId>('general')
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const composerRef = useRef<ComposerHandle>(null)
@@ -242,7 +243,7 @@ export default function App(): JSX.Element {
           savingPathsRef.current.delete(slotPath)
         })
         .catch((err: unknown) => {
-          // eslint-disable-next-line no-console
+           
           console.error('[planfold] writePlan failed', err)
           setReviseFallbacks((m) => { const n = new Map(m); n.delete(slotPath); return n })
           generationStore.clearSlot(slotPath)
@@ -596,7 +597,8 @@ export default function App(): JSX.Element {
         <SettingsView
           vaultDir={vaultDir}
           onChangeVault={pickVault}
-          onBack={() => setView('workspace')}
+          onBack={() => { setView('workspace'); setSettingsSection('general') }}
+          initialSection={settingsSection}
         />
       </div>
     )
@@ -659,21 +661,6 @@ export default function App(): JSX.Element {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-[30px] w-[30px] rounded-full p-0 ring-0 hover:bg-hover"
-            aria-label="Account"
-            title="Account"
-            onClick={() => setView('settings')}
-          >
-            <Avatar
-              name={settings.profile.name}
-              color={settings.profile.color}
-              sizeClass="h-[30px] w-[30px] text-[11px]"
-            />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
             className="h-[30px] w-[30px] rounded-lg text-ink-soft hover:bg-hover hover:text-ink"
             aria-label="Settings"
             title="Settings"
@@ -722,6 +709,21 @@ export default function App(): JSX.Element {
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-[30px] w-[30px] rounded-full p-0 ring-0 hover:bg-hover ml-auto"
+            aria-label="Account"
+            title="Account"
+            onClick={() => { setSettingsSection('account'); setView('settings') }}
+          >
+            <Avatar
+              name={settings.profile.name}
+              color={settings.profile.color}
+              sizeClass="h-[30px] w-[30px] text-[11px]"
+            />
+          </Button>
         </div>
       </aside>
       <div

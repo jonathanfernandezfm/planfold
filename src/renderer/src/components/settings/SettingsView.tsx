@@ -32,7 +32,7 @@ import { useBackendStatus } from '../../status/useBackendStatus'
 import { computePlanStats, orderedStatuses } from '../../settings/planStats'
 import type { VaultEntry } from '@shared/ipc'
 
-type SectionId =
+export type SectionId =
   | 'general'
   | 'appearance'
   | 'providers'
@@ -121,10 +121,11 @@ export interface SettingsViewProps {
   vaultDir: string | null
   onChangeVault: () => void
   onBack: () => void
+  initialSection?: SectionId
 }
 
-export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewProps): JSX.Element {
-  const [section, setSection] = useState<SectionId>('general')
+export function SettingsView({ vaultDir, onChangeVault, onBack, initialSection }: SettingsViewProps): JSX.Element {
+  const [section, setSection] = useState<SectionId>(initialSection ?? 'general')
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
