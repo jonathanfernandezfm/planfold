@@ -16,7 +16,8 @@ import {
   WarningCircle,
   Refresh,
   Terminal,
-  Key
+  Key,
+  StatsReport
 } from 'iconoir-react'
 import { useSettings } from '../../settings/useSettings'
 import { useTheme } from '../../theme/useTheme'
@@ -27,6 +28,8 @@ import { Button, SingleSelect, cn } from '@ui'
 import { ModelSelect } from '../ModelSelect'
 import { ProviderIcon } from '../icons/ProviderIcon'
 import { useBackendStatus } from '../../status/useBackendStatus'
+import { computePlanStats, orderedStatuses } from '../../settings/planStats'
+import type { VaultEntry } from '@shared/ipc'
 
 type SectionId =
   | 'general'
@@ -34,6 +37,7 @@ type SectionId =
   | 'providers'
   | 'models'
   | 'context'
+  | 'statistics'
   | 'developer'
   | 'integrations'
   | 'account'
@@ -75,6 +79,11 @@ const NAV: { group: string; items: NavItem[] }[] = [
         id: 'context',
         label: 'Default context',
         icon: <Folder width={16} height={16} aria-hidden />
+      },
+      {
+        id: 'statistics',
+        label: 'Statistics',
+        icon: <StatsReport width={16} height={16} aria-hidden />
       }
     ]
   },
@@ -186,6 +195,7 @@ export function SettingsView({ vaultDir, onChangeVault, onBack }: SettingsViewPr
             {section === 'providers' && <ProvidersSection />}
             {section === 'models' && <ModelsSection />}
             {section === 'context' && <ContextSection />}
+            {section === 'statistics' && <StatisticsSection />}
             {section === 'developer' && <DeveloperSection />}
             {isStub(section) && <StubSection id={section} />}
           </div>
@@ -546,6 +556,81 @@ function ContextSection(): JSX.Element {
             Add folder…
           </Button>
         </div>
+      </div>
+    </>
+  )
+}
+
+function StatisticsSection(): JSX.Element {
+  const [entries, setEntries] = useState<VaultEntry[] | null>(null)
+
+  useEffect(() => {
+    window.planfold.listPlans().then(setEntries)
+  }, [])
+
+  if (entries === null) {
+    return (
+      <>
+        <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Statistics</h2>
+        <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">An overview of your vault.</p>
+        <div className="text-[13px] text-ink-soft">Loading…</div>
+      </>
+    )
+  }
+
+  const stats = computePlanStats(entries)
+
+  if (stats.total === 0) {
+    return (
+      <>
+        <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Statistics</h2>
+        <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">An overview of your vault.</p>
+        <div className="text-[13px] text-ink-soft">No plans yet.</div>
+      </>
+    )
+  }
+
+  const statusRows = orderedStatuses(stats.byStatus)
+
+  return (
+    <>
+      <h2 className="mb-2.5 font-read text-[26px] font-semibold leading-[1.15]">Statistics</h2>
+      <p className="mb-10 text-[13.5px] leading-[1.5] text-ink-soft">An overview of your vault.</p>
+
+      <div className="mb-8 flex gap-4">
+        <div className="rounded-2xl border border-line bg-card p-4 flex-1">
+          <div className="text-[11px] uppercase tracking-[0.08em] text-ink-soft mb-1">Total plans</div>
+          <div className="font-read text-[28px] font-semibold leading-[1.1] text-ink">{stats.total}</div>
+        </div>
+        <div className="rounded-2xl border border-line bg-card p-4 flex-1">
+          <div className="text-[11px] uppercase tracking-[0.08em] text-ink-soft mb-1">Folders</div>
+          <div className="font-read text-[28px] font-semibold leading-[1.1] text-ink">{stats.folderCount}</div>
+        </div>
+      </div>
+
+      <div className="mb-2 text-[11px] uppercase tracking-[0.08em] text-ink-soft">By status</div>
+      <div className="rounded-2xl border border-line bg-card p-4 flex flex-col gap-3">
+        {statusRows.map(([status, count]) => (
+          <div key={status}>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span
+                className={cn(
+                  'font-ui text-[13px] capitalize',
+                  status === 'done' ? 'text-done' : 'text-ink'
+                )}
+              >
+                {status.charAt(0).toUpperCase() + status.slice(1)}
+              </span>
+              <span className="font-mono text-[12px] text-ink-soft">{count}</span>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-accent-soft">
+              <div
+                className="h-full rounded-full bg-accent"
+                style={{ width: `${(count / stats.total) * 100}%` }}
+              />
+            </div>
+          </div>
+        ))}
       </div>
     </>
   )
