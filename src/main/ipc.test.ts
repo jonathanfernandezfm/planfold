@@ -14,22 +14,56 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'fs'
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { dialog, shell } from 'electron'
+import { IPC } from '../shared/ipc'
 
 // ---------------------------------------------------------------------------
-// Fake ipcMain channel registry — must be declared BEFORE vi.mock hoisting
+// Fake ipcMain channel registry — hoisted so vi.mock factory can reference them
 // ---------------------------------------------------------------------------
 type Handler = (event: unknown, ...args: unknown[]) => unknown
 
-const handlers = new Map<string, Handler>()
+const { handlers, mockGetPath, appHandlers, browserWindowInstances, FakeBrowserWindow } =
+  vi.hoisted(() => {
+    const handlers = new Map<string, Handler>()
+    const mockGetPath = vi.fn((_key: string): string => '/tmp')
+    const appHandlers = new Map<string, Array<() => void>>()
+    const browserWindowInstances: FakeBrowserWindow[] = []
 
-// app.getPath is a vi.fn() so tests can redirect configPath() per-test.
-const mockGetPath = vi.fn((_key: string): string => '/tmp')
+    class FakeBrowserWindow {
+      loadURL = vi.fn()
+      loadFile = vi.fn()
+      webContents = { send: vi.fn() }
+      _handlers = new Map<string, Array<() => void>>()
+      _destroyed = false
 
-// app.on registry — stores handlers by event name so tests can invoke them.
-const appHandlers = new Map<string, Array<() => void>>()
+      constructor(..._args: unknown[]) {
+        browserWindowInstances.push(this)
+      }
+
+      on(event: string, handler: () => void): void {
+        if (!this._handlers.has(event)) this._handlers.set(event, [])
+        this._handlers.get(event)!.push(handler)
+      }
+
+      emit(event: string): void {
+        for (const h of this._handlers.get(event) ?? []) h()
+      }
+
+      isDestroyed(): boolean {
+        return this._destroyed
+      }
+
+      setTitleBarOverlay = vi.fn()
+
+      static getAllWindows = (): FakeBrowserWindow[] => []
+    }
+
+    return { handlers, mockGetPath, appHandlers, browserWindowInstances, FakeBrowserWindow }
+  })
+
 function appOn(event: string, handler: () => void): void {
   if (!appHandlers.has(event)) appHandlers.set(event, [])
   appHandlers.get(event)!.push(handler)
@@ -38,45 +72,17 @@ function emitAppEvent(event: string): void {
   for (const h of appHandlers.get(event) ?? []) h()
 }
 
-// BrowserWindow instance registry — captures instances created by createWindow().
-const browserWindowInstances: FakeBrowserWindow[] = []
-
-class FakeBrowserWindow {
-  loadURL = vi.fn()
-  loadFile = vi.fn()
-  webContents = { send: vi.fn() }
-  _handlers = new Map<string, Array<() => void>>()
-  _destroyed = false
-
-  constructor(..._args: unknown[]) {
-    browserWindowInstances.push(this)
-  }
-
-  on(event: string, handler: () => void): void {
-    if (!this._handlers.has(event)) this._handlers.set(event, [])
-    this._handlers.get(event)!.push(handler)
-  }
-
-  emit(event: string): void {
-    for (const h of this._handlers.get(event) ?? []) h()
-  }
-
-  isDestroyed(): boolean {
-    return this._destroyed
-  }
-
-  setTitleBarOverlay = vi.fn()
-
-  static getAllWindows = (): FakeBrowserWindow[] => []
-}
-
 vi.mock('electron', () => ({
   ipcMain: {
     handle: (ch: string, h: Handler) => handlers.set(ch, h),
     on: vi.fn()
   },
   dialog: {
-    showOpenDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] })
+    showOpenDialog: vi.fn().mockResolvedValue({ canceled: true, filePaths: [] }),
+    showSaveDialog: vi.fn().mockResolvedValue({ canceled: true, filePath: '' })
+  },
+  shell: {
+    showItemInFolder: vi.fn()
   },
   app: {
     getPath: mockGetPath,
@@ -497,6 +503,101 @@ describe('IPC.setWindowControlsTheme', () => {
       color: '#fcfbf9',
       symbolColor: '#6b655c'
     })
+  })
+})
+
+// ============================================================================
+// Plan 131: vault:reveal + vault:exportPlan
+// ============================================================================
+
+describe('IPC channel constants (plan 131)', () => {
+  it('maps reveal and exportPlan to their channels', () => {
+    expect(IPC.reveal).toBe('vault:reveal')
+    expect(IPC.exportPlan).toBe('vault:exportPlan')
+  })
+})
+
+describe('IPC.reveal', () => {
+  const showItemInFolder = vi.mocked(shell.showItemInFolder)
+
+  beforeEach(() => showItemInFolder.mockClear())
+
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:reveal', '/any/path.md')).rejects.toThrow('No vault selected')
+  })
+
+  it('throws for a non-string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:reveal', 42)).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for an empty string path argument', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:reveal', '')).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a path outside the vault', async () => {
+    setVault(vaultDir)
+    const outsidePath = join(vaultDir, '..', 'evil.md')
+    await expect(invoke('vault:reveal', outsidePath)).rejects.toThrow()
+  })
+
+  it('calls shell.showItemInFolder for an in-vault plan', async () => {
+    setVault(vaultDir)
+    const planPath = join(vaultDir, 'plan.md')
+    writeFileSync(planPath, '# Reveal me\n')
+    await invoke('vault:reveal', planPath)
+    expect(showItemInFolder).toHaveBeenCalledWith(planPath)
+  })
+})
+
+describe('IPC.exportPlan', () => {
+  const showSaveDialog = vi.mocked(dialog.showSaveDialog)
+
+  beforeEach(() => {
+    showSaveDialog.mockReset()
+    showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' })
+  })
+
+  it('throws when no vault is configured', async () => {
+    await expect(invoke('vault:exportPlan', 'Title', '# Body')).rejects.toThrow('No vault selected')
+  })
+
+  it('throws for a non-string title', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:exportPlan', 5, '# x')).rejects.toThrow('Invalid argument')
+  })
+
+  it('throws for a non-string raw', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:exportPlan', 'Title', 9)).rejects.toThrow('Invalid argument')
+  })
+
+  it('returns false when the save dialog is cancelled', async () => {
+    setVault(vaultDir)
+    await expect(invoke('vault:exportPlan', 'Title', '# Body')).resolves.toBe(false)
+  })
+
+  it('writes the file and returns true when a path is chosen', async () => {
+    setVault(vaultDir)
+    const target = join(vaultDir, 'exported.md')
+    showSaveDialog.mockResolvedValue({ canceled: false, filePath: target })
+    const result = await invoke('vault:exportPlan', 'My Plan', '# My Plan\nbody')
+    expect(result).toBe(true)
+    expect(readFileSync(target, 'utf8')).toBe('# My Plan\nbody')
+  })
+
+  it('uses ${title}.md as the default filename and a Markdown filter', async () => {
+    setVault(vaultDir)
+    showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' })
+    await invoke('vault:exportPlan', 'My Plan', '# My Plan\n')
+    expect(showSaveDialog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        defaultPath: 'My Plan.md',
+        filters: [{ name: 'Markdown', extensions: ['md'] }]
+      })
+    )
   })
 })
 

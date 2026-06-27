@@ -16,7 +16,7 @@ import {
   cn,
   type TextFieldProps
 } from '@ui'
-import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check, Spark } from 'iconoir-react'
+import { Folder, Page, NavArrowRight, MoreHoriz, Plus, Check, Spark, Copy, PasteClipboard, Download } from 'iconoir-react'
 
 interface Props {
   entries: VaultEntry[]
@@ -29,6 +29,9 @@ interface Props {
   onRename: (path: string, title: string) => void
   onDelete: (path: string) => void
   onSetStatus: (path: string, status: string) => void
+  onDuplicate: (path: string) => void
+  onReveal: (path: string) => void
+  onExport: (path: string, title: string) => void
   onNewFolder: (name: string) => void
   onRenameFolder: (folder: string, newName: string) => void
   onDeleteFolder: (folder: string) => void
@@ -118,6 +121,9 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
     onRename,
     onDelete,
     onSetStatus,
+    onDuplicate,
+    onReveal,
+    onExport,
     onNewFolder,
     onRenameFolder,
     onDeleteFolder
@@ -129,6 +135,7 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
   const [newSubfolder, setNewSubfolder] = useState<string | null>(null)
   const [newSubfolderText, setNewSubfolderText] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed)
+  const [copiedPath, setCopiedPath] = useState<string | null>(null)
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]))
@@ -186,6 +193,12 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
       onNewFolder(`${newSubfolder}/${newSubfolderText.trim()}`)
     setNewSubfolder(null)
     setNewSubfolderText('')
+  }
+
+  const copyPath = async (path: string): Promise<void> => {
+    await navigator.clipboard.writeText(path)
+    setCopiedPath(path)
+    window.setTimeout(() => setCopiedPath(null), 1200)
   }
 
   const renderRow = (e: VaultEntry): JSX.Element => {
@@ -342,6 +355,31 @@ export const VaultTree = memo(function VaultTree(props: Props): JSX.Element {
               ))}
             </ContextMenuSubPanel>
           </ContextMenuSub>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => onDuplicate(e.path)}>
+            <span className="flex items-center gap-2">
+              <Copy width={14} height={14} aria-hidden />
+              Duplicate
+            </span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => void copyPath(e.path)}>
+            <span className="flex items-center gap-2">
+              <PasteClipboard width={14} height={14} aria-hidden />
+              {copiedPath === e.path ? 'Copied' : 'Copy path'}
+            </span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onReveal(e.path)}>
+            <span className="flex items-center gap-2">
+              <Folder width={14} height={14} aria-hidden />
+              Reveal in file manager
+            </span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => onExport(e.path, e.title)}>
+            <span className="flex items-center gap-2">
+              <Download width={14} height={14} aria-hidden />
+              Export…
+            </span>
+          </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem danger onSelect={() => onDelete(e.path)}>
             Delete
