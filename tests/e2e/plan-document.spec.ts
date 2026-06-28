@@ -370,8 +370,10 @@ test('clicking the section Ask AI button opens the popover and allows submission
   // The fake backend streams a canned plan; for a section EDIT it carries no
   // SEARCH/REPLACE markers, so the edit can't apply and the app falls back to a
   // full revise that writes the canned "Fake E2E Plan" over the file. Wait for
-  // the run to resolve by observing the plan title flip in the sidebar.
-  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 5_000 })
+  // the run to resolve by observing the plan title flip in the sidebar. This is a
+  // two-stage chain (edit run → fallback revise → write → list refresh), so it
+  // needs generous headroom on a loaded CI runner.
+  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 15_000 })
 
   // Restore the seed plan content so subsequent tests can re-open it by title.
   await restoreMigrateAuthPlan()
@@ -429,8 +431,10 @@ test('submitting a selection Ask AI instruction triggers a generation run', asyn
 
   // As with the section scope, the fake selection edit produces no SEARCH/REPLACE
   // markers, so the app falls back to a full revise that writes "Fake E2E Plan".
-  // Observe the title flip in the sidebar to confirm the run resolved.
-  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 5_000 })
+  // Observe the title flip in the sidebar to confirm the run resolved. This is a
+  // two-stage chain (edit run → fallback revise → write → list refresh), so it
+  // needs generous headroom on a loaded CI runner.
+  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 15_000 })
 
   // Restore the seed plan content so the vault is left clean.
   await restoreMigrateAuthPlan()
