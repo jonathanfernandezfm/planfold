@@ -416,11 +416,17 @@ test('submitting a selection Ask AI instruction triggers a generation run', asyn
   await expect(selectionAskBtn).toBeVisible({ timeout: 3_000 })
   await selectionAskBtn.click()
 
-  // The popover opens — scope to the popover dialog, fill in and submit
+  // The popover opens — scope to the popover dialog, fill in and submit. The
+  // FAKE_HANG_SENTINEL keeps the resulting edit run in flight (it never emits a
+  // terminal `done`), so the RunStatusBar stays up deterministically and we can
+  // assert the run was triggered without racing the fast fake backend or relying
+  // on the multi-stage fallback-revise→write→refresh chain. (Kept in sync with
+  // FAKE_HANG_SENTINEL in src/main/agent/fake-backend.ts.)
+  const FAKE_HANG_SENTINEL = '[[E2E_HANG]]'
   const popover = page().getByRole('dialog')
   const textarea = popover.getByPlaceholder('Ask AI to change this…')
   await expect(textarea).toBeVisible({ timeout: 3_000 })
-  await textarea.fill('Rewrite this paragraph to be more concise')
+  await textarea.fill(`Rewrite this paragraph to be more concise ${FAKE_HANG_SENTINEL}`)
 
   const sendBtn = popover.getByRole('button', { name: 'Send' })
   await expect(sendBtn).toBeEnabled({ timeout: 1_000 })
@@ -429,13 +435,14 @@ test('submitting a selection Ask AI instruction triggers a generation run', asyn
   // Popover closes after submit — the selection edit run is now in flight.
   await expect(textarea).not.toBeVisible({ timeout: 3_000 })
 
-  // As with the section scope, the fake selection edit produces no SEARCH/REPLACE
-  // markers, so the app falls back to a full revise that writes "Fake E2E Plan".
-  // Observe the title flip in the sidebar to confirm the run resolved. This is a
-  // two-stage chain (edit run → fallback revise → write → list refresh), so it
-  // needs generous headroom on a loaded CI runner.
-  await expect(planRowByTitle(page(), 'Fake E2E Plan')).toBeVisible({ timeout: 15_000 })
+  // The run is triggered: the RunStatusBar shows its Stop control while the
+  // (hung) edit run streams. This is the direct signal that submitting from a
+  // selection started a generation run.
+  const stopBtn = page().getByRole('button', { name: 'Stop' })
+  await expect(stopBtn).toBeVisible({ timeout: 10_000 })
 
-  // Restore the seed plan content so the vault is left clean.
-  await restoreMigrateAuthPlan()
+  // Cancel to return the workspace to a stable, editable state. Hang mode writes
+  // nothing, so the plan file is left untouched — no restore needed.
+  await stopBtn.click()
+  await expect(stopBtn).not.toBeVisible({ timeout: 5_000 })
 })
