@@ -28,7 +28,7 @@ import { test, expect } from '@playwright/test'
 import { prepareVault } from './support/vault'
 import type { PreparedVault } from './support/vault'
 import { waitForWorkspace } from './support/fixtures'
-import { settingsButton, newPlanButton, openSettings } from './support/selectors'
+import { newPlanButton, openSettings } from './support/selectors'
 import { launchEnv } from './support/launch-env'
 
 const __filename = fileURLToPath(import.meta.url)

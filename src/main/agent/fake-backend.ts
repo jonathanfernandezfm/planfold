@@ -27,6 +27,17 @@ import { PLAN_FENCE } from './plan-extractor'
 /** Stable id used to register + resolve this backend when the env var is set. */
 export const FAKE_BACKEND_ID = 'e2e-fake'
 
+/**
+ * Sentinel a test can embed in the request task to force the backend into
+ * "hang" mode: it starts streaming (so the RunStatusBar + Stop control appear)
+ * but never emits a terminal `done`, leaving the run in `drafting` until the
+ * test cancels it. This gives cancel/Stop tests a deterministic window to act
+ * in, instead of racing the ~50ms one-shot completion below.
+ *
+ * Kept in sync with the literal used in tests/e2e/composer-generation.spec.ts.
+ */
+export const FAKE_HANG_SENTINEL = '[[E2E_HANG]]'
+
 /** Minimal valid plan body emitted by the fake backend. */
 const FAKE_PLAN_BODY = `---
 status: todo
@@ -50,8 +61,18 @@ export class FakeAgentBackend implements AgentBackend {
 
     // Emit the event sequence asynchronously so the handle can be returned
     // before any events fire (matches the invariant of real backends).
+    const hang = req.task.includes(FAKE_HANG_SENTINEL)
+
     const timer = setTimeout(() => {
       if (cancelled) return
+
+      // Hang mode: emit just enough to enter the streaming state, then stop
+      // WITHOUT a terminal `done`. The run stays `drafting` until cancelled, so
+      // the Stop control is deterministically visible for cancel tests.
+      if (hang) {
+        onEvent({ type: 'thinking', text: `[fake] Streaming (awaiting cancel): ${req.task.slice(0, 60)}` })
+        return
+      }
 
       const events: AgentEvent[] = [
         { type: 'thinking', text: `[fake] Processing task: ${req.task.slice(0, 60)}` },

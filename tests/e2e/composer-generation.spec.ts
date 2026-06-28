@@ -7,9 +7,9 @@
  *    RunStatusBar shows "Drafting plan", generation completes, content renders.
  * 2. Composer busy state — while streaming, textarea is disabled; after done
  *    it becomes editable again.
- * 3. Cancel — click "Stop" in RunStatusBar during generation; asserts control
- *    is present and clickable during streaming. Documents the race condition
- *    with the fast fake backend.
+ * 3. Cancel — drive the fake backend into "hang" mode (via FAKE_HANG_SENTINEL)
+ *    so the run stays in flight, click "Stop" in RunStatusBar, and assert the
+ *    run is cancelled and the workspace returns to an editable state.
  * 4. Revise existing plan — open seeded plan, submit revision, content updates.
  * 5. Model select — open ModelSelect dropdown, assert grouped providers,
  *    selecting a model updates the trigger label.
@@ -236,43 +236,35 @@ test('composer is disabled (busy) while streaming and re-enabled after', async (
 // Scenario 3: Cancel
 // ---------------------------------------------------------------------------
 
-test('cancel: Stop button is clickable during streaming', async () => {
-  // Trigger a new generation. The fake backend fires in 50ms so we must
-  // race to click Stop. If we miss it the test documents the race gracefully.
+test('cancel: clicking Stop during streaming cancels the run', async () => {
+  // The FAKE_HANG_SENTINEL puts the fake backend into "hang" mode: it starts
+  // streaming but never finishes, so the run stays in `drafting` and the Stop
+  // control is deterministically visible until we cancel it. (Kept in sync with
+  // FAKE_HANG_SENTINEL in src/main/agent/fake-backend.ts.)
+  const FAKE_HANG_SENTINEL = '[[E2E_HANG]]'
 
   await newPlanButton(page()).click()
   await page().waitForTimeout(200)
 
-  await composerTextarea(page(), 'create').fill('Design a feature flags system with remote config')
+  await composerTextarea(page(), 'create').fill(
+    `Design a feature flags system with remote config ${FAKE_HANG_SENTINEL}`
+  )
 
-  const btn = submitButton(page())
-  await btn.click()
+  await submitButton(page()).click()
 
-  // Poll for the Stop button. The fake backend completes in ~50ms so it
-  // may never appear. We give it a short window and accept either outcome.
+  // Stop stays visible because the run never completes on its own.
   const stopBtn = page().getByRole('button', { name: 'Stop' })
+  await expect(stopBtn).toBeVisible({ timeout: 5_000 })
+  await expect(stopBtn).toBeEnabled()
+  await stopBtn.click()
 
-  const stopFound = await stopBtn
-    .waitFor({ state: 'visible', timeout: 500 })
-    .then(() => true)
-    .catch(() => false)
+  // Cancelling tears down the RunStatusBar and returns the workspace to a
+  // stable, editable state.
+  await expect(stopBtn).not.toBeVisible({ timeout: 5_000 })
 
-  if (stopFound) {
-    // Stop is visible — assert it's clickable and click it.
-    await expect(stopBtn).toBeEnabled()
-    await stopBtn.click()
-
-    // After cancel: RunStatusBar should disappear.
-    await expect(stopBtn).not.toBeVisible({ timeout: 5_000 })
-  }
-  // If the fake backend completed before we found the button, that is also
-  // acceptable — the race condition is documented here. In that case we just
-  // verify that the UI has returned to a stable (non-streaming) state.
-
-  // Wait for the workspace to stabilise (no RunStatusBar, composer enabled).
   // The composer textarea is a single element whose placeholder is either the
   // create or revise prompt depending on whether a plan ended up selected, so
-  // match it mode-agnostically and assert it is re-enabled once streaming ends.
+  // match it mode-agnostically and assert it is re-enabled once the run ends.
   const composerTa = page().getByPlaceholder(
     /Describe the task to plan…|Ask AI to change this plan…/
   )
