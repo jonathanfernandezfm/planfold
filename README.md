@@ -1,5 +1,8 @@
 # Planfold
 
+![Desktop app](https://img.shields.io/badge/Desktop_app-8250df?style=flat-square)
+![2026](https://img.shields.io/badge/2026-6e7781?style=flat-square)
+
 **A planner for developers: beautiful, shapeable AI plans.**
 
 Planfold is an early-stage (`v0.0.1`) Electron desktop app that generates and
